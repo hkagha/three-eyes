@@ -1,0 +1,200 @@
+/*
+ * Three Eyes design tokens.
+ * One source for the website, the platform and the PDF report.
+ * Contrast ratios are WCAG 2.x, measured against the surface named in the comment.
+ */
+
+:root {
+  /* ---------- Palette (raw values; components use the semantic tokens below) ---------- */
+  --te-navy-900: #1b2a41; /* Fjord navy. 13.3:1 on birch-50 */
+  --te-navy-800: #24364f; /* Raised surface in dark mode */
+  --te-navy-700: #33465f;
+  --te-navy-600: #4a5160; /* 7.3:1 on birch-50 */
+
+  --te-birch-0: #ffffff;
+  --te-birch-50: #f7f5f0; /* Birch white, page background */
+  --te-birch-100: #efece4; /* Sunken / alternate section */
+  --te-birch-200: #e4e0d5; /* Hairlines on birch */
+
+  --te-moss-700: #336d4c; /* Verified text on any light surface. 5.2:1 on birch-100 */
+  --te-moss-600: #3d7a57; /* Moss green, brand accent. 4.7:1 on birch-50 only */
+  --te-moss-300: #7bc29a; /* Verified in dark mode. 6.9:1 on navy-900 */
+  --te-moss-50: #e7f1ea; /* Verified tint */
+
+  --te-stone-600: #5e646e; /* Secondary text, "Not verified". 5.5:1 on birch-50 */
+  --te-stone-400: #a3a8b0; /* Borders only on light. 6.0:1 on navy-900 (text OK in dark mode) */
+  --te-stone-300: #b5bac2; /* Secondary text in dark mode. 7.4:1 on navy-900 */
+
+  --te-clay-600: #a63d32; /* Error on light. 5.8:1 on birch-50 */
+  --te-clay-300: #e8a598; /* Error on dark. 7.1:1 on navy-900 */
+  --te-clay-50: #f6e6e2;
+
+  --te-ochre-600: #8a5a12; /* Notice on light. 5.4:1 on birch-50 */
+  --te-ochre-300: #e3b66b; /* Notice on dark. 7.7:1 on navy-900 */
+  --te-ochre-50: #f5ecd9;
+
+  --te-fjord-600: #2f5d8a; /* Info on light. 6.3:1 on birch-50 */
+  --te-fjord-300: #8fb4da; /* Info on dark. 6.7:1 on navy-900 */
+  --te-fjord-50: #e4ecf4;
+
+  /* ---------- Typography ---------- */
+  --te-font-sans: "Albert Sans Variable", "Albert Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --te-font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, monospace;
+
+  /* Fluid scale, 360px to 1440px viewport. Ratio ~1.2 on mobile, ~1.28 on desktop. */
+  --te-text-xs: 0.8125rem; /* 13px, legal and captions only */
+  --te-text-sm: 0.9375rem; /* 15px */
+  --te-text-md: 1.0625rem; /* 17px, body */
+  --te-text-lg: clamp(1.1875rem, 1.13rem + 0.28vw, 1.375rem);
+  --te-text-xl: clamp(1.375rem, 1.24rem + 0.6vw, 1.75rem);
+  --te-text-2xl: clamp(1.75rem, 1.5rem + 1.1vw, 2.5rem);
+  --te-text-3xl: clamp(2.25rem, 1.8rem + 2vw, 3.5rem);
+  --te-text-4xl: clamp(2.75rem, 2rem + 3.4vw, 5rem);
+
+  --te-weight-regular: 400;
+  --te-weight-medium: 520;
+  --te-weight-semibold: 620;
+
+  --te-leading-tight: 1.08;
+  --te-leading-snug: 1.25;
+  --te-leading-body: 1.6;
+
+  --te-tracking-tight: -0.022em;
+  --te-tracking-display: -0.032em;
+  --te-tracking-label: 0.06em;
+
+  --te-measure: 64ch;
+
+  /* ---------- Space (4px base) ---------- */
+  --te-space-1: 0.25rem;
+  --te-space-2: 0.5rem;
+  --te-space-3: 0.75rem;
+  --te-space-4: 1rem;
+  --te-space-5: 1.5rem;
+  --te-space-6: 2rem;
+  --te-space-7: 3rem;
+  --te-space-8: 4rem;
+  --te-space-9: 6rem;
+  --te-space-10: 8rem;
+  --te-section: clamp(4rem, 2.5rem + 6vw, 9rem);
+
+  /* ---------- Layout ---------- */
+  --te-page-max: 80rem; /* 1280px */
+  --te-gutter: clamp(1.25rem, 0.6rem + 2.8vw, 3rem);
+  --te-columns: 12;
+  --te-column-gap: clamp(1rem, 0.6rem + 1.6vw, 2rem);
+
+  /* ---------- Shape ---------- */
+  --te-radius-sm: 4px; /* Inputs, tags */
+  --te-radius-md: 8px; /* Buttons, cards */
+  --te-radius-lg: 16px; /* Media, large panels */
+  --te-radius-full: 999px;
+  --te-border-width: 1px;
+
+  /* ---------- Elevation (used sparingly; most separation is by colour and space) ---------- */
+  --te-shadow-1: 0 1px 2px rgb(27 42 65 / 0.06);
+  --te-shadow-2: 0 2px 6px rgb(27 42 65 / 0.06), 0 12px 32px rgb(27 42 65 / 0.08);
+
+  /* ---------- Motion ---------- */
+  --te-ease: cubic-bezier(0.2, 0, 0, 1);
+  --te-ease-out: cubic-bezier(0, 0, 0.2, 1);
+  --te-duration-fast: 120ms;
+  --te-duration: 220ms;
+  --te-duration-slow: 420ms;
+
+  /* ---------- Focus ---------- */
+  --te-focus-ring: 0 0 0 2px var(--te-surface), 0 0 0 4px var(--te-focus);
+
+  /* ---------- Semantic: light theme (default) ---------- */
+  color-scheme: light;
+  --te-surface: var(--te-birch-50);
+  --te-surface-raised: var(--te-birch-0);
+  --te-surface-sunken: var(--te-birch-100);
+  --te-surface-inverse: var(--te-navy-900);
+  --te-text: var(--te-navy-900);
+  --te-text-muted: var(--te-stone-600);
+  --te-text-inverse: var(--te-birch-50);
+  --te-border: var(--te-birch-200);
+  --te-border-strong: var(--te-stone-400);
+  --te-accent: var(--te-moss-600);
+  --te-accent-text: var(--te-moss-700);
+  --te-action: var(--te-navy-900);
+  --te-action-hover: var(--te-navy-700);
+  --te-action-text: var(--te-birch-50);
+  --te-link: var(--te-navy-900);
+  --te-focus: var(--te-fjord-600);
+
+  --te-verified: var(--te-moss-700);
+  --te-verified-bg: var(--te-moss-50);
+  --te-unverified: var(--te-stone-600);
+  --te-unverified-bg: var(--te-birch-100);
+  --te-error: var(--te-clay-600);
+  --te-error-bg: var(--te-clay-50);
+  --te-notice: var(--te-ochre-600);
+  --te-notice-bg: var(--te-ochre-50);
+  --te-info: var(--te-fjord-600);
+  --te-info-bg: var(--te-fjord-50);
+}
+
+/* Dark theme: follows the OS unless the page forces a theme with data-theme. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --te-surface: var(--te-navy-900);
+    --te-surface-raised: var(--te-navy-800);
+    --te-surface-sunken: #16233a;
+    --te-surface-inverse: var(--te-birch-50);
+    --te-text: var(--te-birch-50);
+    --te-text-muted: var(--te-stone-300);
+    --te-text-inverse: var(--te-navy-900);
+    --te-border: var(--te-navy-700);
+    --te-border-strong: var(--te-stone-400);
+    --te-accent: var(--te-moss-300);
+    --te-accent-text: var(--te-moss-300);
+    --te-action: var(--te-birch-50);
+    --te-action-hover: var(--te-birch-200);
+    --te-action-text: var(--te-navy-900);
+    --te-link: var(--te-birch-50);
+    --te-focus: var(--te-fjord-300);
+    --te-verified: var(--te-moss-300);
+    --te-verified-bg: rgb(123 194 154 / 0.12);
+    --te-unverified: var(--te-stone-300);
+    --te-unverified-bg: rgb(181 186 194 / 0.1);
+    --te-error: var(--te-clay-300);
+    --te-error-bg: rgb(232 165 152 / 0.12);
+    --te-notice: var(--te-ochre-300);
+    --te-notice-bg: rgb(227 182 107 / 0.12);
+    --te-info: var(--te-fjord-300);
+    --te-info-bg: rgb(143 180 218 / 0.12);
+  }
+}
+
+/* Sections can be set on navy regardless of theme. */
+[data-surface="inverse"] {
+  color-scheme: dark;
+  --te-surface: var(--te-navy-900);
+  --te-surface-raised: var(--te-navy-800);
+  --te-surface-sunken: #16233a;
+  --te-text: var(--te-birch-50);
+  --te-text-muted: var(--te-stone-300);
+  --te-border: var(--te-navy-700);
+  --te-accent: var(--te-moss-300);
+  --te-accent-text: var(--te-moss-300);
+  --te-action: var(--te-birch-50);
+  --te-action-hover: var(--te-birch-200);
+  --te-action-text: var(--te-navy-900);
+  --te-link: var(--te-birch-50);
+  --te-focus: var(--te-fjord-300);
+  --te-verified: var(--te-moss-300);
+  --te-unverified: var(--te-stone-300);
+  background: var(--te-surface);
+  color: var(--te-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --te-duration-fast: 0ms;
+    --te-duration: 0ms;
+    --te-duration-slow: 0ms;
+  }
+}

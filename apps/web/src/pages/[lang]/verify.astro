@@ -1,0 +1,38 @@
+---
+import Base from "../../layouts/Base.astro";
+import PageHero from "../../components/PageHero.astro";
+import Split from "../../components/Split.astro";
+import Rows from "../../components/Rows.astro";
+import Faq from "../../components/Faq.astro";
+import CtaBand from "../../components/CtaBand.astro";
+import Rich from "../../components/Rich.astro";
+import Icon from "../../components/Icon.astro";
+import { localePaths, href, type LocaleCode } from "../../i18n/locales";
+import { getCopy } from "../../content/copy";
+export const getStaticPaths = localePaths;
+const lang = Astro.params.lang as LocaleCode;
+const { t } = getCopy(lang);
+import CodeForm from "../../components/CodeForm.astro";
+const c = t.verify;
+---
+<Base lang={lang} path="/verify/" title={c.title}>
+  <PageHero lang={lang} label={c.label} heading={c.heading} lead={c.lead}>
+    <div class="code-panel">
+      <CodeForm lang={lang} t={t} />
+    </div>
+  </PageHero>
+  <Split heading={c.see.heading}>
+    <Rows rows={c.see.rows} />
+  </Split>
+  <Split heading={c.rules.heading} surface="sunken">
+    <ul class="rules" role="list">
+      {c.rules.points.map((p) => <li><Icon name="info" /><span>{p}</span></li>)}
+    </ul>
+  </Split>
+</Base>
+<style>
+  .code-panel { padding: var(--te-space-6); background: var(--te-surface-raised); border: 1px solid var(--te-border); border-radius: var(--te-radius-lg); }
+  .rules { list-style: none; padding: 0; }
+  .rules li { display: grid; grid-template-columns: auto 1fr; gap: var(--te-space-4); padding-block: var(--te-space-4); border-bottom: 1px solid var(--te-border); }
+  .rules .te-icon { color: var(--te-text-muted); margin-top: 0.1em; }
+</style>

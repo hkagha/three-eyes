@@ -1,0 +1,23 @@
+---
+import Base from "../../layouts/Base.astro";
+import PageHero from "../../components/PageHero.astro";
+import Split from "../../components/Split.astro";
+import Rows from "../../components/Rows.astro";
+import Rich from "../../components/Rich.astro";
+import Icon from "../../components/Icon.astro";
+import { localePaths, href, type LocaleCode } from "../../i18n/locales";
+import { getCopy } from "../../content/copy";
+export const getStaticPaths = localePaths;
+const lang = Astro.params.lang as LocaleCode;
+const { t } = getCopy(lang);
+const c = t.about;
+---
+<Base lang={lang} path="/about/" title={c.title}>
+  <PageHero lang={lang} label={c.label} heading={c.heading} lead={c.lead} />
+  <Split heading={c.story.heading}><p class="te-lead"><Rich text={c.story.text} /></p></Split>
+  <Split heading={c.founders.heading} surface="sunken"><p class="te-lead"><Rich text={c.founders.text} /></p></Split>
+  <Split heading={c.values.heading}><Rows rows={c.values.items} stacked /></Split>
+  <Split heading={c.partners.heading} surface="sunken"><p class="te-lead"><Rich text={c.partners.text} /></p></Split>
+  <Split heading={c.careers.heading}><p class="te-lead"><Rich text={c.careers.text} /></p></Split>
+  <Split id="contact" heading={c.contact.heading} surface="inverse"><Rows rows={c.contact.rows} /></Split>
+</Base>

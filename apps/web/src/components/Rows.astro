@@ -1,0 +1,36 @@
+---
+import Rich from "./Rich.astro";
+interface Props {
+  rows: readonly (readonly [string, string])[] | string[][];
+  stacked?: boolean;
+}
+const { rows, stacked = false } = Astro.props;
+---
+<dl class:list={["te-rows", { "rows--stacked": stacked }]}>
+  {
+    rows.map(([k, v]) => (
+      <div>
+        <dt>{k}</dt>
+        <dd><Rich text={v} /></dd>
+      </div>
+    ))
+  }
+</dl>
+<style>
+  .rows--stacked > div {
+    grid-template-columns: 1fr;
+    gap: var(--te-space-1);
+  }
+  .rows--stacked dt {
+    font-weight: var(--te-weight-medium);
+  }
+  .rows--stacked dd {
+    text-align: start;
+  }
+  @media (min-width: 48rem) {
+    .rows--stacked > div {
+      grid-template-columns: 2fr 3fr;
+      gap: var(--te-space-5);
+    }
+  }
+</style>

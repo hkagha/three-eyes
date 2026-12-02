@@ -1,0 +1,159 @@
+---
+import Base from "../../../layouts/Base.astro";
+import PageHero from "../../../components/PageHero.astro";
+import Split from "../../../components/Split.astro";
+import Rows from "../../../components/Rows.astro";
+import Faq from "../../../components/Faq.astro";
+import CtaBand from "../../../components/CtaBand.astro";
+import ReportCard from "../../../components/ReportCard.astro";
+import Rich from "../../../components/Rich.astro";
+import Icon from "../../../components/Icon.astro";
+import { localePaths, href, type LocaleCode } from "../../../i18n/locales";
+import { getCopy } from "../../../content/copy";
+export const getStaticPaths = localePaths;
+const lang = Astro.params.lang as LocaleCode;
+const { t } = getCopy(lang);
+const c = t.cvSeal;
+---
+<Base lang={lang} path="/cv-seal/" title={c.title} description={c.description}>
+  <PageHero lang={lang} label={c.hero.label} heading={c.hero.heading} lead={c.hero.lead} cta={c.hero.cta} secondary={c.hero.secondary}>
+    <ReportCard t={t} />
+  </PageHero>
+
+  <section class="audiences" aria-label={c.audiences.label}>
+    <div class="te-page">
+      <ul class="audiences__list" role="list">
+        {c.audiences.items.map((a) => (
+          <li>
+            <a href={href(lang, a.path)}>
+              <span class="te-h4">{a.title}</span>
+              <span class="te-muted">{a.text}</span>
+              <Icon name="arrow-right" />
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <Split id="checked" label={c.checked.label} heading={c.checked.heading} intro={c.checked.intro} sticky>
+    <Rows rows={c.checked.rows} stacked />
+    <p class="te-small te-muted note">{c.checked.note}</p>
+  </Split>
+
+  <Split id="sample" label={c.sample.label} heading={c.sample.heading} surface="sunken">
+    <p class="te-lead">{c.sample.text}</p>
+    <div class="sample-slot"><Rich text={c.sample.placeholder} /></div>
+  </Split>
+
+  <Split id="process" label={c.process.label} heading={c.process.heading}>
+    <ol class="te-steps">
+      {c.process.steps.map((s) => (
+        <li><div class="te-stack" style="--te-stack-gap: var(--te-space-2)"><h3 class="te-h4">{s.title}</h3><p class="te-muted">{s.text}</p></div></li>
+      ))}
+    </ol>
+  </Split>
+
+  <Split id="price" label={c.price.label} surface="inverse">
+    <p slot="head" class="price-amount te-num">{c.price.amount}</p>
+    <p slot="head" class="te-muted">{c.price.note}</p>
+    <Rows rows={c.price.rows} />
+  </Split>
+
+  <Split id="control" label={c.control.label} heading={c.control.heading}>
+    <ul class="checklist" role="list">
+      {c.control.points.map((p) => <li><Icon name="verified" /><span>{p}</span></li>)}
+    </ul>
+  </Split>
+
+  <Split id="not-confirmed" label={c.notConfirmed.label} heading={c.notConfirmed.heading} surface="sunken">
+    <p class="te-lead">{c.notConfirmed.text}</p>
+  </Split>
+
+  <Split id="faq" heading={c.faq.heading}>
+    <Faq items={c.faq.items} />
+  </Split>
+
+  <CtaBand lang={lang} heading={c.cta.heading} text={c.cta.text} button={c.cta.button} />
+</Base>
+
+<style>
+  .audiences__list {
+    list-style: none;
+    padding: 0;
+    display: grid;
+  }
+  .audiences__list a {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: var(--te-space-2) var(--te-space-5);
+    padding-block: var(--te-space-5);
+    border-bottom: 1px solid var(--te-border);
+    text-decoration: none;
+    color: var(--te-text);
+  }
+  .audiences__list a .te-muted {
+    grid-column: 1;
+  }
+  .audiences__list a .te-icon {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center;
+    transition: transform var(--te-duration) var(--te-ease);
+  }
+  .audiences__list a:hover .te-icon {
+    transform: translateX(4px);
+  }
+  @media (min-width: 64rem) {
+    .audiences__list {
+      grid-template-columns: repeat(3, 1fr);
+    }
+    .audiences__list li + li a {
+      border-left: 1px solid var(--te-border);
+      padding-left: var(--te-space-6);
+    }
+    .audiences__list a {
+      padding-right: var(--te-space-6);
+      border-bottom: 0;
+      padding-block: var(--te-space-7);
+    }
+  }
+  .note {
+    margin-top: var(--te-space-5);
+  }
+  .sample-slot {
+    margin-top: var(--te-space-6);
+    aspect-ratio: 4 / 3;
+    display: grid;
+    place-items: center;
+    padding: var(--te-space-6);
+    border: 1px dashed var(--te-border-strong);
+    border-radius: var(--te-radius-lg);
+    text-align: center;
+  }
+  .price-amount {
+    font-size: var(--te-text-4xl);
+    font-weight: var(--te-weight-medium);
+    letter-spacing: var(--te-tracking-display);
+    line-height: 1;
+  }
+  .checklist {
+    list-style: none;
+    padding: 0;
+  }
+  .checklist li {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: var(--te-space-4);
+    padding-block: var(--te-space-4);
+    border-bottom: 1px solid var(--te-border);
+    font-size: var(--te-text-lg);
+  }
+  .checklist li:first-child {
+    border-top: 1px solid var(--te-border);
+  }
+  .checklist .te-icon {
+    color: var(--te-accent-text);
+    margin-top: 0.15em;
+  }
+</style>

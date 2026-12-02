@@ -1,0 +1,82 @@
+---
+import "@three-eyes/design-system/styles.css";
+import { getLocale, locales, type LocaleCode } from "../i18n/locales";
+import { getCopy } from "../content/copy";
+import Header from "../components/Header.astro";
+import Footer from "../components/Footer.astro";
+import Icon from "../components/Icon.astro";
+
+interface Props {
+  lang: LocaleCode;
+  path: string; // path inside the locale, e.g. "/" or "/cv-seal/"
+  title?: string;
+  description?: string;
+}
+const { lang, path, title, description } = Astro.props;
+const { t, contentLang, isFallback } = getCopy(lang);
+const htmlLang = getLocale(contentLang).htmlLang;
+const site = Astro.site!;
+const pageTitle = title ?? t.meta.siteName;
+const desc = description ?? t.meta.defaultDescription;
+// Pages without native copy point search engines to the English page and stay out of the index.
+const canonical = new URL(`/${isFallback ? "en" : lang}${path}`, site).href;
+---
+<!doctype html>
+<html lang={htmlLang} data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={desc} />
+    <link rel="canonical" href={canonical} />
+    {isFallback && <meta name="robots" content="noindex, follow" />}
+    {!isFallback && locales.map((l) => <link rel="alternate" hreflang={l.htmlLang} href={new URL(`/${l.code}${path}`, site).href} />)}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#F7F5F0" />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={desc} />
+    <meta property="og:site_name" content="Three Eyes" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+  </head>
+  <body>
+    <a class="te-skip-link" href="#main">{t.common.skipToContent}</a>
+    <Header lang={lang} path={path} t={t} />
+    {
+      isFallback && (
+        <div class="fallback-note" role="note">
+          <div class="te-page fallback-note__inner">
+            <Icon name="globe" />
+            <span>{t.common.draftLanguageNotice}</span>
+          </div>
+        </div>
+      )
+    }
+    <main id="main" tabindex="-1">
+      <slot />
+    </main>
+    <Footer lang={lang} t={t} />
+  </body>
+</html>
+
+<style>
+  .fallback-note {
+    background: var(--te-info-bg);
+    color: var(--te-info);
+    font-size: var(--te-text-sm);
+    padding-block: var(--te-space-3);
+  }
+  .fallback-note__inner {
+    display: flex;
+    gap: var(--te-space-3);
+    align-items: flex-start;
+  }
+  .fallback-note .te-icon {
+    margin-top: 0.15em;
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+  main:focus {
+    outline: none;
+  }
+</style>

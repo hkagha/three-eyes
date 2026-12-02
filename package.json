@@ -1,0 +1,11 @@
+{
+  "name": "three-eyes",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "scripts": {
+    "dev": "pnpm --filter @three-eyes/web dev",
+    "build": "pnpm --filter @three-eyes/web build",
+    "check": "pnpm -r check",
+    "copy:lint": "node scripts/copy-lint.mjs"
+  }
+}

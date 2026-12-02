@@ -1,0 +1,223 @@
+/* Three Eyes base layer: reset, typography, layout primitives. */
+
+@layer te-reset, te-base, te-layout, te-components, te-utilities;
+
+@layer te-reset {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+  * {
+    margin: 0;
+  }
+  html {
+    -webkit-text-size-adjust: none;
+    text-size-adjust: none;
+    hanging-punctuation: first last;
+  }
+  img,
+  picture,
+  video,
+  canvas,
+  svg {
+    display: block;
+    max-width: 100%;
+  }
+  input,
+  button,
+  textarea,
+  select {
+    font: inherit;
+    color: inherit;
+  }
+  button {
+    cursor: pointer;
+    background: none;
+    border: 0;
+    padding: 0;
+  }
+  p,
+  h1,
+  h2,
+  h3,
+  h4,
+  li,
+  figcaption,
+  blockquote {
+    overflow-wrap: break-word;
+  }
+}
+
+@layer te-base {
+  html {
+    font-family: var(--te-font-sans);
+    font-size: 100%;
+    background: var(--te-surface);
+    color: var(--te-text);
+    scroll-padding-top: var(--te-space-9);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+  body {
+    min-height: 100dvh;
+    font-size: var(--te-text-md);
+    line-height: var(--te-leading-body);
+    font-weight: var(--te-weight-regular);
+    font-feature-settings: "ss01" on;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-weight: var(--te-weight-semibold);
+    line-height: var(--te-leading-snug);
+    letter-spacing: var(--te-tracking-tight);
+    text-wrap: balance;
+  }
+  p,
+  li {
+    text-wrap: pretty;
+  }
+
+  a {
+    color: var(--te-link);
+    text-decoration-line: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.22em;
+    text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+    transition: text-decoration-color var(--te-duration-fast) var(--te-ease);
+  }
+  a:hover {
+    text-decoration-color: currentColor;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--te-focus);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+
+  ::selection {
+    background: var(--te-moss-50);
+    color: var(--te-navy-900);
+  }
+
+  hr {
+    border: 0;
+    border-top: var(--te-border-width) solid var(--te-border);
+  }
+
+  strong {
+    font-weight: var(--te-weight-semibold);
+  }
+
+  /* Numbers in tables, prices and dates line up. */
+  .te-num,
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer te-layout {
+  .te-page {
+    width: 100%;
+    max-width: calc(var(--te-page-max) + 2 * var(--te-gutter));
+    margin-inline: auto;
+    padding-inline: var(--te-gutter);
+  }
+
+  .te-grid {
+    display: grid;
+    grid-template-columns: repeat(var(--te-columns), minmax(0, 1fr));
+    column-gap: var(--te-column-gap);
+    row-gap: var(--te-space-6);
+  }
+  .te-grid > * {
+    grid-column: 1 / -1;
+  }
+
+  .te-section {
+    padding-block: var(--te-section);
+  }
+
+  .te-stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--te-stack-gap, var(--te-space-4));
+  }
+
+  .te-cluster {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--te-cluster-gap, var(--te-space-3));
+  }
+
+  .te-measure {
+    max-width: var(--te-measure);
+  }
+
+  .te-visually-hidden:not(:focus):not(:active) {
+    clip-path: inset(50%);
+    height: 1px;
+    overflow: hidden;
+    position: absolute;
+    white-space: nowrap;
+    width: 1px;
+  }
+}
+
+@layer te-utilities {
+  .te-display {
+    font-size: var(--te-text-4xl);
+    line-height: var(--te-leading-tight);
+    letter-spacing: var(--te-tracking-display);
+    font-weight: var(--te-weight-medium);
+  }
+  .te-h1 {
+    font-size: var(--te-text-3xl);
+    line-height: var(--te-leading-tight);
+    letter-spacing: var(--te-tracking-display);
+    font-weight: var(--te-weight-medium);
+  }
+  .te-h2 {
+    font-size: var(--te-text-2xl);
+    line-height: 1.15;
+    font-weight: var(--te-weight-medium);
+  }
+  .te-h3 {
+    font-size: var(--te-text-xl);
+    line-height: var(--te-leading-snug);
+  }
+  .te-h4 {
+    font-size: var(--te-text-lg);
+    line-height: var(--te-leading-snug);
+  }
+  .te-lead {
+    font-size: var(--te-text-lg);
+    line-height: 1.5;
+    color: var(--te-text-muted);
+  }
+  .te-small {
+    font-size: var(--te-text-sm);
+  }
+  .te-muted {
+    color: var(--te-text-muted);
+  }
+  /* Section label: small, spaced capitals. Used once per section at most. */
+  .te-label {
+    font-size: var(--te-text-xs);
+    font-weight: var(--te-weight-semibold);
+    letter-spacing: var(--te-tracking-label);
+    text-transform: uppercase;
+    color: var(--te-text-muted);
+  }
+}

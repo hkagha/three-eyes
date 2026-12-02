@@ -1,0 +1,57 @@
+---
+import Base from "../../../layouts/Base.astro";
+import PageHero from "../../../components/PageHero.astro";
+import Split from "../../../components/Split.astro";
+import Rows from "../../../components/Rows.astro";
+import Faq from "../../../components/Faq.astro";
+import CtaBand from "../../../components/CtaBand.astro";
+import Rich from "../../../components/Rich.astro";
+import Icon from "../../../components/Icon.astro";
+import { localePaths, href, type LocaleCode } from "../../../i18n/locales";
+import { getCopy } from "../../../content/copy";
+export const getStaticPaths = localePaths;
+const lang = Astro.params.lang as LocaleCode;
+const { t } = getCopy(lang);
+const c = t.platform;
+---
+<Base lang={lang} path="/platform/" title={c.title} description={c.description}>
+  <PageHero lang={lang} label={c.hero.label} heading={c.hero.heading} lead={c.hero.lead} cta={c.hero.cta} secondary={c.hero.secondary} note={c.hero.note} />
+
+  <Split id="problem" label={c.problem.label} heading={c.problem.heading}>
+    <p class="te-lead"><Rich text={c.problem.text} /></p>
+  </Split>
+
+  <Split id="overview" label={c.overview.label} heading={c.overview.heading} surface="sunken" sticky>
+    <Rows rows={c.overview.modules} stacked />
+  </Split>
+
+  <Split id="verification" label={c.verification.label} heading={c.verification.heading}>
+    <ol class="te-steps">
+      {c.verification.points.map((p) => <li><p class="te-h4 step-text">{p}</p></li>)}
+    </ol>
+  </Split>
+
+  <Split id="ai" label={c.ai.label} heading={c.ai.heading} intro={c.ai.text} surface="inverse">
+    <Rows rows={c.ai.points} stacked />
+  </Split>
+
+  <Split id="pulsanalys" label={c.pulsanalys.label} heading={c.pulsanalys.heading}>
+    <p class="te-lead">{c.pulsanalys.text}</p>
+  </Split>
+
+  <Split id="compliance" label={c.compliance.label} heading={c.compliance.heading} surface="sunken">
+    <Rows rows={c.compliance.rows} />
+  </Split>
+
+  <Split id="pricing" heading={c.pricing.heading}>
+    <p class="te-lead">{c.pricing.text}</p>
+    <p class="more"><a class="te-arrow-link" href={href(lang, c.pricing.link.path)}><span>{c.pricing.link.label}</span><Icon name="arrow-right" /></a></p>
+  </Split>
+
+  <CtaBand lang={lang} id="start" heading={c.start.heading} text={c.start.text} button={c.start.button} />
+  <CtaBand lang={lang} id="demo" heading={c.demo.heading} text={c.demo.text} button={c.demo.button} inverse={false} />
+</Base>
+<style>
+  .step-text { font-weight: var(--te-weight-regular); }
+  .more { margin-top: var(--te-space-5); }
+</style>

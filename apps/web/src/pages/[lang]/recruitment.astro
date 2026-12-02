@@ -1,0 +1,31 @@
+---
+import Base from "../../layouts/Base.astro";
+import PageHero from "../../components/PageHero.astro";
+import Split from "../../components/Split.astro";
+import Rows from "../../components/Rows.astro";
+import Faq from "../../components/Faq.astro";
+import CtaBand from "../../components/CtaBand.astro";
+import Rich from "../../components/Rich.astro";
+import Icon from "../../components/Icon.astro";
+import { localePaths, href, type LocaleCode } from "../../i18n/locales";
+import { getCopy } from "../../content/copy";
+export const getStaticPaths = localePaths;
+const lang = Astro.params.lang as LocaleCode;
+const { t } = getCopy(lang);
+const c = t.recruitment;
+---
+<Base lang={lang} path="/recruitment/" title={c.title}>
+  <PageHero lang={lang} label={c.label} heading={c.heading} lead={c.lead} />
+  <Split label={c.process.label} sticky>
+    <ol class="te-steps">
+      {c.process.steps.map((s) => <li><div class="te-stack" style="--te-stack-gap: var(--te-space-2)"><h3 class="te-h4">{s.title}</h3><p class="te-muted">{s.text}</p></div></li>)}
+    </ol>
+  </Split>
+  <Split label={c.sectors.label} surface="sunken">
+    <p class="te-lead"><Rich text={c.sectors.text} /></p>
+  </Split>
+  <Split label={c.fees.label}>
+    <Rows rows={c.fees.rows} />
+  </Split>
+  <CtaBand lang={lang} heading={c.contact.heading} text={c.contact.text} button={c.contact.button} />
+</Base>

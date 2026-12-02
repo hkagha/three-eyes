@@ -1,0 +1,22 @@
+---
+import Base from "../../../layouts/Base.astro";
+import PageHero from "../../../components/PageHero.astro";
+import Split from "../../../components/Split.astro";
+import Rows from "../../../components/Rows.astro";
+import Faq from "../../../components/Faq.astro";
+import CtaBand from "../../../components/CtaBand.astro";
+import Rich from "../../../components/Rich.astro";
+import Icon from "../../../components/Icon.astro";
+import { localePaths, href, type LocaleCode } from "../../../i18n/locales";
+import { getCopy } from "../../../content/copy";
+export const getStaticPaths = localePaths;
+const lang = Astro.params.lang as LocaleCode;
+const { t } = getCopy(lang);
+const c = t.agencies;
+---
+<Base lang={lang} path="/platform/agencies/" title={c.title}>
+  <PageHero lang={lang} label={c.label} heading={c.heading} lead={c.lead} cta={c.cta} />
+  <Split>
+    <Rows rows={c.points} stacked />
+  </Split>
+</Base>

@@ -1,0 +1,189 @@
+---
+import type { LocaleCode } from "../i18n/locales";
+import { href } from "../i18n/locales";
+import type { Copy } from "../content/copy/en";
+import Logo from "./Logo.astro";
+import LanguageSwitcher from "./LanguageSwitcher.astro";
+import Icon from "./Icon.astro";
+interface Props {
+  lang: LocaleCode;
+  path: string;
+  t: Copy;
+}
+const { lang, path, t } = Astro.props;
+const nav = [
+  [t.nav.jobseekers, "/cv-seal/"],
+  [t.nav.jobs, "/jobs/"],
+  [t.nav.platform, "/platform/"],
+  [t.nav.recruitment, "/recruitment/"],
+  [t.nav.pricing, "/pricing/"],
+] as const;
+const isCurrent = (p: string) => path === p || (p !== "/" && path.startsWith(p));
+---
+<header class="site-header">
+  <div class="te-page site-header__bar">
+    <a class="site-header__home" href={href(lang, "/")} aria-label="Three Eyes, home">
+      <Logo />
+    </a>
+    <nav class="site-nav" aria-label="Main" id="site-nav">
+      <ul role="list">
+        {
+          nav.map(([label, p]) => (
+            <li>
+              <a href={href(lang, p)} aria-current={isCurrent(p) ? "page" : undefined}>
+                {label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+      <div class="site-nav__end">
+        <a class="site-nav__code" href={href(lang, "/verify/")}>{t.nav.checkCode}</a>
+        <LanguageSwitcher lang={lang} path={path} label={t.common.language} />
+        <a class="te-button te-button--secondary te-button--small" href={href(lang, "/login/")}>{t.common.logIn}</a>
+      </div>
+    </nav>
+    <button class="site-header__toggle" type="button" aria-expanded="false" aria-controls="site-nav" data-open-label={t.common.menu} data-close-label={t.common.close}>
+      <Icon name="menu" />
+      <span class="te-visually-hidden" data-label>{t.common.menu}</span>
+    </button>
+  </div>
+</header>
+
+<script>
+  const btn = document.querySelector<HTMLButtonElement>(".site-header__toggle");
+  const header = document.querySelector(".site-header");
+  btn?.addEventListener("click", () => {
+    const open = btn.getAttribute("aria-expanded") === "true";
+    btn.setAttribute("aria-expanded", String(!open));
+    header?.classList.toggle("is-open", !open);
+    document.documentElement.classList.toggle("nav-open", !open);
+    const label = btn.querySelector("[data-label]");
+    if (label) label.textContent = (open ? btn.dataset.openLabel : btn.dataset.closeLabel) ?? "";
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && btn?.getAttribute("aria-expanded") === "true") btn.click();
+  });
+</script>
+
+<style>
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: color-mix(in srgb, var(--te-surface) 92%, transparent);
+    backdrop-filter: saturate(1.2) blur(10px);
+    border-bottom: 1px solid var(--te-border);
+  }
+  .site-header__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--te-space-5);
+    min-height: 4.5rem;
+  }
+  .site-header__home {
+    text-decoration: none;
+    color: var(--te-text);
+    display: inline-flex;
+    padding-block: var(--te-space-2);
+  }
+  .site-nav {
+    display: none;
+  }
+  .site-nav ul {
+    list-style: none;
+    padding: 0;
+  }
+  .site-nav a:not(.te-button) {
+    text-decoration: none;
+    font-size: var(--te-text-sm);
+    font-weight: var(--te-weight-medium);
+    color: var(--te-text);
+  }
+  .site-nav ul a[aria-current="page"] {
+    color: var(--te-accent-text);
+  }
+  .site-nav__code {
+    color: var(--te-text-muted) !important;
+  }
+  .site-header__toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 3rem;
+    height: 3rem;
+    margin-right: calc(var(--te-space-3) * -1);
+    border-radius: var(--te-radius-md);
+  }
+
+  /* Mobile: full-height panel */
+  .site-header.is-open .site-nav {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: fixed;
+    inset: 4.5rem 0 0 0;
+    padding: var(--te-space-5) var(--te-gutter) var(--te-space-7);
+    background: var(--te-surface);
+    overflow-y: auto;
+  }
+  .site-header.is-open .site-nav ul {
+    display: flex;
+    flex-direction: column;
+  }
+  .site-header.is-open .site-nav ul a {
+    display: block;
+    padding-block: var(--te-space-4);
+    font-size: var(--te-text-xl);
+    border-bottom: 1px solid var(--te-border);
+  }
+  .site-header.is-open .site-nav__end {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--te-space-4);
+    padding-top: var(--te-space-6);
+  }
+  :global(html.nav-open) {
+    overflow: hidden;
+  }
+
+  @media (min-width: 64rem) {
+    .site-header__toggle {
+      display: none;
+    }
+    .site-nav,
+    .site-header.is-open .site-nav {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      flex: 1;
+      gap: var(--te-space-5);
+      position: static;
+      padding: 0;
+      background: none;
+      overflow: visible;
+    }
+    .site-nav ul,
+    .site-header.is-open .site-nav ul {
+      display: flex;
+      flex-direction: row;
+      gap: var(--te-space-5);
+      margin-left: var(--te-space-6);
+    }
+    .site-header.is-open .site-nav ul a {
+      font-size: var(--te-text-sm);
+      padding: 0;
+      border: 0;
+    }
+    .site-nav__end,
+    .site-header.is-open .site-nav__end {
+      display: flex;
+      align-items: center;
+      gap: var(--te-space-3);
+      padding: 0;
+    }
+  }
+</style>

@@ -1,0 +1,50 @@
+---
+import Base from "../../layouts/Base.astro";
+import PageHero from "../../components/PageHero.astro";
+import Split from "../../components/Split.astro";
+import Rows from "../../components/Rows.astro";
+import Rich from "../../components/Rich.astro";
+import Icon from "../../components/Icon.astro";
+import { localePaths, href, type LocaleCode } from "../../i18n/locales";
+import { getCopy } from "../../content/copy";
+export const getStaticPaths = localePaths;
+const lang = Astro.params.lang as LocaleCode;
+const { t } = getCopy(lang);
+const c = t.login;
+---
+<Base lang={lang} path="/login/" title={c.title}>
+  <section class="te-section">
+    <div class="te-page te-grid">
+      <div class="login">
+        <h1 class="te-h2">{c.heading}</h1>
+        <p class="te-muted">{c.lead}</p>
+        <form class="te-stack" onsubmit="return false">
+          <div class="te-field">
+            <label class="te-field__label" for="email">{c.email}</label>
+            <input class="te-input" id="email" type="email" autocomplete="email webauthn" required />
+          </div>
+          <button class="te-button" type="submit">{c.button}</button>
+        </form>
+        <p class="login__or te-small te-muted"><span>{c.or}</span></p>
+        <div class="te-stack" style="--te-stack-gap: var(--te-space-2)">
+          <button class="te-button te-button--secondary" type="button">{c.passkey}</button>
+          <button class="te-button te-button--secondary" type="button">{c.eid}</button>
+        </div>
+        <div class="te-notice"><Icon name="info" /><p class="te-small">{c.note}</p></div>
+      </div>
+      <div class="login__roles">
+        <Rows rows={c.roles} stacked />
+      </div>
+    </div>
+  </section>
+</Base>
+<style>
+  .login { display: grid; gap: var(--te-space-5); max-width: 28rem; }
+  .login__or { display: flex; align-items: center; gap: var(--te-space-3); }
+  .login__or::before, .login__or::after { content: ""; flex: 1; border-top: 1px solid var(--te-border); }
+  .login__roles { align-self: center; }
+  @media (min-width: 64rem) {
+    .login { grid-column: 1 / span 5; }
+    .login__roles { grid-column: 7 / span 6; }
+  }
+</style>

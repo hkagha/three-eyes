@@ -1,0 +1,63 @@
+---
+/** Editorial split: label and heading on the left, content on the right. */
+import Rich from "./Rich.astro";
+interface Props {
+  id?: string;
+  label?: string;
+  heading?: string;
+  intro?: string;
+  surface?: "default" | "sunken" | "inverse";
+  sticky?: boolean;
+}
+const { id, label, heading, intro, surface = "default", sticky = false } = Astro.props;
+const hid = id ? `${id}-h` : undefined;
+---
+<section
+  id={id}
+  class:list={["te-section split", { "split--sunken": surface === "sunken" }]}
+  data-surface={surface === "inverse" ? "inverse" : undefined}
+  aria-labelledby={heading ? hid : undefined}
+>
+  <div class="te-page te-grid">
+    <div class:list={["split__head", { "split__head--sticky": sticky }]}>
+      {label && <p class="te-label">{label}</p>}
+      {heading && <h2 id={hid} class="te-h2">{heading}</h2>}
+      {intro && <p class="te-muted"><Rich text={intro} /></p>}
+      <slot name="head" />
+    </div>
+    <div class="split__body">
+      <slot />
+    </div>
+  </div>
+</section>
+
+<style>
+  .split--sunken {
+    background: var(--te-surface-sunken);
+  }
+  .split__head {
+    display: flex;
+    flex-direction: column;
+    gap: var(--te-space-4);
+    align-items: flex-start;
+  }
+  .split__head h2 {
+    max-width: 18ch;
+  }
+  .split__head > p:not(.te-label) {
+    max-width: 44ch;
+  }
+  @media (min-width: 64rem) {
+    .split__head {
+      grid-column: 1 / span 5;
+    }
+    .split__head--sticky {
+      position: sticky;
+      top: var(--te-space-10);
+      align-self: start;
+    }
+    .split__body {
+      grid-column: 7 / span 6;
+    }
+  }
+</style>

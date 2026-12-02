@@ -1,0 +1,95 @@
+---
+import type { LocaleCode } from "../i18n/locales";
+import { href } from "../i18n/locales";
+import type { Copy } from "../content/copy/en";
+import Logo from "./Logo.astro";
+import Rich from "./Rich.astro";
+interface Props {
+  lang: LocaleCode;
+  t: Copy;
+}
+const { lang, t } = Astro.props;
+const year = new Date().getFullYear();
+---
+<footer class="site-footer" data-surface="inverse">
+  <div class="te-page">
+    <div class="site-footer__top">
+      <div class="site-footer__brand">
+        <Logo inverse />
+        <p class="site-footer__tagline">{t.footer.tagline}</p>
+      </div>
+      <div class="site-footer__groups">
+        {
+          t.footer.groups.map((g) => (
+            <nav aria-label={g.title}>
+              <h2 class="te-label">{g.title}</h2>
+              <ul role="list">
+                {g.links.map(([label, p]) => (
+                  <li>
+                    <a href={href(lang, p)}>{label}</a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ))
+        }
+      </div>
+    </div>
+    <div class="site-footer__bottom te-small">
+      <p>© {year} <Rich text={t.footer.company} /></p>
+      <p class="te-muted">{t.footer.dataNote}</p>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    padding-block: var(--te-space-9) var(--te-space-6);
+  }
+  .site-footer__top {
+    display: grid;
+    gap: var(--te-space-8);
+  }
+  .site-footer__tagline {
+    margin-top: var(--te-space-4);
+    color: var(--te-text-muted);
+  }
+  .site-footer__groups {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--te-space-7) var(--te-space-5);
+  }
+  .site-footer h2 {
+    margin-bottom: var(--te-space-4);
+  }
+  .site-footer ul {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: var(--te-space-3);
+  }
+  .site-footer a {
+    text-decoration: none;
+    font-size: var(--te-text-sm);
+  }
+  .site-footer a:hover {
+    text-decoration: underline;
+  }
+  .site-footer__bottom {
+    margin-top: var(--te-space-9);
+    padding-top: var(--te-space-5);
+    border-top: 1px solid var(--te-border);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--te-space-3);
+  }
+  @media (min-width: 64rem) {
+    .site-footer__top {
+      grid-template-columns: 4fr 8fr;
+    }
+    .site-footer__groups {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+</style>

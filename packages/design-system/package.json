@@ -1,0 +1,17 @@
+{
+  "name": "@three-eyes/design-system",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./tokens.css": "./src/tokens.css",
+    "./base.css": "./src/base.css",
+    "./components.css": "./src/components.css",
+    "./styles.css": "./src/styles.css",
+    "./icons": "./src/icons.js",
+    "./logo/*": "./src/logo/*"
+  },
+  "dependencies": {
+    "@fontsource-variable/albert-sans": "^5.3.0"
+  }
+}

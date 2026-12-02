@@ -1,0 +1,18 @@
+---
+import Base from "../../../layouts/Base.astro";
+import PageHero from "../../../components/PageHero.astro";
+import Rich from "../../../components/Rich.astro";
+import { locales, type LocaleCode } from "../../../i18n/locales";
+import { getCopy } from "../../../content/copy";
+export function getStaticPaths() {
+  return locales.flatMap((l) => (["privacy", "terms", "cookies"] as const).map((d) => ({ params: { lang: l.code, doc: d } })));
+}
+const lang = Astro.params.lang as LocaleCode;
+const doc = Astro.params.doc as "privacy" | "terms" | "cookies";
+const { t } = getCopy(lang);
+const c = t.legal[doc];
+---
+<Base lang={lang} path={`/legal/${doc}/`} title={`${c.title} · Three Eyes`}>
+  <PageHero lang={lang} heading={c.title} />
+  <section class="te-section"><div class="te-page"><p class="te-measure te-lead"><Rich text={c.body} /></p></div></section>
+</Base>

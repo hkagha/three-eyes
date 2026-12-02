@@ -1,0 +1,373 @@
+/* Three Eyes components. Class-based so the Astro website and the platform share them. */
+
+@layer te-components {
+  /* ---------- Button ---------- */
+  .te-button {
+    --_bg: var(--te-action);
+    --_fg: var(--te-action-text);
+    --_bd: var(--te-action);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--te-space-2);
+    min-height: 3rem; /* 48px target */
+    padding: 0 var(--te-space-5);
+    border: var(--te-border-width) solid var(--_bd);
+    border-radius: var(--te-radius-md);
+    background: var(--_bg);
+    color: var(--_fg);
+    font-size: var(--te-text-md);
+    font-weight: var(--te-weight-medium);
+    line-height: 1;
+    text-decoration: none;
+    white-space: nowrap;
+    transition:
+      background-color var(--te-duration-fast) var(--te-ease),
+      border-color var(--te-duration-fast) var(--te-ease),
+      color var(--te-duration-fast) var(--te-ease);
+  }
+  .te-button:hover {
+    --_bg: var(--te-action-hover);
+    --_bd: var(--te-action-hover);
+  }
+  .te-button:focus-visible {
+    outline: none;
+    box-shadow: var(--te-focus-ring);
+  }
+  .te-button[aria-disabled="true"],
+  .te-button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .te-button--secondary {
+    --_bg: transparent;
+    --_fg: var(--te-text);
+    --_bd: var(--te-border-strong);
+  }
+  .te-button--secondary:hover {
+    --_bg: transparent;
+    --_bd: var(--te-text);
+  }
+  .te-button--quiet {
+    --_bg: transparent;
+    --_fg: var(--te-text);
+    --_bd: transparent;
+    padding-inline: var(--te-space-3);
+  }
+  .te-button--quiet:hover {
+    --_bg: var(--te-surface-sunken);
+    --_bd: transparent;
+  }
+  .te-button--small {
+    min-height: 2.5rem;
+    padding-inline: var(--te-space-4);
+    font-size: var(--te-text-sm);
+  }
+  .te-button .te-icon {
+    width: 1.125em;
+    height: 1.125em;
+  }
+
+  /* Arrow link: the default text call to action. */
+  .te-arrow-link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--te-space-2);
+    font-weight: var(--te-weight-medium);
+    text-decoration: none;
+    color: var(--te-link);
+  }
+  .te-arrow-link .te-icon {
+    width: 1em;
+    height: 1em;
+    transition: transform var(--te-duration) var(--te-ease);
+  }
+  .te-arrow-link:hover .te-icon {
+    transform: translateX(3px);
+  }
+  .te-arrow-link span {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.22em;
+    text-decoration-color: transparent;
+    transition: text-decoration-color var(--te-duration-fast) var(--te-ease);
+  }
+  .te-arrow-link:hover span {
+    text-decoration-color: currentColor;
+  }
+
+  /* ---------- Icon ---------- */
+  .te-icon {
+    width: 1.5rem;
+    height: 1.5rem;
+    flex: none;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* ---------- Form fields ---------- */
+  .te-field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--te-space-2);
+  }
+  .te-field__label {
+    font-size: var(--te-text-sm);
+    font-weight: var(--te-weight-medium);
+  }
+  .te-field__hint {
+    font-size: var(--te-text-sm);
+    color: var(--te-text-muted);
+  }
+  .te-field__error {
+    font-size: var(--te-text-sm);
+    color: var(--te-error);
+    display: flex;
+    gap: var(--te-space-2);
+    align-items: flex-start;
+  }
+  .te-input {
+    min-height: 3rem;
+    width: 100%;
+    padding: 0 var(--te-space-4);
+    border: var(--te-border-width) solid var(--te-border-strong);
+    border-radius: var(--te-radius-sm);
+    background: var(--te-surface-raised);
+    color: var(--te-text);
+    font-size: max(16px, var(--te-text-md)); /* no zoom on iOS */
+    transition: border-color var(--te-duration-fast) var(--te-ease);
+  }
+  textarea.te-input {
+    padding-block: var(--te-space-3);
+    min-height: 8rem;
+    resize: vertical;
+  }
+  .te-input::placeholder {
+    color: var(--te-text-muted);
+    opacity: 1;
+  }
+  .te-input:hover {
+    border-color: var(--te-text-muted);
+  }
+  .te-input:focus-visible {
+    outline: none;
+    border-color: var(--te-focus);
+    box-shadow: 0 0 0 1px var(--te-focus);
+  }
+  .te-input[aria-invalid="true"] {
+    border-color: var(--te-error);
+  }
+
+  /* Report code input: monospace, spaced, uppercase. */
+  .te-code-input {
+    font-family: var(--te-font-mono);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  /* Inline form: input and button side by side, stacking on small screens. */
+  .te-inline-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--te-space-2);
+  }
+  .te-inline-form .te-input {
+    flex: 1 1 14rem;
+    width: auto;
+  }
+
+  /* ---------- Verification status ---------- */
+  /* Two statuses only (SRS 7d): Verified and Not verified. Never colour alone: icon + word. */
+  .te-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375em;
+    padding: 0.25em 0.625em 0.25em 0.5em;
+    border-radius: var(--te-radius-full);
+    font-size: var(--te-text-sm);
+    font-weight: var(--te-weight-medium);
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  .te-status .te-icon {
+    width: 1em;
+    height: 1em;
+    stroke-width: 2;
+  }
+  .te-status--verified {
+    color: var(--te-verified);
+    background: var(--te-verified-bg);
+  }
+  .te-status--unverified {
+    color: var(--te-unverified);
+    background: var(--te-unverified-bg);
+  }
+
+  /* ---------- Tag ---------- */
+  .te-tag {
+    display: inline-flex;
+    align-items: center;
+    min-height: 1.75rem;
+    padding: 0 var(--te-space-3);
+    border: var(--te-border-width) solid var(--te-border);
+    border-radius: var(--te-radius-sm);
+    font-size: var(--te-text-sm);
+    color: var(--te-text-muted);
+    background: var(--te-surface-raised);
+  }
+
+  /* ---------- Notice ---------- */
+  .te-notice {
+    --_c: var(--te-info);
+    --_bg: var(--te-info-bg);
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: var(--te-space-3);
+    padding: var(--te-space-4) var(--te-space-5);
+    border-radius: var(--te-radius-md);
+    background: var(--_bg);
+    border-inline-start: 3px solid var(--_c);
+  }
+  .te-notice > .te-icon {
+    color: var(--_c);
+    margin-top: 0.1em;
+  }
+  .te-notice--error {
+    --_c: var(--te-error);
+    --_bg: var(--te-error-bg);
+  }
+  .te-notice--warning {
+    --_c: var(--te-notice);
+    --_bg: var(--te-notice-bg);
+  }
+  .te-notice--success {
+    --_c: var(--te-verified);
+    --_bg: var(--te-verified-bg);
+  }
+
+  /* Placeholder for content that must come from real data before launch. */
+  .te-placeholder {
+    display: inline;
+    padding: 0.05em 0.35em;
+    border: 1px dashed var(--te-notice);
+    border-radius: var(--te-radius-sm);
+    color: var(--te-notice);
+    background: var(--te-notice-bg);
+    font-family: var(--te-font-mono);
+    font-size: 0.85em;
+    letter-spacing: 0;
+  }
+
+  /* ---------- Card ---------- */
+  .te-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--te-space-3);
+    padding: var(--te-space-5);
+    border: var(--te-border-width) solid var(--te-border);
+    border-radius: var(--te-radius-md);
+    background: var(--te-surface-raised);
+  }
+  .te-card--link {
+    position: relative;
+    text-decoration: none;
+    color: inherit;
+    transition: border-color var(--te-duration) var(--te-ease);
+  }
+  .te-card--link:hover {
+    border-color: var(--te-text-muted);
+  }
+
+  /* ---------- Definition rows (report and pricing details) ---------- */
+  .te-rows {
+    display: grid;
+    border-top: var(--te-border-width) solid var(--te-border);
+  }
+  .te-rows > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--te-space-4);
+    padding-block: var(--te-space-4);
+    border-bottom: var(--te-border-width) solid var(--te-border);
+    align-items: baseline;
+  }
+  .te-rows dt {
+    color: var(--te-text);
+  }
+  .te-rows dd {
+    margin: 0;
+    color: var(--te-text-muted);
+    text-align: end;
+  }
+
+  /* ---------- Disclosure (FAQ) ---------- */
+  .te-disclosure {
+    border-bottom: var(--te-border-width) solid var(--te-border);
+  }
+  .te-disclosure summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--te-space-4);
+    padding-block: var(--te-space-5);
+    cursor: pointer;
+    list-style: none;
+    font-size: var(--te-text-lg);
+    font-weight: var(--te-weight-medium);
+  }
+  .te-disclosure summary::-webkit-details-marker {
+    display: none;
+  }
+  .te-disclosure summary .te-icon {
+    transition: transform var(--te-duration) var(--te-ease);
+  }
+  .te-disclosure[open] summary .te-icon {
+    transform: rotate(45deg);
+  }
+  .te-disclosure__body {
+    padding-bottom: var(--te-space-5);
+    max-width: var(--te-measure);
+    color: var(--te-text-muted);
+  }
+
+  /* ---------- Steps (numbered process) ---------- */
+  .te-steps {
+    counter-reset: te-step;
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: var(--te-space-6);
+  }
+  .te-steps > li {
+    counter-increment: te-step;
+    display: grid;
+    grid-template-columns: 2.5rem 1fr;
+    gap: var(--te-space-4);
+  }
+  .te-steps > li::before {
+    content: counter(te-step, decimal-leading-zero);
+    font-variant-numeric: tabular-nums;
+    font-size: var(--te-text-sm);
+    font-weight: var(--te-weight-semibold);
+    color: var(--te-accent-text);
+    padding-top: 0.3em;
+  }
+
+  /* ---------- Skip link ---------- */
+  .te-skip-link {
+    position: absolute;
+    left: var(--te-space-4);
+    top: -100px;
+    z-index: 100;
+    padding: var(--te-space-3) var(--te-space-4);
+    background: var(--te-action);
+    color: var(--te-action-text);
+    border-radius: var(--te-radius-md);
+  }
+  .te-skip-link:focus {
+    top: var(--te-space-4);
+  }
+}

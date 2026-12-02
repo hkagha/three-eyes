@@ -1,0 +1,44 @@
+---
+import { href, type LocaleCode } from "../i18n/locales";
+type Cta = { label: string; path: string };
+interface Props {
+  lang: LocaleCode;
+  id?: string;
+  heading: string;
+  text?: string;
+  button: Cta;
+  secondary?: Cta;
+  inverse?: boolean;
+}
+const { lang, id, heading, text, button, secondary, inverse = true } = Astro.props;
+---
+<section id={id} class="te-section cta-band" data-surface={inverse ? "inverse" : undefined}>
+  <div class="te-page cta-band__inner">
+    <div class="te-stack">
+      <h2 class="te-h1">{heading}</h2>
+      {text && <p class="te-lead">{text}</p>}
+    </div>
+    <div class="te-cluster">
+      <a class="te-button" href={href(lang, button.path)}>{button.label}</a>
+      {secondary && <a class="te-button te-button--secondary" href={href(lang, secondary.path)}>{secondary.label}</a>}
+    </div>
+  </div>
+</section>
+<style>
+  .cta-band__inner {
+    display: grid;
+    gap: var(--te-space-6);
+    align-items: end;
+  }
+  .cta-band h2 {
+    max-width: 18ch;
+  }
+  @media (min-width: 64rem) {
+    .cta-band__inner {
+      grid-template-columns: 8fr 4fr;
+    }
+    .cta-band .te-cluster {
+      justify-content: flex-end;
+    }
+  }
+</style>

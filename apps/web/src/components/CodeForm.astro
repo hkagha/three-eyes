@@ -1,0 +1,30 @@
+---
+import { href, type LocaleCode } from "../i18n/locales";
+import type { Copy } from "../content/copy/en";
+interface Props {
+  lang: LocaleCode;
+  t: Copy;
+  labelledBy?: string;
+}
+const { lang, t } = Astro.props;
+const c = t.home.doors.code;
+const id = "code-" + Math.random().toString(36).slice(2, 7);
+---
+<form class="te-stack" style="--te-stack-gap: var(--te-space-2)" action={href(lang, "/verify/")} method="get">
+  <label class="te-field__label" for={id}>{c.inputLabel}</label>
+  <div class="te-inline-form">
+    <input
+      class="te-input te-code-input"
+      id={id}
+      name="code"
+      type="text"
+      inputmode="text"
+      autocomplete="off"
+      autocapitalize="characters"
+      spellcheck="false"
+      placeholder={c.placeholder}
+      required
+    />
+    <button class="te-button" type="submit">{c.submit}</button>
+  </div>
+</form>

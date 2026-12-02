@@ -1,0 +1,14 @@
+---
+import Base from "../layouts/Base.astro";
+import { getCopy } from "../content/copy";
+const { t } = getCopy("en");
+---
+<Base lang="en" path="/404/" title={t.notFound.title}>
+  <section class="te-section">
+    <div class="te-page te-stack" style="--te-stack-gap: var(--te-space-5)">
+      <h1 class="te-h1">{t.notFound.heading}</h1>
+      <p class="te-lead">{t.notFound.text}</p>
+      <p><a class="te-button" href="/">{t.notFound.home}</a></p>
+    </div>
+  </section>
+</Base>

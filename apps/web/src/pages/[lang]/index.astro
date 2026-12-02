@@ -1,0 +1,444 @@
+---
+import Base from "../../layouts/Base.astro";
+import Icon from "../../components/Icon.astro";
+import ReportCard from "../../components/ReportCard.astro";
+import CodeForm from "../../components/CodeForm.astro";
+import { localePaths, href, type LocaleCode } from "../../i18n/locales";
+import { getCopy } from "../../content/copy";
+
+export const getStaticPaths = localePaths;
+const lang = Astro.params.lang as LocaleCode;
+const { t } = getCopy(lang);
+const h = t.home;
+---
+<Base lang={lang} path="/" title={h.title}>
+  <!-- Hero -->
+  <section class="hero">
+    <div class="te-page te-grid hero__grid">
+      <div class="hero__text">
+        <h1 class="te-display">{h.hero.heading}</h1>
+        <p class="te-lead hero__lead">{h.hero.lead}</p>
+      </div>
+      <div class="hero__visual">
+        <ReportCard t={t} />
+      </div>
+    </div>
+  </section>
+
+  <!-- Three doors -->
+  <section class="doors" aria-labelledby="doors-label">
+    <div class="te-page">
+      <h2 id="doors-label" class="te-visually-hidden">{h.doors.label}</h2>
+      <ol class="doors__list" role="list">
+        <li class="door">
+          <span class="door__index" aria-hidden="true">01</span>
+          <h3 class="te-h3">{h.doors.jobseeker.title}</h3>
+          <p class="te-muted">{h.doors.jobseeker.text}</p>
+          <a class="te-arrow-link" href={href(lang, "/cv-seal/")}><span>{h.doors.jobseeker.cta}</span><Icon name="arrow-right" /></a>
+        </li>
+        <li class="door">
+          <span class="door__index" aria-hidden="true">02</span>
+          <h3 class="te-h3">{h.doors.employer.title}</h3>
+          <p class="te-muted">{h.doors.employer.text}</p>
+          <a class="te-arrow-link" href={href(lang, "/platform/")}><span>{h.doors.employer.cta}</span><Icon name="arrow-right" /></a>
+        </li>
+        <li class="door door--code">
+          <span class="door__index" aria-hidden="true">03</span>
+          <h3 class="te-h3" id="code-title">{h.doors.code.title}</h3>
+          <p class="te-muted">{h.doors.code.text}</p>
+          <CodeForm lang={lang} t={t} labelledBy="code-title" />
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- How verification works -->
+  <section class="te-section how" aria-labelledby="how-heading">
+    <div class="te-page te-grid">
+      <div class="how__intro">
+        <p class="te-label">{h.how.label}</p>
+        <h2 id="how-heading" class="te-h1 how__heading">{h.how.heading}</h2>
+        <a class="te-arrow-link" href={href(lang, "/trust/")}><span>{h.how.link}</span><Icon name="arrow-right" /></a>
+      </div>
+      <ol class="te-steps how__steps">
+        {
+          h.how.steps.map((s) => (
+            <li>
+              <div class="te-stack" style="--te-stack-gap: var(--te-space-2)">
+                <h3 class="te-h4">{s.title}</h3>
+                <p class="te-muted">{s.text}</p>
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
+
+  <!-- Jobseekers -->
+  <section class="te-section seal" aria-labelledby="seal-heading">
+    <div class="te-page te-grid">
+      <div class="seal__text">
+        <p class="te-label">{h.jobseekers.label}</p>
+        <h2 id="seal-heading" class="te-h1">{h.jobseekers.heading}</h2>
+        <p class="te-lead">{h.jobseekers.text}</p>
+        <div class="te-cluster seal__ctas">
+          <a class="te-button" href={href(lang, "/cv-seal/")}>{h.jobseekers.cta}</a>
+          <a class="te-arrow-link" href={href(lang, "/cv-seal/#sample")}><span>{h.jobseekers.sampleCta}</span><Icon name="arrow-right" /></a>
+        </div>
+      </div>
+      <div class="seal__price">
+        <p class="seal__amount te-num">{h.jobseekers.price}</p>
+        <p class="te-muted te-small">{h.jobseekers.priceNote}</p>
+        <dl class="te-rows seal__rows">
+          {
+            h.jobseekers.rows.map(([k, v]) => (
+              <div>
+                <dt>{k}</dt>
+                <dd>{v}</dd>
+              </div>
+            ))
+          }
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <!-- Employers -->
+  <section class="te-section employers" data-surface="inverse" aria-labelledby="emp-heading">
+    <div class="te-page te-grid">
+      <div class="employers__text">
+        <p class="te-label">{h.employers.label}</p>
+        <h2 id="emp-heading" class="te-h1">{h.employers.heading}</h2>
+        <p class="te-lead">{h.employers.text}</p>
+        <div class="te-cluster employers__ctas">
+          <a class="te-button" href={href(lang, "/platform/#start")}>{h.employers.cta}</a>
+          <a class="te-button te-button--secondary" href={href(lang, "/platform/#demo")}>{h.employers.secondary}</a>
+        </div>
+        <p class="te-small te-muted">{h.employers.trialNote}</p>
+      </div>
+      <ul class="employers__points" role="list">
+        {
+          h.employers.points.map((p) => (
+            <li>
+              <Icon name="verified" />
+              <span>{p}</span>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <!-- Trust -->
+  <section class="te-section trust" aria-labelledby="trust-label">
+    <div class="te-page">
+      <div class="trust__head">
+        <h2 id="trust-label" class="te-label">{h.trust.label}</h2>
+        <a class="te-arrow-link te-small" href={href(lang, "/trust/")}><span>{h.trust.link}</span><Icon name="arrow-right" /></a>
+      </div>
+      <dl class="trust__list">
+        {
+          h.trust.items.map((i) => (
+            <div>
+              <dt class="te-h4">{i.title}</dt>
+              <dd class="te-muted">{i.text}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </div>
+  </section>
+
+  <!-- Story -->
+  <section class="te-section story" aria-labelledby="story-heading">
+    <div class="te-page te-grid">
+      <div class="story__mark" aria-hidden="true">
+        <svg viewBox="0 0 48 64">
+          <g fill="none" stroke="currentColor" stroke-width="0.6">
+            <circle cx="24" cy="23" r="18"></circle>
+            <circle cx="24" cy="41" r="18"></circle>
+          </g>
+          <path fill="var(--te-moss-600)" d="M8.41 32A18 18 0 0 0 39.59 32A18 18 0 0 0 8.41 32z"></path>
+          <circle cx="24" cy="32" r="4.5" fill="var(--te-birch-50)"></circle>
+        </svg>
+      </div>
+      <div class="story__text">
+        <h2 id="story-heading" class="te-display">{h.story.heading}</h2>
+        <p class="te-lead">{h.story.text}</p>
+        <a class="te-arrow-link" href={href(lang, "/about/")}><span>{h.story.link}</span><Icon name="arrow-right" /></a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Jobs -->
+  <section class="te-section jobs" aria-labelledby="jobs-heading">
+    <div class="te-page">
+      <div class="jobs__head">
+        <div>
+          <p class="te-label">{h.jobs.label}</p>
+          <h2 id="jobs-heading" class="te-h2">{h.jobs.heading}</h2>
+        </div>
+        <a class="te-arrow-link" href={href(lang, "/jobs/")}><span>{h.jobs.cta}</span><Icon name="arrow-right" /></a>
+      </div>
+      <p class="jobs__empty te-muted">{h.jobs.empty}</p>
+    </div>
+  </section>
+</Base>
+
+<style>
+  /* ---------- Hero ---------- */
+  .hero {
+    padding-block: var(--te-space-8) var(--te-space-9);
+    overflow: hidden;
+  }
+  .hero__grid {
+    align-items: center;
+    row-gap: var(--te-space-8);
+  }
+  .hero__text h1 {
+    max-width: 11ch;
+  }
+  .hero__lead {
+    margin-top: var(--te-space-5);
+    max-width: 38ch;
+  }
+  @media (min-width: 64rem) {
+    .hero {
+      padding-block: var(--te-space-9) var(--te-space-10);
+    }
+    .hero__text {
+      grid-column: 1 / span 7;
+    }
+    .hero__visual {
+      grid-column: 8 / span 5;
+    }
+  }
+
+  /* ---------- Doors ---------- */
+  .doors__list {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    border-top: 1px solid var(--te-text);
+  }
+  .door {
+    display: flex;
+    flex-direction: column;
+    gap: var(--te-space-3);
+    padding-block: var(--te-space-6) var(--te-space-7);
+    border-bottom: 1px solid var(--te-border);
+  }
+  .door .te-arrow-link,
+  .door form {
+    margin-top: auto;
+    padding-top: var(--te-space-3);
+  }
+  .door__index {
+    font-size: var(--te-text-sm);
+    font-weight: var(--te-weight-semibold);
+    color: var(--te-accent-text);
+    font-variant-numeric: tabular-nums;
+  }
+  @media (min-width: 64rem) {
+    .doors__list {
+      grid-template-columns: 1fr 1fr 1.25fr;
+    }
+    .door {
+      padding-inline: var(--te-space-6);
+      border-bottom: 0;
+      border-left: 1px solid var(--te-border);
+    }
+    .door:first-child {
+      padding-left: 0;
+      border-left: 0;
+    }
+    .door:last-child {
+      padding-right: 0;
+    }
+  }
+
+  /* ---------- How ---------- */
+  .how__intro {
+    display: flex;
+    flex-direction: column;
+    gap: var(--te-space-5);
+    align-items: flex-start;
+  }
+  .how__heading {
+    max-width: 16ch;
+  }
+  @media (min-width: 64rem) {
+    .how__intro {
+      grid-column: 1 / span 5;
+      position: sticky;
+      top: var(--te-space-10);
+      align-self: start;
+    }
+    .how__steps {
+      grid-column: 7 / span 6;
+      gap: var(--te-space-8);
+      padding-top: var(--te-space-8);
+    }
+  }
+
+  /* ---------- Seal ---------- */
+  .seal {
+    background: var(--te-surface-sunken);
+  }
+  .seal__text {
+    display: flex;
+    flex-direction: column;
+    gap: var(--te-space-5);
+  }
+  .seal__text h2 {
+    max-width: 14ch;
+  }
+  .seal__ctas {
+    --te-cluster-gap: var(--te-space-5);
+    margin-top: var(--te-space-3);
+  }
+  .seal__amount {
+    font-size: var(--te-text-3xl);
+    font-weight: var(--te-weight-medium);
+    letter-spacing: var(--te-tracking-display);
+    line-height: 1;
+  }
+  .seal__rows {
+    margin-top: var(--te-space-6);
+  }
+  @media (min-width: 64rem) {
+    .seal__text {
+      grid-column: 1 / span 6;
+    }
+    .seal__price {
+      grid-column: 8 / span 5;
+      align-self: end;
+    }
+  }
+
+  /* ---------- Employers ---------- */
+  .employers__text {
+    display: flex;
+    flex-direction: column;
+    gap: var(--te-space-5);
+  }
+  .employers__text h2 {
+    max-width: 12ch;
+  }
+  .employers__ctas {
+    margin-top: var(--te-space-3);
+  }
+  .employers__points {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    align-content: end;
+  }
+  .employers__points li {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: var(--te-space-4);
+    padding-block: var(--te-space-5);
+    border-top: 1px solid var(--te-border);
+    font-size: var(--te-text-lg);
+  }
+  .employers__points .te-icon {
+    color: var(--te-accent);
+    margin-top: 0.15em;
+  }
+  @media (min-width: 64rem) {
+    .employers__text {
+      grid-column: 1 / span 6;
+    }
+    .employers__points {
+      grid-column: 8 / span 5;
+    }
+  }
+
+  /* ---------- Trust ---------- */
+  .trust__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--te-space-4);
+    padding-bottom: var(--te-space-5);
+    border-bottom: 1px solid var(--te-text);
+  }
+  .trust__list {
+    display: grid;
+  }
+  .trust__list > div {
+    display: grid;
+    gap: var(--te-space-2);
+    padding-block: var(--te-space-6);
+    border-bottom: 1px solid var(--te-border);
+  }
+  .trust__list dd {
+    margin: 0;
+    max-width: 44ch;
+  }
+  @media (min-width: 48rem) {
+    .trust__list {
+      grid-template-columns: 1fr 1fr;
+      column-gap: var(--te-column-gap);
+    }
+  }
+  @media (min-width: 64rem) {
+    .trust__list > div {
+      grid-template-columns: 5fr 7fr;
+      gap: var(--te-space-5);
+    }
+  }
+
+  /* ---------- Story ---------- */
+  .story {
+    padding-block: var(--te-space-10);
+  }
+  .story__mark {
+    color: var(--te-navy-900);
+    max-width: 14rem;
+  }
+  .story__text {
+    display: flex;
+    flex-direction: column;
+    gap: var(--te-space-5);
+    align-items: flex-start;
+  }
+  .story__text h2 {
+    max-width: 12ch;
+  }
+  .story__text .te-lead {
+    max-width: 46ch;
+  }
+  @media (min-width: 64rem) {
+    .story__mark {
+      grid-column: 2 / span 3;
+      max-width: none;
+      align-self: center;
+    }
+    .story__text {
+      grid-column: 6 / span 7;
+    }
+  }
+
+  /* ---------- Jobs ---------- */
+  .jobs {
+    padding-top: 0;
+  }
+  .jobs__head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: var(--te-space-4);
+    padding-bottom: var(--te-space-5);
+    border-bottom: 1px solid var(--te-text);
+  }
+  .jobs__head .te-label {
+    margin-bottom: var(--te-space-2);
+  }
+  .jobs__empty {
+    padding-block: var(--te-space-6);
+  }
+</style>

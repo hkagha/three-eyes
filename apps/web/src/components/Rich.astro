@@ -1,0 +1,12 @@
+---
+/**
+ * Renders copy text and turns [REAL DATA NEEDED: ...] / [PHOTO NEEDED: ...]
+ * markers into visible placeholders, so missing facts can't slip into production unnoticed.
+ */
+interface Props {
+  text: string;
+}
+const { text } = Astro.props;
+const parts = text.split(/(\[(?:(?:REAL DATA|PHOTO) NEEDED|LAWYER)[^\]]*\])/g).filter(Boolean);
+---
+{parts.map((p) => (/^\[(REAL DATA|PHOTO|LAWYER)/.test(p) ? <span class="te-placeholder" data-placeholder>{p}</span> : p))}

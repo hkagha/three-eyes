@@ -1,0 +1,72 @@
+---
+import { href, type LocaleCode } from "../i18n/locales";
+import Rich from "./Rich.astro";
+type Cta = { label: string; path: string };
+interface Props {
+  lang: LocaleCode;
+  label?: string;
+  heading: string;
+  lead?: string;
+  cta?: Cta;
+  secondary?: Cta;
+  note?: string;
+}
+const { lang, label, heading, lead, cta, secondary, note } = Astro.props;
+const hasAside = Astro.slots.has("default");
+---
+<section class:list={["page-hero", { "page-hero--aside": hasAside }]}>
+  <div class="te-page te-grid">
+    <div class="page-hero__text">
+      {label && <p class="te-label">{label}</p>}
+      <h1 class="te-h1">{heading}</h1>
+      {lead && <p class="te-lead"><Rich text={lead} /></p>}
+      {
+        (cta || secondary) && (
+          <div class="te-cluster page-hero__ctas">
+            {cta && <a class="te-button" href={href(lang, cta.path)}>{cta.label}</a>}
+            {secondary && <a class="te-button te-button--secondary" href={href(lang, secondary.path)}>{secondary.label}</a>}
+          </div>
+        )
+      }
+      {note && <p class="te-small te-muted">{note}</p>}
+    </div>
+    {hasAside && <div class="page-hero__aside"><slot /></div>}
+  </div>
+</section>
+
+<style>
+  .page-hero {
+    padding-block: var(--te-space-8) var(--te-space-8);
+    border-bottom: 1px solid var(--te-border);
+  }
+  .page-hero__text {
+    display: flex;
+    flex-direction: column;
+    gap: var(--te-space-5);
+    align-items: flex-start;
+  }
+  .page-hero h1 {
+    max-width: 16ch;
+  }
+  .page-hero .te-lead {
+    max-width: 48ch;
+  }
+  .page-hero__ctas {
+    margin-top: var(--te-space-2);
+  }
+  @media (min-width: 64rem) {
+    .page-hero {
+      padding-block: var(--te-space-9);
+    }
+    .page-hero__text {
+      grid-column: 1 / span 8;
+    }
+    .page-hero--aside .page-hero__text {
+      grid-column: 1 / span 6;
+    }
+    .page-hero__aside {
+      grid-column: 8 / span 5;
+      align-self: center;
+    }
+  }
+</style>

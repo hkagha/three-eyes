@@ -1,0 +1,136 @@
+---
+import type { Copy } from "../content/copy/en";
+import Icon from "./Icon.astro";
+interface Props {
+  t: Copy;
+}
+const { t } = Astro.props;
+const r = t.home.report;
+---
+<figure class="report">
+  <div class="report__sheet">
+    <header class="report__head">
+      <div>
+        <p class="report__name">{r.candidate}</p>
+        <p class="report__meta te-num">{r.issued}</p>
+      </div>
+      <span class="report__sample">{t.common.sample}</span>
+    </header>
+    <ul class="report__lines" role="list">
+      {
+        r.lines.map((l) => (
+          <li>
+            <div>
+              <p class="report__item">{l.item}</p>
+              <p class="report__detail">{l.detail}</p>
+            </div>
+            {l.verified ? (
+              <span class="te-status te-status--verified">
+                <Icon name="verified" />
+                {t.common.verified}
+              </span>
+            ) : (
+              <span class="te-status te-status--unverified">
+                <Icon name="unverified" />
+                {t.common.notVerified}
+              </span>
+            )}
+          </li>
+        ))
+      }
+    </ul>
+    <footer class="report__foot">
+      <span>{r.summary}</span>
+      <svg viewBox="0 0 48 64" aria-hidden="true" class="report__seal">
+        <g fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="24" cy="23" r="18"></circle><circle cx="24" cy="41" r="18"></circle></g>
+        <path fill="var(--te-moss-600)" d="M8.41 32A18 18 0 0 0 39.59 32A18 18 0 0 0 8.41 32z"></path>
+        <circle cx="24" cy="32" r="4.5" fill="var(--te-birch-0)"></circle>
+      </svg>
+    </footer>
+  </div>
+  <figcaption class="te-small te-muted">{r.caption}</figcaption>
+</figure>
+
+<style>
+  .report {
+    display: grid;
+    gap: var(--te-space-3);
+  }
+  .report__sheet {
+    background: var(--te-surface-raised);
+    border: 1px solid var(--te-border);
+    border-radius: var(--te-radius-lg);
+    box-shadow: var(--te-shadow-2);
+    padding: var(--te-space-5);
+  }
+  @media (min-width: 64rem) {
+    .report__sheet {
+      padding: var(--te-space-6);
+      transform: rotate(0.6deg);
+    }
+  }
+  .report__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: var(--te-space-4);
+    padding-bottom: var(--te-space-4);
+    border-bottom: 1px solid var(--te-border);
+  }
+  .report__name {
+    font-weight: var(--te-weight-semibold);
+  }
+  .report__meta {
+    font-size: var(--te-text-xs);
+    color: var(--te-text-muted);
+    margin-top: var(--te-space-1);
+  }
+  .report__sample {
+    font-size: var(--te-text-xs);
+    font-weight: var(--te-weight-semibold);
+    letter-spacing: var(--te-tracking-label);
+    text-transform: uppercase;
+    color: var(--te-text-muted);
+    border: 1px solid var(--te-border);
+    border-radius: var(--te-radius-sm);
+    padding: 0.15em 0.5em;
+  }
+  .report__lines {
+    list-style: none;
+    padding: 0;
+  }
+  .report__lines li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--te-space-4);
+    padding-block: var(--te-space-4);
+    border-bottom: 1px solid var(--te-border);
+  }
+  .report__item {
+    font-size: var(--te-text-sm);
+    font-weight: var(--te-weight-medium);
+    line-height: 1.35;
+  }
+  .report__detail {
+    font-size: var(--te-text-xs);
+    color: var(--te-text-muted);
+    margin-top: 2px;
+  }
+  .report__lines .te-status {
+    font-size: var(--te-text-xs);
+  }
+  .report__foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: var(--te-space-4);
+    font-size: var(--te-text-sm);
+    font-weight: var(--te-weight-medium);
+  }
+  .report__seal {
+    height: 2.25rem;
+    width: auto;
+    color: var(--te-navy-900);
+  }
+</style>

@@ -1,0 +1,50 @@
+---
+import Base from "../../layouts/Base.astro";
+import PageHero from "../../components/PageHero.astro";
+import Split from "../../components/Split.astro";
+import Rows from "../../components/Rows.astro";
+import Rich from "../../components/Rich.astro";
+import Icon from "../../components/Icon.astro";
+import { localePaths, href, type LocaleCode } from "../../i18n/locales";
+import { getCopy } from "../../content/copy";
+export const getStaticPaths = localePaths;
+const lang = Astro.params.lang as LocaleCode;
+const { t } = getCopy(lang);
+const c = t.jobs;
+---
+<Base lang={lang} path="/jobs/" title={c.title}>
+  <PageHero lang={lang} label={c.label} heading={c.heading} lead={c.lead} />
+  <section class="te-section jobs">
+    <div class="te-page">
+      <form class="jobs__search" role="search" onsubmit="return false">
+        <label class="te-field__label" for="q">{c.search}</label>
+        <div class="te-inline-form">
+          <input class="te-input" id="q" name="q" type="search" placeholder={c.searchPlaceholder} />
+          <button class="te-button" type="submit"><Icon name="search" />{c.search}</button>
+        </div>
+        <div class="te-cluster jobs__filters">
+          {c.filters.map((f) => <button type="button" class="te-tag" aria-haspopup="listbox">{f}<Icon name="chevron-down" /></button>)}
+        </div>
+      </form>
+      <p class="jobs__empty te-muted">{c.empty}</p>
+      <div class="jobs__alerts">
+        <h2 class="te-h3">{c.alerts.heading}</h2>
+        <p class="te-muted">{c.alerts.text}</p>
+        <form class="te-inline-form" onsubmit="return false">
+          <label class="te-visually-hidden" for="alert-email">{c.alerts.label}</label>
+          <input class="te-input" id="alert-email" type="email" autocomplete="email" placeholder={c.alerts.label} />
+          <button class="te-button te-button--secondary" type="submit">{c.alerts.button}</button>
+        </form>
+        <p class="te-small te-muted">{c.alerts.note}</p>
+      </div>
+    </div>
+  </section>
+</Base>
+<style>
+  .jobs__search { display: grid; gap: var(--te-space-3); max-width: 48rem; }
+  .jobs__filters { margin-top: var(--te-space-2); }
+  .jobs__filters .te-tag { gap: var(--te-space-1); cursor: pointer; }
+  .jobs__filters .te-icon { width: 1rem; height: 1rem; }
+  .jobs__empty { padding-block: var(--te-space-8); border-bottom: 1px solid var(--te-border); }
+  .jobs__alerts { display: grid; gap: var(--te-space-3); max-width: 36rem; padding-top: var(--te-space-8); }
+</style>

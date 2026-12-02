@@ -1,0 +1,33 @@
+---
+import Base from "../../../layouts/Base.astro";
+import PageHero from "../../../components/PageHero.astro";
+import Split from "../../../components/Split.astro";
+import Rows from "../../../components/Rows.astro";
+import Faq from "../../../components/Faq.astro";
+import Icon from "../../../components/Icon.astro";
+import { locales, href, type LocaleCode } from "../../../i18n/locales";
+import { getCopy } from "../../../content/copy";
+export function getStaticPaths() {
+  return locales.flatMap((l) => (["professionals", "international", "graduates"] as const).map((a) => ({ params: { lang: l.code, audience: a } })));
+}
+const lang = Astro.params.lang as LocaleCode;
+const audience = Astro.params.audience as "professionals" | "international" | "graduates";
+const { t } = getCopy(lang);
+const a = t.sealAudiences[audience];
+const s = t.sealAudiences.shared;
+---
+<Base lang={lang} path={`/cv-seal/${audience}/`} title={a.title}>
+  <PageHero lang={lang} label={a.label} heading={a.heading} lead={a.lead} cta={s.cta} note={s.priceLine} />
+  <Split>
+    <Rows rows={a.points} stacked />
+  </Split>
+  <Split heading={t.cvSeal.faq.heading} surface="sunken">
+    <Faq items={a.faq} />
+    <p class="back"><a class="te-arrow-link" href={href(lang, "/cv-seal/")}><span>{s.back}</span><Icon name="arrow-right" /></a></p>
+  </Split>
+</Base>
+<style>
+  .back {
+    margin-top: var(--te-space-6);
+  }
+</style>

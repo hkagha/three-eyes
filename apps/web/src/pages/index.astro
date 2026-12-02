@@ -1,0 +1,36 @@
+---
+import "@three-eyes/design-system/styles.css";
+import { locales } from "../i18n/locales";
+// Root: send people to their browser language, with plain links as the fallback.
+// When the site runs on a Worker this becomes a server redirect on Accept-Language.
+---
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Three Eyes</title>
+    <link rel="canonical" href="https://threeeyes.se/en/" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script is:inline>
+      (function () {
+        var supported = ["en", "sv", "fi", "no", "da", "et", "lv", "lt", "pl"];
+        var map = { nb: "no", nn: "no" };
+        var langs = navigator.languages || [navigator.language || "en"];
+        for (var i = 0; i < langs.length; i++) {
+          var c = (langs[i] || "").toLowerCase().split("-")[0];
+          c = map[c] || c;
+          if (supported.indexOf(c) !== -1) { location.replace("/" + c + "/"); return; }
+        }
+        location.replace("/en/");
+      })();
+    </script>
+  </head>
+  <body>
+    <main class="te-page te-section">
+      <ul role="list">
+        {locales.map((l) => <li><a href={`/${l.code}/`} lang={l.htmlLang}>{l.label}</a></li>)}
+      </ul>
+    </main>
+  </body>
+</html>
