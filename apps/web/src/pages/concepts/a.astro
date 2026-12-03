@@ -1,0 +1,235 @@
+---
+import Shell from "../../components/concepts/Shell.astro";
+import Logo from "../../components/Logo.astro";
+const lines = [
+  ["MSc Industrial Engineering", "University registrar", true],
+  ["Logistics Analyst, 2019–2023", "Former employer, HR", true],
+  ["Swedish, professional level", "Certificate issuer", true],
+  ["PRINCE2 Practitioner", "Public register", true],
+  ["Shift supervisor, 2016–2019", "Former manager", true],
+  ["Project lead, warehouse system", "No reply from employer", false],
+] as const;
+---
+<Shell title="Concept A · Field · Three Eyes">
+  <header class="hdr">
+    <a href="#" class="hdr__logo"><Logo /></a>
+    <nav class="hdr__nav" aria-label="Main">
+      <a href="#">CV seal</a><a href="#">Hiring platform</a><a href="#">Recruitment</a><a href="#">How we verify</a><a href="#">About</a>
+    </nav>
+    <div class="hdr__end"><a href="#">Check a report code</a><a href="#" class="hdr__login">Log in</a></div>
+  </header>
+
+  <section class="hero">
+    <canvas class="field" aria-hidden="true"></canvas>
+    <div class="hero__inner">
+      <h1 class="hero__title">
+        <span class="ln"><span>Verified talent.</span></span>
+        <span class="ln"><span>Trusted hiring.</span></span>
+      </h1>
+      <div class="hero__aside">
+        <p class="fade" style="--d:.9s">Three Eyes checks each statement on a CV against its source, and keeps the evidence. Jobseekers share the result with employers. Companies use the same checks when they hire.</p>
+        <div class="hero__links fade" style="--d:1.1s">
+          <a href="#">The CV seal <span aria-hidden="true">→</span></a>
+          <a href="#">The hiring platform <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </div>
+    <p class="hero__index fade" style="--d:1.3s">Sweden · Finland · Norway · Denmark · Estonia · Latvia · Lithuania · Poland</p>
+  </section>
+
+  <section class="scan" data-scan>
+    <div class="scan__sticky">
+      <div class="scan__head">
+        <p class="scan__label">How verification works</p>
+        <h2 class="scan__title">Each line is checked against its source, one at a time.</h2>
+        <p class="scan__count"><span data-count>0</span> of {lines.length} lines checked</p>
+      </div>
+      <ol class="scan__list" role="list">
+        {
+          lines.map(([item, source, ok], i) => (
+            <li class="scan__row" data-row={i} data-ok={ok ? "1" : "0"}>
+              <span class="scan__n">{String(i + 1).padStart(2, "0")}</span>
+              <span class="scan__item">{item}</span>
+              <span class="scan__src">{source}</span>
+              <span class="scan__st">
+                <span class="st st--wait">Checking</span>
+                <span class="st st--done">{ok ? "Verified" : "Not verified"}</span>
+              </span>
+              <i class="scan__rule" />
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
+  <section class="tail"><p>Concept A · Field</p></section>
+</Shell>
+
+<script>
+  // ---------- Generative field: the mark drawn by a flow of short strokes ----------
+  const canvas = document.querySelector<HTMLCanvasElement>(".field")!;
+  const ctx = canvas.getContext("2d")!;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let w = 0, h = 0, dpr = 1, t = 0;
+  const mouse = { x: -9999, y: -9999, k: 0 };
+  function size() {
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    w = canvas.clientWidth; h = canvas.clientHeight;
+    canvas.width = w * dpr; canvas.height = h * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  function draw() {
+    ctx.clearRect(0, 0, w, h);
+    const wide = w > 900;
+    const cx = wide ? w * 0.68 : w * 0.5;
+    const cy = wide ? h * 0.42 : h * 0.24;
+    const R = wide ? Math.min(h * 0.3, w * 0.19) : Math.min(w * 0.3, h * 0.15);
+    const d = R * 0.5;
+    const s = wide ? 15 : 13;
+    const sig = R * 0.16;
+    for (let y = s / 2; y < h; y += s) {
+      for (let x = s / 2; x < w; x += s) {
+        let vx = 0, vy = 0, wmax = 0;
+        for (const sy of [-1, 1]) {
+          const dx = x - cx, dy = y - (cy + sy * d);
+          const r = Math.hypot(dx, dy) || 1;
+          const wt = Math.exp(-((r - R) ** 2) / (2 * sig * sig));
+          vx += (-dy / r) * wt * sy; vy += (dx / r) * wt * sy;
+          wmax = Math.max(wmax, wt);
+        }
+        // calm ambient drift
+        const a0 = Math.sin(x * 0.0035 + t * 0.35) * 0.35 + Math.cos(y * 0.004 - t * 0.25) * 0.25;
+        vx += Math.cos(a0) * 0.12; vy += Math.sin(a0) * 0.12;
+        // cursor: gentle swirl
+        const mx = x - mouse.x, my = y - mouse.y, md = Math.hypot(mx, my);
+        if (md < 180) { const k = (1 - md / 180) * 0.9 * mouse.k; vx += (-my / md) * k; vy += (mx / md) * k; wmax = Math.max(wmax, k * 0.5); }
+        const ang = Math.atan2(vy, vx);
+        const len = 3 + wmax * 9;
+        const inLens = Math.hypot(x - cx, y - (cy - d)) < R && Math.hypot(x - cx, y - (cy + d)) < R;
+        ctx.strokeStyle = inLens ? `rgba(61,122,87,${0.25 + wmax * 0.6})` : `rgba(27,42,65,${0.07 + wmax * 0.55})`;
+        ctx.lineWidth = inLens ? 1.1 : 0.9;
+        ctx.beginPath();
+        ctx.moveTo(x - Math.cos(ang) * len / 2, y - Math.sin(ang) * len / 2);
+        ctx.lineTo(x + Math.cos(ang) * len / 2, y + Math.sin(ang) * len / 2);
+        ctx.stroke();
+      }
+    }
+    // pupil
+    ctx.fillStyle = "#1B2A41";
+    ctx.beginPath(); ctx.arc(cx, cy, R * 0.07, 0, Math.PI * 2); ctx.fill();
+  }
+  function loop() {
+    t += 0.016;
+    mouse.k += ((mouse.x > -9000 ? 1 : 0) - mouse.k) * 0.05;
+    draw();
+    if (!reduce) requestAnimationFrame(loop);
+  }
+  size(); loop();
+  addEventListener("resize", () => { size(); if (reduce) draw(); });
+  canvas.parentElement!.addEventListener("pointermove", (e) => { const r = canvas.getBoundingClientRect(); mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top; });
+  canvas.parentElement!.addEventListener("pointerleave", () => { mouse.x = mouse.y = -9999; });
+
+  // ---------- Scroll-linked checking ----------
+  const scan = document.querySelector<HTMLElement>("[data-scan]")!;
+  const rows = [...scan.querySelectorAll<HTMLElement>("[data-row]")];
+  const count = scan.querySelector("[data-count]")!;
+  function onScroll() {
+    const r = scan.getBoundingClientRect();
+    const p = Math.min(1, Math.max(0, -r.top / (r.height - innerHeight)));
+    let n = 0;
+    rows.forEach((row, i) => {
+      const local = Math.min(1, Math.max(0, p * (rows.length + 1) - i - 0.4));
+      row.style.setProperty("--fill", String(local));
+      const done = local >= 1;
+      row.classList.toggle("is-done", done);
+      row.classList.toggle("is-active", local > 0 && !done);
+      if (done) n++;
+    });
+    count.textContent = String(n);
+  }
+  addEventListener("scroll", onScroll, { passive: true }); onScroll();
+
+  // Header hides on scroll down, returns on scroll up
+  const hdr = document.querySelector<HTMLElement>(".hdr")!;
+  let last = 0;
+  addEventListener("scroll", () => { const y = scrollY; hdr.classList.toggle("is-hidden", y > last && y > 120); hdr.classList.toggle("is-solid", y > 40); last = y; }, { passive: true });
+</script>
+
+<style>
+  .hdr {
+    position: fixed; inset: 0 0 auto 0; z-index: 10;
+    display: flex; align-items: center; gap: 2.5rem;
+    height: 4.5rem; padding-inline: var(--te-gutter);
+    transition: transform .5s var(--te-ease-reveal), background .3s;
+    font-size: .875rem;
+  }
+  .hdr.is-solid { background: color-mix(in srgb, var(--te-birch-50) 88%, transparent); backdrop-filter: blur(14px); }
+  .hdr.is-hidden { transform: translateY(-100%); }
+  .hdr a { color: var(--te-navy-900); text-decoration: none; }
+  .hdr__logo { font-size: .95rem; }
+  .hdr__nav { display: none; gap: 1.75rem; }
+  .hdr__end { margin-left: auto; display: flex; gap: 1.5rem; }
+  .hdr__end a:first-child { color: var(--te-stone-600); }
+  .hdr a:hover { text-decoration: underline; text-underline-offset: .3em; text-decoration-thickness: 1px; }
+  @media (min-width: 64rem) { .hdr__nav { display: flex; } }
+
+  .hero { position: relative; height: 100svh; min-height: 40rem; overflow: hidden; }
+  .field { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .field { mask-image: linear-gradient(to bottom, #000 30%, transparent 44%); }
+  @media (min-width: 64rem) { .field { mask-image: linear-gradient(to bottom, #000 46%, transparent 66%); } }
+  .hero__inner {
+    position: absolute; inset: auto var(--te-gutter) 5.5rem var(--te-gutter);
+    display: grid; gap: 2rem; align-items: end; pointer-events: none;
+  }
+  .hero__inner a { pointer-events: auto; }
+  .hero__title {
+    font-size: clamp(2.75rem, 1.4rem + 4.6vw, 5.5rem); font-weight: 430;
+    line-height: 1; letter-spacing: -0.04em; color: var(--te-navy-900);
+  }
+  .ln { display: block; overflow: hidden; padding-bottom: .06em; }
+  .ln > span { display: block; animation: rise 1.2s var(--te-ease-reveal) both; }
+  .ln:nth-child(2) > span { animation-delay: .12s; }
+  @keyframes rise { from { transform: translateY(105%); } }
+  .hero__aside { display: grid; gap: 1.5rem; max-width: 26rem; color: var(--te-stone-600); }
+  .hero__links { display: grid; border-top: 1px solid rgb(27 42 65 / .15); }
+  .hero__links a { display: flex; justify-content: space-between; padding-block: .85rem; border-bottom: 1px solid rgb(27 42 65 / .15); color: var(--te-navy-900); text-decoration: none; }
+  .hero__links a span { transition: transform .3s var(--te-ease); }
+  .hero__links a:hover span { transform: translateX(4px); }
+  .fade { animation: fade 1.2s var(--te-ease-reveal) both; animation-delay: var(--d, 0s); }
+  @keyframes fade { from { opacity: 0; transform: translateY(10px); } }
+  .hero__index { position: absolute; left: var(--te-gutter); right: var(--te-gutter); bottom: 1.5rem; font-size: .75rem; color: var(--te-stone-600); letter-spacing: .02em; }
+  @media (min-width: 64rem) {
+    .hero__inner { grid-template-columns: 1fr 26rem; }
+  }
+  @media (prefers-reduced-motion: reduce) { .ln > span, .fade { animation: none; } }
+
+  .scan { height: 320vh; border-top: 1px solid var(--te-border); }
+  .scan__sticky { position: sticky; top: 0; height: 100svh; display: grid; align-content: center; gap: 3rem; padding-inline: var(--te-gutter); max-width: calc(80rem + 2 * var(--te-gutter)); margin-inline: auto; }
+  .scan__head { display: grid; gap: 1rem; }
+  .scan__label { font-size: .875rem; color: var(--te-stone-600); }
+  .scan__title { font-size: clamp(1.75rem, 1.2rem + 1.8vw, 2.75rem); font-weight: 430; letter-spacing: -0.03em; line-height: 1.1; max-width: 20ch; }
+  .scan__count { font-size: .875rem; color: var(--te-stone-600); font-variant-numeric: tabular-nums; }
+  .scan__list { list-style: none; padding: 0; border-top: 1px solid var(--te-navy-900); }
+  .scan__row { position: relative; display: grid; grid-template-columns: 2.5rem 1fr auto; gap: .25rem 1.5rem; padding-block: 1rem; border-bottom: 1px solid var(--te-border); align-items: baseline; }
+  .scan__n { font-size: .75rem; color: var(--te-stone-600); font-variant-numeric: tabular-nums; }
+  .scan__item { font-size: 1.0625rem; transition: color .4s; color: var(--te-stone-600); }
+  .scan__row.is-active .scan__item, .scan__row.is-done .scan__item { color: var(--te-navy-900); }
+  .scan__src { grid-column: 2; font-size: .8125rem; color: var(--te-stone-600); }
+  .scan__st { grid-column: 3; grid-row: 1; display: grid; justify-items: end; font-size: .8125rem; }
+  .st { grid-area: 1/1; transition: opacity .35s, transform .35s var(--te-ease-reveal); }
+  .st--wait { color: var(--te-stone-600); opacity: 0; }
+  .st--done { opacity: 0; transform: translateY(4px); }
+  .scan__row.is-active .st--wait { opacity: 1; }
+  .scan__row.is-done .st--done { opacity: 1; transform: none; }
+  .scan__row[data-ok="1"] .st--done { color: var(--te-moss-700); }
+  .scan__row[data-ok="0"] .st--done { color: var(--te-stone-600); }
+  .scan__rule { position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; background: var(--te-navy-900); transform-origin: left; transform: scaleX(var(--fill, 0)); }
+  .scan__row[data-ok="1"].is-done .scan__rule { background: var(--te-moss-600); }
+  @media (min-width: 64rem) {
+    .scan__sticky { grid-template-columns: 5fr 7fr; gap: 5rem; align-items: center; }
+    .scan__row { grid-template-columns: 2.5rem 1fr 14rem 8rem; }
+    .scan__src { grid-column: 3; grid-row: 1; }
+    .scan__st { grid-column: 4; }
+  }
+  .tail { padding: 6rem var(--te-gutter); color: var(--te-stone-600); font-size: .875rem; border-top: 1px solid var(--te-border); }
+</style>

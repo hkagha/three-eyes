@@ -1,0 +1,26 @@
+---
+/** Minimal shell for direction concepts: own header per concept, no site chrome. */
+import "@three-eyes/design-system/styles.css";
+interface Props {
+  title: string;
+  bg?: string;
+}
+const { title, bg = "var(--te-birch-50)" } = Astro.props;
+---
+<!doctype html>
+<html lang="en" data-theme="light" style={`--page-bg:${bg}`}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>{title}</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <style is:global>
+      @view-transition { navigation: auto; }
+      html { background: var(--page-bg); }
+    </style>
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

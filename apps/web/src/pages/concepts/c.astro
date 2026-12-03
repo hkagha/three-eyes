@@ -1,0 +1,138 @@
+---
+import Shell from "../../components/concepts/Shell.astro";
+import Logo from "../../components/Logo.astro";
+const statement = "We check what a CV says with the people who can confirm it, and we keep the evidence. Employers see what was confirmed, by whom and when.";
+const marked = new Set(["confirm", "evidence."]);
+const words = statement.split(" ");
+const routes = [
+  ["For jobseekers", "CV seal", "Have your CV checked once and share one report code with any employer."],
+  ["For employers", "Hiring platform", "Post roles, review candidates and see which statements were confirmed."],
+  ["For hiring managers", "Recruitment", "We run the search with you, and every shortlisted CV arrives checked."],
+];
+---
+<Shell title="Concept C · Statement · Three Eyes">
+  <header class="hdr">
+    <a href="#" class="hdr__logo"><Logo /></a>
+    <nav class="hdr__nav" aria-label="Main">
+      <a href="#">CV seal</a><a href="#">Hiring platform</a><a href="#">Recruitment</a><a href="#">How we verify</a><a href="#">About</a>
+    </nav>
+    <div class="hdr__end"><a href="#">Check a report code</a><a href="#">Log in</a></div>
+  </header>
+
+  <section class="open">
+    <p class="open__meta rise" style="--d:.05s"><span>Three Eyes</span><span>CV verification and hiring</span><span>Nordics, Baltics and Poland</span></p>
+    <h1 class="open__title">
+      <span class="mask"><span style="--d:.15s">Verified talent.</span></span>
+      <span class="mask"><span style="--d:.28s">Trusted hiring.</span></span>
+    </h1>
+    <div class="open__foot rise" style="--d:.6s">
+      <a class="btn btn--solid" href="#">Verify my CV</a>
+      <a class="btn btn--line" href="#">Hiring platform</a>
+      <span class="open__scroll" aria-hidden="true">Scroll</span>
+    </div>
+  </section>
+
+  <section class="stmt" data-stmt aria-label="What we do">
+    <div class="stmt__inner">
+      <p class="stmt__side">What we do</p>
+      <p class="stmt__text" aria-label={statement}>
+        {words.map((w, i) => (
+          <span class:list={["w", { "w--mark": marked.has(w) }]} aria-hidden="true" style={`--i:${i}`}>{w} </span>
+        ))}
+      </p>
+    </div>
+  </section>
+
+  <section class="routes" aria-label="Services">
+    <ul role="list">
+      {routes.map(([who, name, text]) => (
+        <li>
+          <a href="#">
+            <span class="routes__who">{who}</span>
+            <span class="routes__name">{name}</span>
+            <span class="routes__text">{text}</span>
+            <svg class="routes__arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="tail"><p>Concept C · Statement</p></section>
+</Shell>
+
+<script>
+  // Each word moves from light grey to regular navy as the statement scrolls through the viewport.
+  const sec = document.querySelector<HTMLElement>("[data-stmt]")!;
+  const ws = [...sec.querySelectorAll<HTMLElement>(".w")];
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduce) ws.forEach((w) => w.style.setProperty("--p", "1"));
+  else {
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const r = sec.getBoundingClientRect();
+      const vh = innerHeight;
+      const prog = Math.min(1, Math.max(0, (vh * 0.85 - r.top) / (r.height - vh * 0.35)));
+      const n = ws.length;
+      ws.forEach((w, i) => {
+        const p = Math.min(1, Math.max(0, prog * (n + 4) - i) / 4);
+        w.style.setProperty("--p", p.toFixed(3));
+      });
+    };
+    addEventListener("scroll", () => { if (!raf) raf = requestAnimationFrame(update); }, { passive: true });
+    addEventListener("resize", update);
+    update();
+  }
+</script>
+
+<style>
+  .hdr { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 2.5rem; height: 4.5rem; padding-inline: var(--te-gutter); font-size: .875rem; background: color-mix(in srgb, var(--page-bg) 88%, transparent); backdrop-filter: blur(12px); }
+  .hdr a { color: var(--te-navy-900); text-decoration: none; }
+  .hdr__nav { display: none; gap: 1.75rem; }
+  .hdr__end { margin-left: auto; display: flex; gap: 1.5rem; }
+  .hdr__end a:first-child { color: var(--te-stone-600); }
+  .hdr a:hover { text-decoration: underline; text-underline-offset: .3em; text-decoration-thickness: 1px; }
+  @media (min-width: 64rem) { .hdr__nav { display: flex; } }
+
+  .rise { animation: rise 1s var(--te-ease-reveal) both; animation-delay: var(--d, 0s); }
+  @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+
+  .open { min-height: calc(100svh - 4.5rem); display: grid; grid-template-rows: auto 1fr auto; padding: 2rem var(--te-gutter) 2.5rem; gap: 2rem; }
+  .open__meta { display: flex; flex-wrap: wrap; gap: .25rem 2.5rem; font-size: .8125rem; color: var(--te-stone-600); border-top: 1px solid var(--te-navy-900); padding-top: .9rem; }
+  .open__meta span:first-child { color: var(--te-navy-900); }
+  .open__title { align-self: end; font-size: clamp(3.25rem, 1rem + 9.2vw, 11rem); font-weight: 380; line-height: .94; letter-spacing: -0.055em; color: var(--te-navy-900); }
+  .mask { display: block; overflow: hidden; padding-bottom: .12em; margin-bottom: -.06em; }
+  .mask > span { display: block; animation: up 1.2s var(--te-ease-reveal) both; animation-delay: var(--d); }
+  @keyframes up { from { transform: translateY(105%); } }
+  .open__foot { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+  .open__scroll { margin-left: auto; font-size: .8125rem; color: var(--te-stone-600); display: none; }
+  @media (min-width: 48rem) { .open__scroll { display: block; } }
+  .btn { display: inline-flex; align-items: center; height: 3rem; padding-inline: 1.4rem; border-radius: 3px; font-size: .9375rem; font-weight: 500; text-decoration: none; transition: background .25s, border-color .25s; }
+  .btn--solid { background: var(--te-navy-900); color: var(--te-birch-50); }
+  .btn--solid:hover { background: var(--te-navy-700); }
+  .btn--line { border: 1px solid rgb(27 42 65 / .25); color: var(--te-navy-900); }
+  .btn--line:hover { border-color: var(--te-navy-900); }
+
+  .stmt { min-height: 170vh; padding: 0 var(--te-gutter); border-top: 1px solid var(--te-border); }
+  .stmt__inner { position: sticky; top: 4.5rem; min-height: calc(100svh - 4.5rem); display: grid; align-content: center; gap: 2rem; max-width: 84rem; margin-inline: auto; }
+  .stmt__side { font-size: .8125rem; color: var(--te-stone-600); }
+  .stmt__text { font-size: clamp(1.75rem, .9rem + 3.4vw, 4.25rem); line-height: 1.12; letter-spacing: -0.035em; max-width: 22ch; }
+  .w { --p: 0; font-weight: calc(300 + var(--p) * 150); color: color-mix(in srgb, var(--te-navy-900) calc(18% + var(--p) * 82%), var(--te-birch-50)); }
+  .w--mark { background: linear-gradient(var(--te-moss-600), var(--te-moss-600)) left 92% / calc(var(--p) * 100%) 2px no-repeat; }
+  @media (min-width: 64rem) { .stmt__inner { grid-template-columns: 12rem 1fr; align-items: start; } .stmt__side { padding-top: 1.4rem; } }
+
+  .routes { padding: 4rem var(--te-gutter) 7rem; max-width: calc(84rem + 2 * var(--te-gutter)); margin-inline: auto; }
+  .routes ul { list-style: none; padding: 0; border-top: 1px solid var(--te-navy-900); }
+  .routes a { display: grid; gap: .4rem 2rem; padding: 2rem 0; border-bottom: 1px solid var(--te-border); color: var(--te-navy-900); text-decoration: none; position: relative; }
+  .routes__who { font-size: .8125rem; color: var(--te-stone-600); }
+  .routes__name { font-size: clamp(1.75rem, 1.2rem + 1.8vw, 2.75rem); font-weight: 400; letter-spacing: -0.035em; line-height: 1.05; transition: transform .5s var(--te-ease-reveal); }
+  .routes__text { color: var(--te-stone-600); max-width: 40ch; }
+  .routes__arrow { width: 1.5rem; height: 1.5rem; position: absolute; right: 0; top: 2rem; transition: transform .5s var(--te-ease-reveal); }
+  .routes a:hover .routes__name { transform: translateX(.5rem); }
+  .routes a:hover .routes__arrow { transform: translateX(.35rem); }
+  .routes a:focus-visible { outline: 2px solid var(--te-moss-600); outline-offset: 4px; }
+  @media (min-width: 64rem) { .routes a { grid-template-columns: 12rem 1fr 26rem 2rem; align-items: baseline; } .routes__arrow { position: static; } }
+  @media (prefers-reduced-motion: reduce) { .rise, .mask > span { animation: none; } }
+  .tail { padding: 6rem var(--te-gutter); color: var(--te-stone-600); font-size: .875rem; border-top: 1px solid var(--te-border); }
+</style>
