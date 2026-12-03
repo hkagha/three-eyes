@@ -35,6 +35,7 @@ const year = new Date().getFullYear();
         }
       </div>
     </div>
+    <p class="site-footer__wordmark" aria-hidden="true">Three Eyes</p>
     <div class="site-footer__bottom te-small">
       <p>© {year} <Rich text={t.footer.company} /></p>
       <p class="te-muted">{t.footer.dataNote}</p>
@@ -44,7 +45,9 @@ const year = new Date().getFullYear();
 
 <style>
   .site-footer {
+    overflow: hidden;
     padding-block: var(--te-space-9) var(--te-space-6);
+    border-top: 1px solid rgb(247 245 240 / 0.08);
   }
   .site-footer__top {
     display: grid;
@@ -75,8 +78,20 @@ const year = new Date().getFullYear();
   .site-footer a:hover {
     text-decoration: underline;
   }
-  .site-footer__bottom {
+  .site-footer__wordmark {
     margin-top: var(--te-space-9);
+    font-family: var(--te-font-display);
+    font-weight: 300;
+    font-size: clamp(4rem, 1rem + 15vw, 15rem);
+    line-height: 0.85;
+    letter-spacing: -0.03em;
+    color: rgb(247 245 240 / 0.92);
+    white-space: nowrap;
+    padding-inline: 0.04em;
+    margin-left: -0.04em;
+  }
+  .site-footer__bottom {
+    margin-top: var(--te-space-6);
     padding-top: var(--te-space-5);
     border-top: 1px solid var(--te-border);
     display: flex;

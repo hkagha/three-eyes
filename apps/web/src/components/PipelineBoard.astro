@@ -1,0 +1,218 @@
+---
+/** Hiring platform pipeline, drawn as a product render (sample data). */
+import type { Copy } from "../content/copy/en";
+import Icon from "./Icon.astro";
+interface Props {
+  t: Copy;
+}
+const { t } = Astro.props;
+const d = t.home.employers.dashboard;
+---
+<div class="board" role="img" aria-label={`${t.common.sample}: ${d.job}`}>
+  <div class="board__chrome">
+    <span></span><span></span><span></span>
+    <p class="board__url">app.threeeyes.se</p>
+  </div>
+  <div class="board__body">
+    <aside class="board__side" aria-hidden="true">
+      <svg viewBox="0 0 48 64" class="board__logo"><g fill="none" stroke="#F7F5F0" stroke-width="3"><circle cx="24" cy="23" r="18"></circle><circle cx="24" cy="41" r="18"></circle></g><path fill="#7BC29A" d="M8.41 32A18 18 0 0 0 39.59 32A18 18 0 0 0 8.41 32z"></path><circle cx="24" cy="32" r="4.5" fill="#1B2A41"></circle></svg>
+      <i class="is-on"></i><i></i><i></i><i></i><i></i>
+    </aside>
+    <div class="board__main">
+      <div class="board__head">
+        <div>
+          <p class="board__job">{d.job}</p>
+          <p class="board__loc">{d.location}</p>
+        </div>
+        <span class="board__anon"><Icon name="eye-circles" />{d.anonymised}</span>
+      </div>
+      <div class="board__cols">
+        {
+          d.columns.map((c, ci) => (
+            <div class="board__col">
+              <p class="board__colname">
+                {c} <span>{d.candidates.filter((x) => x.col === ci).length}</span>
+              </p>
+              {d.candidates
+                .filter((x) => x.col === ci)
+                .map((x) => (
+                  <div class="board__card">
+                    <span class="board__avatar" />
+                    <p class="board__name">{x.name}</p>
+                    <p class:list={["board__lines", { "is-ok": !x.lines.startsWith("Checking") }]}>
+                      {x.lines.startsWith("Checking") ? <span class="board__spin" /> : <Icon name="verified" />}
+                      {x.lines}
+                    </p>
+                  </div>
+                ))}
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .board {
+    border-radius: 18px;
+    overflow: hidden;
+    background: #fbfaf7;
+    color: var(--te-navy-900);
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08), 0 40px 80px -20px rgb(0 0 0 / 0.55);
+    font-size: 0.75rem;
+  }
+  .board__chrome {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 14px;
+    background: #efece4;
+    border-bottom: 1px solid #e4e0d5;
+  }
+  .board__chrome span {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #d6d1c4;
+  }
+  .board__url {
+    margin-inline: auto;
+    padding: 3px 40px;
+    border-radius: 6px;
+    background: #f7f5f0;
+    color: var(--te-stone-600);
+    font-size: 0.6875rem;
+  }
+  .board__body {
+    display: grid;
+    grid-template-columns: 52px 1fr;
+    min-height: 320px;
+  }
+  .board__side {
+    background: var(--te-navy-900);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    padding-top: 14px;
+  }
+  .board__logo {
+    height: 22px;
+    margin-bottom: 8px;
+  }
+  .board__side i {
+    width: 18px;
+    height: 18px;
+    border-radius: 6px;
+    background: rgb(255 255 255 / 0.12);
+  }
+  .board__side i.is-on {
+    background: var(--te-moss-300);
+  }
+  .board__main {
+    padding: 16px 18px 18px;
+  }
+  .board__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .board__job {
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+  .board__loc {
+    color: var(--te-stone-600);
+  }
+  .board__anon {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--te-fjord-50);
+    color: var(--te-fjord-600);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .board__anon .te-icon {
+    width: 14px;
+    height: 14px;
+  }
+  .board__cols {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .board__col {
+    display: grid;
+    align-content: start;
+    gap: 8px;
+    padding: 8px;
+    border-radius: 12px;
+    background: #f1eee7;
+    min-height: 220px;
+  }
+  .board__colname {
+    display: flex;
+    justify-content: space-between;
+    font-weight: 600;
+    color: var(--te-stone-600);
+    padding: 2px 4px;
+  }
+  .board__card {
+    display: grid;
+    grid-template-columns: 22px 1fr;
+    gap: 2px 8px;
+    padding: 9px;
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: 0 1px 2px rgb(27 42 65 / 0.08);
+  }
+  .board__avatar {
+    grid-row: span 2;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #e4e0d5, #cfd6dd);
+  }
+  .board__name {
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .board__lines {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--te-stone-600);
+    font-size: 0.6875rem;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .board__lines.is-ok {
+    color: var(--te-moss-700);
+  }
+  .board__lines .te-icon {
+    width: 12px;
+    height: 12px;
+    stroke-width: 2;
+    flex: none;
+  }
+  .board__spin {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    border: 1.5px solid currentColor;
+    border-right-color: transparent;
+    animation: spin 0.9s linear infinite;
+    flex: none;
+  }
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+</style>

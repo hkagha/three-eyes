@@ -39,6 +39,8 @@
 
   /* ---------- Typography ---------- */
   --te-font-sans: "Albert Sans Variable", "Albert Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Display serif for headlines (editorial, as used by GS, BCG and J.P. Morgan); sans for UI and body. */
+  --te-font-display: "Newsreader Variable", "Newsreader", "Iowan Old Style", Georgia, serif;
   --te-font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, monospace;
 
   /* Fluid scale, 360px to 1440px viewport. Ratio ~1.2 on mobile, ~1.28 on desktop. */
@@ -50,6 +52,8 @@
   --te-text-2xl: clamp(1.75rem, 1.5rem + 1.1vw, 2.5rem);
   --te-text-3xl: clamp(2.25rem, 1.8rem + 2vw, 3.5rem);
   --te-text-4xl: clamp(2.75rem, 2rem + 3.4vw, 5rem);
+  --te-text-5xl: clamp(3rem, 1.7rem + 4.6vw, 6.25rem);
+  --te-text-6xl: clamp(3.5rem, 1.8rem + 7.8vw, 9.5rem);
 
   --te-weight-regular: 400;
   --te-weight-medium: 520;
@@ -87,13 +91,17 @@
   /* ---------- Shape ---------- */
   --te-radius-sm: 4px; /* Inputs, tags */
   --te-radius-md: 8px; /* Buttons, cards */
-  --te-radius-lg: 16px; /* Media, large panels */
+  --te-radius-lg: 16px; /* Media, panels */
+  --te-radius-xl: 28px; /* Tiles */
+  --te-radius-2xl: 40px; /* Hero media */
   --te-radius-full: 999px;
   --te-border-width: 1px;
 
   /* ---------- Elevation (used sparingly; most separation is by colour and space) ---------- */
   --te-shadow-1: 0 1px 2px rgb(27 42 65 / 0.06);
   --te-shadow-2: 0 2px 6px rgb(27 42 65 / 0.06), 0 12px 32px rgb(27 42 65 / 0.08);
+  --te-shadow-3: 0 1px 1px rgb(27 42 65 / 0.04), 0 8px 24px -4px rgb(27 42 65 / 0.12), 0 48px 96px -24px rgb(27 42 65 / 0.28);
+  --te-shadow-paper: 0 0.5px 0 rgb(255 255 255 / 0.6) inset, 0 1px 2px rgb(10 20 35 / 0.12), 0 24px 48px -12px rgb(10 20 35 / 0.35), 0 80px 120px -40px rgb(10 20 35 / 0.45);
 
   /* ---------- Motion ---------- */
   --te-ease: cubic-bezier(0.2, 0, 0, 1);
@@ -101,6 +109,8 @@
   --te-duration-fast: 120ms;
   --te-duration: 220ms;
   --te-duration-slow: 420ms;
+  --te-duration-reveal: 900ms;
+  --te-ease-reveal: cubic-bezier(0.16, 1, 0.3, 1);
 
   /* ---------- Focus ---------- */
   --te-focus-ring: 0 0 0 2px var(--te-surface), 0 0 0 4px var(--te-focus);

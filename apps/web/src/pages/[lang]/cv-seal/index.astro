@@ -1,159 +1,875 @@
 ---
 import Base from "../../../layouts/Base.astro";
-import PageHero from "../../../components/PageHero.astro";
-import Split from "../../../components/Split.astro";
-import Rows from "../../../components/Rows.astro";
-import Faq from "../../../components/Faq.astro";
-import CtaBand from "../../../components/CtaBand.astro";
-import ReportCard from "../../../components/ReportCard.astro";
-import Rich from "../../../components/Rich.astro";
 import Icon from "../../../components/Icon.astro";
+import Rich from "../../../components/Rich.astro";
+import Faq from "../../../components/Faq.astro";
+import ReportSheet from "../../../components/ReportSheet.astro";
+import Rings from "../../../components/Rings.astro";
+import SubNav from "../../../components/SubNav.astro";
 import { localePaths, href, type LocaleCode } from "../../../i18n/locales";
 import { getCopy } from "../../../content/copy";
 export const getStaticPaths = localePaths;
 const lang = Astro.params.lang as LocaleCode;
 const { t } = getCopy(lang);
 const c = t.cvSeal;
+const r = t.home.report;
 ---
 <Base lang={lang} path="/cv-seal/" title={c.title} description={c.description}>
-  <PageHero lang={lang} label={c.hero.label} heading={c.hero.heading} lead={c.hero.lead} cta={c.hero.cta} secondary={c.hero.secondary}>
-    <ReportCard t={t} />
-  </PageHero>
+  <SubNav lang={lang} name={c.subnav.name} links={c.subnav.links} cta={c.hero.cta} />
 
-  <section class="audiences" aria-label={c.audiences.label}>
-    <div class="te-page">
-      <ul class="audiences__list" role="list">
-        {c.audiences.items.map((a) => (
-          <li>
-            <a href={href(lang, a.path)}>
-              <span class="te-h4">{a.title}</span>
-              <span class="te-muted">{a.text}</span>
-              <Icon name="arrow-right" />
-            </a>
-          </li>
-        ))}
-      </ul>
+  <!-- HERO -->
+  <section class="sh" id="top">
+    <div class="te-page sh__text">
+      <p class="te-eyebrow" data-reveal>{c.hero.label}</p>
+      <h1 class="te-hero-title" data-reveal style="--reveal-i:1">{c.hero.heading}</h1>
+      <p class="sh__lead" data-reveal style="--reveal-i:2">{c.hero.lead}</p>
+      <div class="sh__ctas" data-reveal style="--reveal-i:3">
+        <a class="te-button te-button--large" href={href(lang, c.hero.cta.path)}>{c.hero.cta.label}</a>
+        <span class="sh__price">{c.price.amount} <small>{t.common.inclVat}</small></span>
+      </div>
+    </div>
+    <div class="sh__stage">
+      <Rings class="sh__rings" />
+      <div class="sh__sheet">
+        <ReportSheet t={t} animate />
+      </div>
+      <div class="sh__chip sh__chip--a"><Icon name="verified" />{t.cvSeal.process.steps[3].title}</div>
+      <div class="sh__chip sh__chip--b"><Icon name="clock" />{t.sealAudiences.shared.priceLine}</div>
     </div>
   </section>
 
-  <Split id="checked" label={c.checked.label} heading={c.checked.heading} intro={c.checked.intro} sticky>
-    <Rows rows={c.checked.rows} stacked />
-    <p class="te-small te-muted note">{c.checked.note}</p>
-  </Split>
+  <!-- AUDIENCES -->
+  <section class="aud" aria-label={c.audiences.label}>
+    <div class="te-page aud__grid">
+      {
+        c.audiences.items.map((a, i) => (
+          <a class:list={["aud__tile", `aud__tile--${i}`]} href={href(lang, a.path)} data-reveal style={`--reveal-i:${i}`}>
+            <span class="aud__n te-serif">0{i + 1}</span>
+            <span class="aud__title te-serif">{a.title}</span>
+            <span class="aud__text">{a.text}</span>
+            <span class="aud__go"><Icon name="arrow-right" /></span>
+          </a>
+        ))
+      }
+    </div>
+  </section>
 
-  <Split id="sample" label={c.sample.label} heading={c.sample.heading} surface="sunken">
-    <p class="te-lead">{c.sample.text}</p>
-    <div class="sample-slot"><Rich text={c.sample.placeholder} /></div>
-  </Split>
+  <!-- WHAT WE CHECK (tabs) -->
+  <section class="chk" id="checked" aria-labelledby="chk-h">
+    <div class="te-page">
+      <div class="chk__head">
+        <div>
+          <p class="te-eyebrow" data-reveal>{c.checked.label}</p>
+          <h2 id="chk-h" class="te-section-title" data-reveal style="--reveal-i:1">{c.checked.heading}</h2>
+        </div>
+        <p class="chk__intro" data-reveal style="--reveal-i:2">{c.checked.intro}</p>
+      </div>
+      <div class="tabs" data-tabs>
+        <div class="tabs__list" role="tablist" aria-label={c.checked.label}>
+          {
+            c.tabs.map((tb, i) => (
+              <button class="tabs__tab" role="tab" id={`tab-${i}`} aria-controls={`panel-${i}`} aria-selected={i === 0 ? "true" : "false"} tabindex={i === 0 ? 0 : -1}>
+                {tb.label}
+              </button>
+            ))
+          }
+        </div>
+        {
+          c.tabs.map((tb, i) => (
+            <div class="tabs__panel" role="tabpanel" id={`panel-${i}`} aria-labelledby={`tab-${i}`} hidden={i !== 0}>
+              <div class="ev">
+                <p class="ev__label">{r.candidate}</p>
+                <p class="ev__line te-serif">{tb.example}</p>
+                <span class="te-status te-status--verified"><Icon name="verified" />{t.common.verified}</span>
+              </div>
+              <dl class="ev__rows">
+                <div><dt>{c.tabsLabels.method}</dt><dd>{tb.method}</dd></div>
+                <div><dt>{c.tabsLabels.evidence}</dt><dd>{tb.evidence}</dd></div>
+                <div><dt>{c.tabsLabels.time}</dt><dd>{tb.time}</dd></div>
+              </dl>
+            </div>
+          ))
+        }
+      </div>
+      <div class="chk__all">
+        <dl class="chk__rows">
+          {c.checked.rows.map(([k, v], i) => (
+            <div data-reveal style={`--reveal-i:${i % 3}`}><dt>{k}</dt><dd>{v}</dd></div>
+          ))}
+        </dl>
+        <p class="chk__note"><Icon name="info" />{c.checked.note}</p>
+      </div>
+    </div>
+  </section>
 
-  <Split id="process" label={c.process.label} heading={c.process.heading}>
-    <ol class="te-steps">
-      {c.process.steps.map((s) => (
-        <li><div class="te-stack" style="--te-stack-gap: var(--te-space-2)"><h3 class="te-h4">{s.title}</h3><p class="te-muted">{s.text}</p></div></li>
-      ))}
-    </ol>
-  </Split>
+  <!-- SAMPLE -->
+  <section class="smp" id="sample" data-surface="inverse" aria-labelledby="smp-h">
+    <Rings class="smp__rings" />
+    <div class="te-page smp__grid">
+      <div class="smp__text">
+        <p class="te-eyebrow" data-reveal>{c.sample.label}</p>
+        <h2 id="smp-h" class="te-section-title" data-reveal style="--reveal-i:1">{c.sample.heading}</h2>
+        <p class="smp__body" data-reveal style="--reveal-i:2">{c.sample.text}</p>
+        <p class="smp__note" data-reveal style="--reveal-i:3">{c.illustration}</p>
+      </div>
+      <div class="smp__visual" data-reveal>
+        <div class="smp__back"></div>
+        <ReportSheet t={t} />
+      </div>
+    </div>
+  </section>
 
-  <Split id="price" label={c.price.label} surface="inverse">
-    <p slot="head" class="price-amount te-num">{c.price.amount}</p>
-    <p slot="head" class="te-muted">{c.price.note}</p>
-    <Rows rows={c.price.rows} />
-  </Split>
+  <!-- PROCESS -->
+  <section class="prc" id="process" aria-labelledby="prc-h">
+    <div class="te-page">
+      <p class="te-eyebrow" data-reveal>{c.process.label}</p>
+      <h2 id="prc-h" class="te-section-title prc__h" data-reveal style="--reveal-i:1">{c.process.heading}</h2>
+      <ol class="prc__list" role="list">
+        {
+          c.process.steps.map((s, i) => (
+            <li data-reveal style={`--reveal-i:${i}`}>
+              <span class="prc__dot">{i + 1}</span>
+              <h3 class="prc__title">{s.title}</h3>
+              <p class="prc__text">{s.text}</p>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
 
-  <Split id="control" label={c.control.label} heading={c.control.heading}>
-    <ul class="checklist" role="list">
-      {c.control.points.map((p) => <li><Icon name="verified" /><span>{p}</span></li>)}
-    </ul>
-  </Split>
+  <!-- PRICE + CONTROL -->
+  <section class="buy" id="price" aria-labelledby="price-h">
+    <div class="te-page buy__grid">
+      <div class="buy__card" data-surface="inverse" data-reveal>
+        <p class="te-eyebrow">{c.price.label}</p>
+        <h2 id="price-h" class="buy__amount">{c.price.amount}</h2>
+        <p class="buy__note">{c.price.note}</p>
+        <dl class="buy__rows">
+          {c.price.rows.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}
+        </dl>
+        <a class="te-button te-button--large buy__cta" href={href(lang, c.hero.cta.path)}>{c.hero.cta.label}</a>
+      </div>
+      <div class="ctl" data-reveal style="--reveal-i:1">
+        <p class="te-eyebrow">{c.control.label}</p>
+        <h2 class="te-section-title ctl__h">{c.control.heading}</h2>
+        <div class="log" aria-hidden="true">
+          <div class="log__head">
+            <span>{c.activity.title}</span>
+            <span class="log__btn">{c.activity.regenerate}</span>
+          </div>
+          {c.activity.rows.map(([who, when]) => (
+            <div class="log__row"><span class="log__av"><Icon name="building" /></span><span><strong>{who}</strong><small>{when}</small></span></div>
+          ))}
+        </div>
+        <ul class="ctl__list" role="list">
+          {c.control.points.map((p) => <li><Icon name="verified" /><span>{p}</span></li>)}
+        </ul>
+      </div>
+    </div>
+  </section>
 
-  <Split id="not-confirmed" label={c.notConfirmed.label} heading={c.notConfirmed.heading} surface="sunken">
-    <p class="te-lead">{c.notConfirmed.text}</p>
-  </Split>
+  <!-- NOT CONFIRMED -->
+  <section class="nc" aria-labelledby="nc-h">
+    <div class="te-page nc__grid">
+      <div class="nc__text">
+        <p class="te-eyebrow" data-reveal>{c.notConfirmed.label}</p>
+        <h2 id="nc-h" class="te-section-title" data-reveal style="--reveal-i:1">{c.notConfirmed.heading}</h2>
+        <p class="nc__body" data-reveal style="--reveal-i:2">{c.notConfirmed.text}</p>
+      </div>
+      <div class="msg" data-reveal aria-hidden="true">
+        <div class="msg__from">
+          <svg viewBox="0 0 48 64"><g fill="none" stroke="#1B2A41" stroke-width="3"><circle cx="24" cy="23" r="18"></circle><circle cx="24" cy="41" r="18"></circle></g><path fill="#3D7A57" d="M8.41 32A18 18 0 0 0 39.59 32A18 18 0 0 0 8.41 32z"></path><circle cx="24" cy="32" r="4.5" fill="#fff"></circle></svg>
+          <span>{c.message.from}</span>
+        </div>
+        <p class="msg__text te-serif">{c.message.text}</p>
+        <div class="msg__line"><span>{c.message.line}</span><span class="te-status te-status--unverified"><Icon name="unverified" />{t.common.notVerified}</span></div>
+        <div class="msg__actions">
+          {c.message.actions.map((a, i) => <span class:list={["msg__action", { "is-primary": i === 0 }]}>{a}</span>)}
+        </div>
+      </div>
+    </div>
+  </section>
 
-  <Split id="faq" heading={c.faq.heading}>
-    <Faq items={c.faq.items} />
-  </Split>
+  <!-- FAQ -->
+  <section class="faq" id="faq" aria-labelledby="faq-h">
+    <div class="te-page faq__grid">
+      <h2 id="faq-h" class="te-section-title" data-reveal>{c.faq.heading}</h2>
+      <Faq items={c.faq.items} />
+    </div>
+  </section>
 
-  <CtaBand lang={lang} heading={c.cta.heading} text={c.cta.text} button={c.cta.button} />
+  <!-- CTA -->
+  <section class="end" data-surface="inverse" aria-labelledby="end-h">
+    <Rings class="end__rings" />
+    <div class="te-page end__inner">
+      <h2 id="end-h" class="te-hero-title" data-reveal>{c.cta.heading}</h2>
+      <p class="end__text" data-reveal style="--reveal-i:1">{c.cta.text}</p>
+      <div data-reveal style="--reveal-i:2"><a class="te-button te-button--large end__btn" href={href(lang, c.cta.button.path)}>{c.cta.button.label}</a></div>
+    </div>
+  </section>
 </Base>
 
+<script>
+  // Accessible tabs (WAI-ARIA pattern): arrow keys move focus, Enter/click selects.
+  document.querySelectorAll<HTMLElement>("[data-tabs]").forEach((root) => {
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    const select = (i: number, focus = false) => {
+      tabs.forEach((t, j) => {
+        const on = i === j;
+        t.setAttribute("aria-selected", String(on));
+        t.tabIndex = on ? 0 : -1;
+        document.getElementById(t.getAttribute("aria-controls")!)!.hidden = !on;
+      });
+      if (focus) tabs[i].focus();
+    };
+    tabs.forEach((t, i) => {
+      t.addEventListener("click", () => select(i));
+      t.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowRight") select((i + 1) % tabs.length, true);
+        if (e.key === "ArrowLeft") select((i - 1 + tabs.length) % tabs.length, true);
+        if (e.key === "Home") select(0, true);
+        if (e.key === "End") select(tabs.length - 1, true);
+      });
+    });
+  });
+</script>
+
 <style>
-  .audiences__list {
-    list-style: none;
-    padding: 0;
-    display: grid;
+  /* HERO */
+  .sh {
+    padding-top: var(--te-space-9);
+    overflow: hidden;
+    background: linear-gradient(180deg, var(--te-birch-50) 0%, var(--te-birch-100) 100%);
   }
-  .audiences__list a {
+  .sh__text {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: var(--te-space-5);
+  }
+  .sh__text h1 {
+    max-width: 14ch;
+  }
+  .sh__lead {
+    font-size: var(--te-text-lg);
+    color: var(--te-text-muted);
+    max-width: 46ch;
+  }
+  .sh__ctas {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: var(--te-space-5);
+    margin-top: var(--te-space-2);
+  }
+  .sh__price {
+    font-family: var(--te-font-display);
+    font-size: var(--te-text-xl);
+  }
+  .sh__price small {
+    font-family: var(--te-font-sans);
+    font-size: var(--te-text-sm);
+    color: var(--te-text-muted);
+  }
+  .sh__stage {
+    position: relative;
+    max-width: 44rem;
+    margin: var(--te-space-8) auto 0;
+    padding-inline: var(--te-gutter);
+  }
+  .sh :global(.sh__rings) {
+    position: absolute;
+    left: 50%;
+    top: -10%;
+    width: 140%;
+    transform: translateX(-50%);
+    color: rgb(27 42 65 / 0.08);
+  }
+  .sh__sheet {
+    position: relative;
+    max-height: 30rem;
+    overflow: hidden;
+    padding: 2rem 2rem 0;
+    margin-inline: -2rem;
+    -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent);
+    mask-image: linear-gradient(to bottom, #000 72%, transparent);
+    transform: perspective(1800px) rotateX(10deg);
+    transform-origin: 50% 100%;
+  }
+  .sh__chip {
+    position: absolute;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.7rem 1rem;
+    border-radius: 999px;
+    background: var(--te-navy-900);
+    color: var(--te-birch-50);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    box-shadow: var(--te-shadow-3);
+    white-space: nowrap;
+  }
+  .sh__chip .te-icon {
+    width: 1rem;
+    height: 1rem;
+    color: var(--te-moss-300);
+  }
+  .sh__chip--a { left: -11rem; top: 22%; }
+  .sh__chip--b { right: -12rem; top: 52%; }
+  @media (max-width: 80rem) {
+    .sh__chip { display: none; }
+  }
+
+  /* AUDIENCES */
+  .aud {
+    position: relative;
+    padding-block: var(--te-space-9) var(--te-space-8);
+    background: var(--te-birch-50);
+  }
+  .aud__grid {
     display: grid;
-    grid-template-columns: 1fr auto;
-    gap: var(--te-space-2) var(--te-space-5);
-    padding-block: var(--te-space-5);
-    border-bottom: 1px solid var(--te-border);
+    gap: var(--te-space-4);
+  }
+  .aud__tile {
+    position: relative;
+    display: grid;
+    gap: var(--te-space-3);
+    align-content: start;
+    min-height: 19rem;
+    padding: var(--te-space-6);
+    border-radius: var(--te-radius-xl);
     text-decoration: none;
-    color: var(--te-text);
+    color: var(--te-navy-900);
+    overflow: hidden;
+    transition: transform var(--te-duration-slow) var(--te-ease-reveal);
   }
-  .audiences__list a .te-muted {
-    grid-column: 1;
+  .aud__tile:hover {
+    transform: translateY(-4px);
   }
-  .audiences__list a .te-icon {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-    align-self: center;
-    transition: transform var(--te-duration) var(--te-ease);
+  .aud__tile--0 { background: #e3e9e4; }
+  .aud__tile--1 { background: var(--te-navy-900); color: var(--te-birch-50); }
+  .aud__tile--2 { background: #ebe5d7; }
+  .aud__n {
+    font-size: var(--te-text-lg);
+    opacity: 0.6;
   }
-  .audiences__list a:hover .te-icon {
+  .aud__title {
+    font-size: var(--te-text-2xl);
+    line-height: 1.05;
+    max-width: 12ch;
+  }
+  .aud__text {
+    opacity: 0.75;
+    max-width: 30ch;
+  }
+  .aud__go {
+    position: absolute;
+    right: var(--te-space-5);
+    bottom: var(--te-space-5);
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 50%;
+    border: 1px solid currentColor;
+    opacity: 0.6;
+    transition: opacity var(--te-duration), transform var(--te-duration) var(--te-ease);
+  }
+  .aud__tile:hover .aud__go {
+    opacity: 1;
     transform: translateX(4px);
   }
   @media (min-width: 64rem) {
-    .audiences__list {
-      grid-template-columns: repeat(3, 1fr);
-    }
-    .audiences__list li + li a {
-      border-left: 1px solid var(--te-border);
-      padding-left: var(--te-space-6);
-    }
-    .audiences__list a {
-      padding-right: var(--te-space-6);
-      border-bottom: 0;
-      padding-block: var(--te-space-7);
-    }
+    .aud__grid { grid-template-columns: repeat(3, 1fr); }
   }
-  .note {
+
+  /* CHECK */
+  .chk {
+    padding-block: var(--te-section);
+  }
+  .chk__head {
+    display: grid;
+    gap: var(--te-space-5);
+    align-items: end;
+    margin-bottom: var(--te-space-8);
+  }
+  .chk__intro {
+    color: var(--te-text-muted);
+    font-size: var(--te-text-lg);
+    max-width: 40ch;
+  }
+  .tabs {
+    display: grid;
+    gap: var(--te-space-5);
+    padding: var(--te-space-3);
+    border-radius: var(--te-radius-2xl);
+    background: var(--te-birch-100);
+  }
+  .tabs__list {
+    display: flex;
+    gap: 0.25rem;
+    padding: 0.3rem;
+    border-radius: 999px;
+    background: var(--te-birch-200);
+    justify-self: start;
+    overflow-x: auto;
+    max-width: 100%;
+  }
+  .tabs__tab {
+    padding: 0.6rem 1.2rem;
+    border-radius: 999px;
+    font-size: var(--te-text-sm);
+    font-weight: var(--te-weight-medium);
+    color: var(--te-stone-600);
+    white-space: nowrap;
+    transition: background var(--te-duration), color var(--te-duration);
+  }
+  .tabs__tab[aria-selected="true"] {
+    background: #fff;
+    color: var(--te-navy-900);
+    box-shadow: var(--te-shadow-1);
+  }
+  .tabs__panel {
+    display: grid;
+    gap: var(--te-space-5);
+    padding: var(--te-space-4);
+    animation: panel-in var(--te-duration-slow) var(--te-ease-reveal);
+  }
+  .tabs__panel[hidden] {
+    display: none;
+  }
+  @keyframes panel-in {
+    from { opacity: 0; transform: translateY(8px); }
+  }
+  .ev {
+    display: grid;
+    gap: var(--te-space-3);
+    justify-items: start;
+    padding: var(--te-space-6);
+    border-radius: var(--te-radius-xl);
+    background: #fffdf9;
+    box-shadow: var(--te-shadow-2);
+  }
+  .ev__label {
+    font-size: var(--te-text-sm);
+    color: var(--te-text-muted);
+  }
+  .ev__line {
+    font-size: var(--te-text-2xl);
+    line-height: 1.1;
+  }
+  .ev__rows {
+    display: grid;
+    align-content: center;
+  }
+  .ev__rows > div {
+    display: grid;
+    gap: 0.25rem;
+    padding-block: var(--te-space-4);
+    border-bottom: 1px solid var(--te-border);
+  }
+  .ev__rows dt {
+    font-size: var(--te-text-xs);
+    font-weight: var(--te-weight-semibold);
+    letter-spacing: var(--te-tracking-label);
+    text-transform: uppercase;
+    color: var(--te-text-muted);
+  }
+  .ev__rows dd {
+    margin: 0;
+    font-size: var(--te-text-lg);
+  }
+  .chk__all {
+    margin-top: var(--te-space-8);
+  }
+  .chk__rows {
+    display: grid;
+    gap: 0 var(--te-space-7);
+  }
+  .chk__rows > div {
+    display: grid;
+    gap: 0.3rem;
+    padding-block: var(--te-space-5);
+    border-top: 1px solid var(--te-border);
+  }
+  .chk__rows dt {
+    font-weight: var(--te-weight-medium);
+  }
+  .chk__rows dd {
+    margin: 0;
+    color: var(--te-text-muted);
+    font-size: var(--te-text-sm);
+  }
+  .chk__note {
+    display: flex;
+    gap: var(--te-space-3);
+    align-items: center;
     margin-top: var(--te-space-5);
+    font-size: var(--te-text-sm);
+    color: var(--te-text-muted);
   }
-  .sample-slot {
-    margin-top: var(--te-space-6);
-    aspect-ratio: 4 / 3;
+  .chk__note .te-icon {
+    width: 1.1rem;
+    height: 1.1rem;
+  }
+  @media (min-width: 64rem) {
+    .chk__head { grid-template-columns: 7fr 5fr; }
+    .tabs__panel { grid-template-columns: 7fr 5fr; gap: var(--te-space-7); padding: var(--te-space-5); }
+    .chk__rows { grid-template-columns: repeat(3, 1fr); }
+  }
+
+  /* SAMPLE */
+  .smp {
+    position: relative;
+    padding-block: var(--te-section);
+    overflow: hidden;
+  }
+  .smp :global(.smp__rings) {
+    position: absolute;
+    right: -15vw;
+    top: -20%;
+    width: 70vw;
+    color: rgb(247 245 240 / 0.05);
+  }
+  .smp__grid {
+    position: relative;
+    display: grid;
+    gap: var(--te-space-8);
+    align-items: center;
+  }
+  .smp__text {
+    display: grid;
+    gap: var(--te-space-5);
+  }
+  .smp__body {
+    font-size: var(--te-text-lg);
+    color: var(--te-stone-300);
+    max-width: 42ch;
+  }
+  .smp__note {
+    font-size: var(--te-text-sm);
+    color: var(--te-stone-400);
+    font-style: italic;
+  }
+  .smp__visual {
+    position: relative;
+    max-width: 32rem;
+    width: 100%;
+    justify-self: center;
+  }
+  .smp__back {
+    position: absolute;
+    inset: 1.5rem -1.5rem -1.5rem 1.5rem;
+    border-radius: 18px;
+    background: rgb(247 245 240 / 0.08);
+    border: 1px solid rgb(247 245 240 / 0.12);
+    transform: rotate(3deg);
+  }
+  @media (min-width: 64rem) {
+    .smp__grid { grid-template-columns: 5fr 6fr; gap: var(--te-space-9); }
+  }
+
+  /* PROCESS */
+  .prc {
+    padding-block: var(--te-section);
+  }
+  .prc__h {
+    max-width: 18ch;
+    margin-top: var(--te-space-4);
+  }
+  .prc__list {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: var(--te-space-7);
+    margin-top: var(--te-space-8);
+    position: relative;
+  }
+  .prc__list li {
+    display: grid;
+    gap: var(--te-space-3);
+    align-content: start;
+  }
+  .prc__dot {
+    position: relative;
+    z-index: 1;
     display: grid;
     place-items: center;
-    padding: var(--te-space-6);
-    border: 1px dashed var(--te-border-strong);
-    border-radius: var(--te-radius-lg);
-    text-align: center;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 50%;
+    background: var(--te-navy-900);
+    color: var(--te-birch-50);
+    font-family: var(--te-font-display);
+    font-size: 1.25rem;
+    margin-bottom: var(--te-space-3);
   }
-  .price-amount {
-    font-size: var(--te-text-4xl);
+  .prc__list li:last-child .prc__dot {
+    background: var(--te-moss-600);
+  }
+  .prc__title {
+    font-size: var(--te-text-lg);
     font-weight: var(--te-weight-medium);
-    letter-spacing: var(--te-tracking-display);
-    line-height: 1;
+    max-width: 18ch;
   }
-  .checklist {
+  .prc__text {
+    color: var(--te-text-muted);
+    font-size: var(--te-text-sm);
+    max-width: 30ch;
+  }
+  @media (min-width: 64rem) {
+    .prc__list { grid-template-columns: repeat(4, 1fr); }
+    .prc__list::before {
+      content: "";
+      position: absolute;
+      left: 1.5rem;
+      right: 12%;
+      top: 1.5rem;
+      height: 1px;
+      background: var(--te-border-strong);
+    }
+  }
+
+  /* BUY */
+  .buy {
+    padding-block: 0 var(--te-section);
+  }
+  .buy__grid {
+    display: grid;
+    gap: var(--te-space-8);
+    align-items: start;
+  }
+  .buy__card {
+    display: grid;
+    gap: var(--te-space-4);
+    padding: clamp(2rem, 1.2rem + 3vw, 3.5rem);
+    border-radius: var(--te-radius-2xl);
+    background: radial-gradient(120% 90% at 100% 0%, #2a3d58, var(--te-navy-900) 60%);
+    box-shadow: var(--te-shadow-3);
+  }
+  .buy__amount {
+    font-family: var(--te-font-display);
+    font-weight: 300;
+    font-size: var(--te-text-5xl);
+    line-height: 0.95;
+    letter-spacing: -0.035em;
+  }
+  .buy__note {
+    color: var(--te-stone-300);
+  }
+  .buy__rows {
+    margin-top: var(--te-space-4);
+  }
+  .buy__rows > div {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--te-space-4);
+    padding-block: var(--te-space-4);
+    border-top: 1px solid rgb(247 245 240 / 0.14);
+  }
+  .buy__rows dd {
+    margin: 0;
+    color: var(--te-stone-300);
+    text-align: end;
+  }
+  .buy__cta {
+    margin-top: var(--te-space-4);
+    --_bg: var(--te-moss-300);
+    --_bd: var(--te-moss-300);
+    --_fg: var(--te-navy-900);
+  }
+  .ctl {
+    display: grid;
+    gap: var(--te-space-5);
+  }
+  .log {
+    padding: var(--te-space-4);
+    border-radius: var(--te-radius-xl);
+    background: #fffdf9;
+    box-shadow: var(--te-shadow-2);
+    font-size: var(--te-text-sm);
+  }
+  .log__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.3rem 0.4rem 0.8rem;
+    font-weight: 600;
+  }
+  .log__btn {
+    padding: 0.35rem 0.9rem;
+    border-radius: 999px;
+    border: 1px solid var(--te-border-strong);
+    font-size: 0.75rem;
+  }
+  .log__row {
+    display: flex;
+    gap: 0.8rem;
+    align-items: center;
+    padding: 0.7rem 0.4rem;
+    border-top: 1px solid var(--te-border);
+  }
+  .log__row strong {
+    display: block;
+    font-weight: 600;
+  }
+  .log__row small {
+    color: var(--te-text-muted);
+  }
+  .log__av {
+    display: grid;
+    place-items: center;
+    width: 2.2rem;
+    height: 2.2rem;
+    border-radius: 50%;
+    background: var(--te-birch-100);
+  }
+  .log__av .te-icon {
+    width: 1rem;
+    height: 1rem;
+  }
+  .ctl__list {
     list-style: none;
     padding: 0;
   }
-  .checklist li {
+  .ctl__list li {
     display: grid;
     grid-template-columns: auto 1fr;
-    gap: var(--te-space-4);
-    padding-block: var(--te-space-4);
+    gap: var(--te-space-3);
+    padding-block: var(--te-space-3);
     border-bottom: 1px solid var(--te-border);
+  }
+  .ctl__list .te-icon {
+    color: var(--te-accent-text);
+    width: 1.25rem;
+    height: 1.25rem;
+    margin-top: 0.15em;
+  }
+  @media (min-width: 64rem) {
+    .buy__grid { grid-template-columns: 5fr 6fr; gap: var(--te-space-9); }
+  }
+
+  /* NOT CONFIRMED */
+  .nc {
+    padding-block: var(--te-section);
+    background: var(--te-birch-100);
+  }
+  .nc__grid {
+    display: grid;
+    gap: var(--te-space-8);
+    align-items: center;
+  }
+  .nc__text {
+    display: grid;
+    gap: var(--te-space-5);
+  }
+  .nc__body {
+    font-size: var(--te-text-lg);
+    color: var(--te-text-muted);
+    max-width: 44ch;
+  }
+  .msg {
+    display: grid;
+    gap: var(--te-space-4);
+    padding: var(--te-space-6);
+    border-radius: var(--te-radius-2xl);
+    background: #fffdf9;
+    box-shadow: var(--te-shadow-3);
+    max-width: 30rem;
+    justify-self: center;
+    width: 100%;
+  }
+  .msg__from {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: var(--te-text-sm);
+    font-weight: 600;
+  }
+  .msg__from svg {
+    height: 1.6rem;
+  }
+  .msg__text {
+    font-size: var(--te-text-xl);
+    line-height: 1.25;
+  }
+  .msg__line {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--te-space-3);
+    padding: var(--te-space-4);
+    border-radius: var(--te-radius-lg);
+    background: var(--te-birch-50);
+    border: 1px solid var(--te-border);
+    font-size: var(--te-text-sm);
+    font-weight: 500;
+  }
+  .msg__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .msg__action {
+    padding: 0.55rem 1rem;
+    border-radius: 999px;
+    border: 1px solid var(--te-border-strong);
+    font-size: var(--te-text-sm);
+  }
+  .msg__action.is-primary {
+    background: var(--te-navy-900);
+    border-color: var(--te-navy-900);
+    color: var(--te-birch-50);
+  }
+  @media (min-width: 64rem) {
+    .nc__grid { grid-template-columns: 6fr 5fr; gap: var(--te-space-9); }
+  }
+
+  /* FAQ */
+  .faq {
+    padding-block: var(--te-section);
+  }
+  .faq__grid {
+    display: grid;
+    gap: var(--te-space-6);
+  }
+  @media (min-width: 64rem) {
+    .faq__grid { grid-template-columns: 5fr 7fr; gap: var(--te-space-9); }
+  }
+
+  /* END */
+  .end {
+    position: relative;
+    overflow: hidden;
+    padding-block: var(--te-section);
+    text-align: center;
+  }
+  .end :global(.end__rings) {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 70vw;
+    transform: translate(-50%, -50%);
+    color: rgb(123 194 154 / 0.1);
+  }
+  .end__inner {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: var(--te-space-5);
+  }
+  .end__text {
+    color: var(--te-stone-300);
     font-size: var(--te-text-lg);
   }
-  .checklist li:first-child {
-    border-top: 1px solid var(--te-border);
-  }
-  .checklist .te-icon {
-    color: var(--te-accent-text);
-    margin-top: 0.15em;
+  .end__btn {
+    --_bg: var(--te-moss-300);
+    --_bd: var(--te-moss-300);
+    --_fg: var(--te-navy-900);
   }
 </style>

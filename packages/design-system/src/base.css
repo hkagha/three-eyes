@@ -176,6 +176,58 @@
 }
 
 @layer te-utilities {
+  /* Editorial serif display. Light weight, optical sizing on. */
+  .te-serif {
+    font-family: var(--te-font-display);
+    font-weight: 330;
+    font-optical-sizing: auto;
+    letter-spacing: -0.018em;
+  }
+  .te-serif em,
+  em.te-serif {
+    font-style: italic;
+    font-weight: 300;
+  }
+  .te-mega {
+    font-family: var(--te-font-display);
+    font-size: var(--te-text-6xl);
+    font-weight: 300;
+    line-height: 0.95;
+    letter-spacing: -0.03em;
+    font-optical-sizing: auto;
+  }
+  .te-hero-title {
+    font-family: var(--te-font-display);
+    font-size: var(--te-text-5xl);
+    font-weight: 320;
+    line-height: 0.98;
+    letter-spacing: -0.028em;
+    font-optical-sizing: auto;
+    text-wrap: balance;
+  }
+  .te-section-title {
+    font-family: var(--te-font-display);
+    font-size: var(--te-text-3xl);
+    font-weight: 340;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+  .te-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6em;
+    font-size: var(--te-text-sm);
+    font-weight: var(--te-weight-medium);
+    color: var(--te-text-muted);
+  }
+  .te-eyebrow::before {
+    content: "";
+    width: 1.75em;
+    height: 1px;
+    background: currentColor;
+    opacity: 0.6;
+  }
   .te-display {
     font-size: var(--te-text-4xl);
     line-height: var(--te-leading-tight);

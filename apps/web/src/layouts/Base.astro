@@ -11,8 +11,9 @@ interface Props {
   path: string; // path inside the locale, e.g. "/" or "/cv-seal/"
   title?: string;
   description?: string;
+  headerTheme?: "light" | "dark";
 }
-const { lang, path, title, description } = Astro.props;
+const { lang, path, title, description, headerTheme = "light" } = Astro.props;
 const { t, contentLang, isFallback } = getCopy(lang);
 const htmlLang = getLocale(contentLang).htmlLang;
 const site = Astro.site!;
@@ -32,6 +33,7 @@ const canonical = new URL(`/${isFallback ? "en" : lang}${path}`, site).href;
     {isFallback && <meta name="robots" content="noindex, follow" />}
     {!isFallback && locales.map((l) => <link rel="alternate" hreflang={l.htmlLang} href={new URL(`/${l.code}${path}`, site).href} />)}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script is:inline>document.documentElement.classList.add("te-js");</script>
     <meta name="theme-color" content="#F7F5F0" />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={desc} />
@@ -41,14 +43,13 @@ const canonical = new URL(`/${isFallback ? "en" : lang}${path}`, site).href;
   </head>
   <body>
     <a class="te-skip-link" href="#main">{t.common.skipToContent}</a>
-    <Header lang={lang} path={path} t={t} />
+    <Header lang={lang} path={path} t={t} theme={headerTheme} />
     {
       isFallback && (
-        <div class="fallback-note" role="note">
-          <div class="te-page fallback-note__inner">
-            <Icon name="globe" />
-            <span>{t.common.draftLanguageNotice}</span>
-          </div>
+        <div class="fallback-note" role="note" data-fallback-note>
+          <Icon name="globe" />
+          <span>{t.common.draftLanguageNotice}</span>
+          <button type="button" aria-label={t.common.close} data-dismiss><Icon name="close" /></button>
         </div>
       )
     }
@@ -56,25 +57,53 @@ const canonical = new URL(`/${isFallback ? "en" : lang}${path}`, site).href;
       <slot />
     </main>
     <Footer lang={lang} t={t} />
+    <script>
+      // Reveal elements as they enter the viewport. Respects reduced motion via CSS.
+      const io = new IntersectionObserver(
+        (entries) => {
+          for (const e of entries) {
+            if (e.isIntersecting) {
+              e.target.classList.add("is-in");
+              io.unobserve(e.target);
+            }
+          }
+        },
+        { rootMargin: "0px 0px -8% 0px", threshold: 0.12 },
+      );
+      document.querySelectorAll("[data-reveal]").forEach((el) => io.observe(el));
+      document.querySelector("[data-fallback-note] [data-dismiss]")?.addEventListener("click", (e) => {
+        (e.currentTarget as HTMLElement).closest("[data-fallback-note]")?.remove();
+      });
+    </script>
   </body>
 </html>
 
 <style>
   .fallback-note {
-    background: var(--te-info-bg);
-    color: var(--te-info);
-    font-size: var(--te-text-sm);
-    padding-block: var(--te-space-3);
-  }
-  .fallback-note__inner {
-    display: flex;
+    position: fixed;
+    left: var(--te-space-4);
+    bottom: var(--te-space-4);
+    z-index: 50;
+    max-width: min(26rem, calc(100vw - 2rem));
+    display: grid;
+    grid-template-columns: auto 1fr auto;
     gap: var(--te-space-3);
-    align-items: flex-start;
+    align-items: start;
+    padding: var(--te-space-4);
+    border-radius: var(--te-radius-lg);
+    background: var(--te-navy-900);
+    color: var(--te-birch-50);
+    font-size: var(--te-text-sm);
+    box-shadow: var(--te-shadow-3);
   }
   .fallback-note .te-icon {
-    margin-top: 0.15em;
     width: 1.125rem;
     height: 1.125rem;
+    margin-top: 0.15em;
+  }
+  .fallback-note button {
+    color: inherit;
+    opacity: 0.7;
   }
   main:focus {
     outline: none;

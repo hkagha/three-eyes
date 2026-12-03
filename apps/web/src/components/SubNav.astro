@@ -1,0 +1,74 @@
+---
+/** Product sub-navigation that sticks under the main header. */
+import { href, type LocaleCode } from "../i18n/locales";
+interface Props {
+  lang: LocaleCode;
+  name: string;
+  links: readonly (readonly [string, string])[] | string[][];
+  cta: { label: string; path: string };
+}
+const { lang, name, links, cta } = Astro.props;
+---
+<nav class="subnav" aria-label={name}>
+  <div class="te-page subnav__bar">
+    <span class="subnav__name te-serif">{name}</span>
+    <ul class="subnav__links" role="list">
+      {links.map(([label, anchor]) => <li><a href={anchor}>{label}</a></li>)}
+    </ul>
+    <a class="te-button te-button--small te-button--accent" href={href(lang, cta.path)}>{cta.label}</a>
+  </div>
+</nav>
+<script>
+  const links = [...document.querySelectorAll<HTMLAnchorElement>(".subnav__links a")];
+  const targets = links.map((a) => document.querySelector(a.getAttribute("href")!)).filter(Boolean) as Element[];
+  const io = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        const id = "#" + e.target.id;
+        links.forEach((a) => a.toggleAttribute("aria-current", a.getAttribute("href") === id));
+      }
+    },
+    { rootMargin: "-40% 0px -55% 0px" },
+  );
+  targets.forEach((t) => io.observe(t));
+</script>
+<style>
+  .subnav {
+    position: sticky;
+    top: 4.25rem;
+    z-index: 30;
+    background: color-mix(in srgb, var(--te-birch-50) 86%, transparent);
+    backdrop-filter: saturate(1.4) blur(18px);
+    -webkit-backdrop-filter: saturate(1.4) blur(18px);
+    border-bottom: 1px solid var(--te-border);
+  }
+  .subnav__bar {
+    display: flex;
+    align-items: center;
+    gap: var(--te-space-5);
+    height: 3.5rem;
+  }
+  .subnav__name {
+    font-size: 1.375rem;
+    margin-right: auto;
+  }
+  .subnav__links {
+    display: none;
+    list-style: none;
+    padding: 0;
+    gap: var(--te-space-5);
+  }
+  .subnav__links a {
+    font-size: 0.8125rem;
+    color: var(--te-text-muted);
+    text-decoration: none;
+  }
+  .subnav__links a:hover,
+  .subnav__links a[aria-current] {
+    color: var(--te-text);
+  }
+  @media (min-width: 52rem) {
+    .subnav__links { display: flex; }
+  }
+</style>

@@ -9,6 +9,38 @@ type Faq = { q: string; a: string };
 
 export const enPages = {
   cvSeal: {
+    subnav: {
+      name: "CV seal",
+      links: [
+        ["Overview", "#top"],
+        ["What we check", "#checked"],
+        ["How it works", "#process"],
+        ["Price", "#price"],
+        ["Questions", "#faq"],
+      ],
+    },
+    tabs: [
+      { label: "Education", example: "MSc Industrial Engineering, 2017", method: "Confirmed with the university registrar", evidence: "Degree register extract on file", time: "Usually the fastest line to confirm" },
+      { label: "Jobs", example: "Logistics Analyst, 2019–2023", method: "Confirmed with former employer's HR", evidence: "Call log, second verifier review", time: "Depends on how quickly the employer replies" },
+      { label: "Languages", example: "Swedish, professional level", method: "Certificate checked with the issuer", evidence: "Certificate copy on file", time: "Fast when you upload the certificate" },
+      { label: "Certificates", example: "PRINCE2 Practitioner", method: "Checked in the issuer's public register", evidence: "Register entry on file", time: "Usually confirmed online" },
+    ],
+    tabsLabels: { method: "How we check it", evidence: "Evidence we keep", time: "Timing" },
+    illustration: "Illustration. A real anonymised report replaces it before launch.",
+    activity: {
+      title: "Who opened your report",
+      rows: [
+        ["Company A", "Opened today, 09:42"],
+        ["Company B", "Opened Monday, 14:10"],
+      ],
+      regenerate: "New code",
+    },
+    message: {
+      from: "Three Eyes",
+      text: "We couldn't confirm this yet. Here's what we need from you.",
+      line: "Project lead, warehouse system",
+      actions: ["Add a contact", "Upload a document", "Remove the line"],
+    },
     title: "CV seal · Three Eyes",
     description:
       "Get every line of your CV checked by Three Eyes and share the result with employers through one code. SEK 1,490 incl. VAT, valid 36 months.",
