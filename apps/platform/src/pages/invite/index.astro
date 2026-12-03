@@ -1,0 +1,51 @@
+---
+import Public from "../../layouts/Public.astro";
+import { db } from "../../lib/env";
+import { readInvite, acceptInvite } from "../../lib/repo/people";
+import { switchCompany } from "../../lib/repo/workspaces";
+import { ROLE_LABEL } from "../../lib/scope";
+const token = Astro.url.searchParams.get("token") ?? "";
+const s = Astro.locals.session;
+const here = `/invite/?token=${encodeURIComponent(token)}`;
+const inv = token ? await readInvite(db(), token) : null;
+const dead = !inv || inv.accepted_at || inv.revoked_at || inv.expires_at < new Date().toISOString();
+let wrong = "";
+if (!dead && Astro.request.method === "POST" && s) {
+  const r = await acceptInvite(db(), token, s.userId, s.email);
+  if ("ok" in r) {
+    if (r.companyId) { await switchCompany(db(), Astro.locals.sessionId!, s.userId, r.companyId); return Astro.redirect(r.jobId ? `/app/jobs/${r.jobId}/` : "/app/", 303); }
+    return Astro.redirect("/staff/", 303);
+  }
+  if (r.error === "wrong_email") wrong = r.invited;
+}
+const where = inv?.staff_role ? "Three Eyes" : inv?.company_name ?? "";
+const as = inv?.staff_role ? (inv.staff_role === "super_admin" ? "super admin" : "CV checker on the verification desk") : inv?.role ? `${ROLE_LABEL[inv.role].toLowerCase()}${inv.job_title ? ` on the job “${inv.job_title}”` : ""}` : "";
+---
+<Public title="Invitation">
+  <div class="form">
+    {dead ? (
+      <>
+        <h1>This invitation no longer works</h1>
+        <p>It may have been used already, withdrawn, or be more than 7 days old. Ask the person who invited you to send a new one.</p>
+      </>
+    ) : (
+      <>
+        <h1>Join {where}</h1>
+        <p>{inv!.inviter ?? "Someone"} invited you as {as}.</p>
+        {!s ? (
+          <>
+            <p>Sign in with <b>{inv!.email}</b> to accept. We'll email you a sign-in link.</p>
+            <a class="btn btn--primary btn--wide" href={`/login/?next=${encodeURIComponent(here)}&email=${encodeURIComponent(inv!.email)}`}>Sign in to accept</a>
+          </>
+        ) : wrong || s.email !== inv!.email ? (
+          <>
+            <p class="err" role="alert">The invitation is for {inv!.email}, but you're signed in as {s.email}. Sign out, then open the invitation link again.</p>
+            <form method="post" action="/logout/"><button class="btn btn--wide" type="submit">Sign out</button></form>
+          </>
+        ) : (
+          <form method="post"><button class="btn btn--primary btn--wide" type="submit">Accept and continue</button></form>
+        )}
+      </>
+    )}
+  </div>
+</Public>

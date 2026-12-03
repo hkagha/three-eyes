@@ -89,7 +89,7 @@ export async function listCases(db: Db, st: StaffScope, filter: { status?: Order
   const args: unknown[] = [];
   if (filter.status === "open") where.push("o.status NOT IN ('issued','revoked')");
   else if (filter.status) { where.push("o.status = ?"); args.push(filter.status); }
-  if (filter.mine) { where.push("o.assigned_to = ?"); args.push(st.userId); }
+  if (filter.mine || (await limitedToAssigned(db, st))) { where.push("o.assigned_to = ?"); args.push(st.userId); }
   const r = await db.prepare(
     `SELECT o.id, o.status, o.due_on, o.created_at, o.paid_at, COALESCE(u.name, u.email) AS jobseeker, o.assigned_to, a.name AS assignee,
             (SELECT COUNT(*) FROM seal_lines l WHERE l.order_id = o.id) AS total,
@@ -120,6 +120,7 @@ export interface CaseDetail {
 }
 
 export async function getCase(db: Db, st: StaffScope, id: string): Promise<CaseDetail | null> {
+  try { await ensureCaseAccess(db, st, id); } catch { return null; }
   const order = await db.prepare(
     `SELECT o.id, o.status, o.due_on, o.paid_at, o.created_at, o.cv_filename, o.cv_mime_type, o.cv_storage_key, o.cv_language, o.report_number, o.issued_at, o.expires_at, o.revoked_at,
             o.assigned_to, a.name AS assignee, COALESCE(u.name, u.email) AS jobseeker, u.email AS jobseeker_email
@@ -135,15 +136,29 @@ export async function getCase(db: Db, st: StaffScope, id: string): Promise<CaseD
   return { order, lines: lines.results, contacts: contacts.results, code: code?.code ?? null };
 }
 
-async function openOrder(db: Db, id: string) {
+/** A checker limited to assigned cases sees and works only the cases assigned to them. */
+async function limitedToAssigned(db: Db, st: StaffScope) {
+  if (st.role === "super_admin") return false;
+  const r = await db.prepare("SELECT case_scope FROM staff WHERE user_id = ?").bind(st.userId).first<{ case_scope: string }>();
+  return r?.case_scope === "assigned";
+}
+async function ensureCaseAccess(db: Db, st: StaffScope, id: string) {
+  if (!(await limitedToAssigned(db, st))) return;
+  const o = await db.prepare("SELECT assigned_to FROM seal_orders WHERE id = ?").bind(id).first<{ assigned_to: string | null }>();
+  if (o?.assigned_to !== st.userId) throw new Forbidden("Case not found.");
+}
+
+async function openOrder(db: Db, id: string, st: StaffScope) {
   const o = await db.prepare("SELECT id, status FROM seal_orders WHERE id = ?").bind(id).first<{ id: string; status: OrderStatus }>();
   if (!o) throw new Forbidden("Case not found.");
+  await ensureCaseAccess(db, st, id);
   if (o.status === "issued" || o.status === "revoked" || o.status === "awaiting_payment") throw new Forbidden("This case can't be changed.");
   return o;
 }
 
 export async function assignCase(db: Db, st: StaffScope, id: string, toUserId: string | null) {
-  await openOrder(db, id);
+  if (await limitedToAssigned(db, st)) throw new Forbidden("Cases are assigned to you by a senior checker.");
+  await openOrder(db, id, st);
   if (toUserId) {
     const ok = await db.prepare("SELECT user_id FROM staff WHERE user_id = ?").bind(toUserId).first();
     ensure(!!ok, "Only Three Eyes verifiers can be assigned.");
@@ -156,7 +171,7 @@ export async function assignCase(db: Db, st: StaffScope, id: string, toUserId: s
 
 export interface SealLineInput { kind: string; title: string; organisation?: string; period?: string; sourceText?: string }
 export async function addSealLines(db: Db, st: StaffScope, orderId: string, lines: SealLineInput[]) {
-  await openOrder(db, orderId);
+  await openOrder(db, orderId, st);
   const start = await db.prepare("SELECT COALESCE(MAX(position), -1) + 1 AS p FROM seal_lines WHERE order_id = ?").bind(orderId).first<{ p: number }>();
   let p = start?.p ?? 0;
   const t = now();
@@ -167,11 +182,11 @@ export async function addSealLines(db: Db, st: StaffScope, orderId: string, line
   ]);
 }
 
-async function lineOf(db: Db, lineId: string) {
+async function lineOf(db: Db, st: StaffScope, lineId: string) {
   const l = await db.prepare("SELECT id, order_id, status, method, checked_by, needs_second, approved_by FROM seal_lines WHERE id = ?").bind(lineId)
     .first<{ id: string; order_id: string; status: string; method: string; checked_by: string | null; needs_second: number; approved_by: string | null }>();
   if (!l) throw new Forbidden("Line not found.");
-  await openOrder(db, l.order_id);
+  await openOrder(db, l.order_id, st);
   return l;
 }
 
@@ -188,7 +203,7 @@ export function validateContact(c: ContactInput) {
   return e;
 }
 export async function logContact(db: Db, st: StaffScope, lineId: string, c: ContactInput) {
-  const l = await lineOf(db, lineId);
+  const l = await lineOf(db, st, lineId);
   const errors = validateContact(c);
   if (Object.keys(errors).length) return { errors };
   const id = newId("ct");
@@ -209,7 +224,7 @@ export async function logContact(db: Db, st: StaffScope, lineId: string, c: Cont
  * for a second verifier (four-eyes) before the report can go out.
  */
 export async function decideLine(db: Db, st: StaffScope, lineId: string, d: { status: "verified" | "not_verified" | "unchecked"; method: string; finding: string }) {
-  const l = await lineOf(db, lineId);
+  const l = await lineOf(db, st, lineId);
   if (d.status === "verified" && !METHODS.includes(d.method as Method)) return { error: "Choose how the line was verified." };
   if (d.status !== "unchecked" && d.finding.trim().length < 5) return { error: "Write the finding in a sentence. Employers read it with the evidence." };
   const t = now();
@@ -224,7 +239,7 @@ export async function decideLine(db: Db, st: StaffScope, lineId: string, d: { st
 }
 
 export async function approveLine(db: Db, st: StaffScope, lineId: string) {
-  const l = await lineOf(db, lineId);
+  const l = await lineOf(db, st, lineId);
   if (!l.needs_second || l.approved_by) return { error: "This line doesn't need a second check." };
   if (l.checked_by === st.userId) return { error: "A different verifier must approve a Verified that rests on a phone call." };
   await db.batch([
@@ -250,7 +265,7 @@ export async function blockers(db: Db, orderId: string) {
 }
 
 export async function moveCase(db: Db, st: StaffScope, id: string, to: OrderStatus) {
-  const o = await openOrder(db, id);
+  const o = await openOrder(db, id, st);
   if (!canMove(o.status, to)) return { error: "That step isn't possible from here." };
   if (to === "draft_review") {
     const b = await blockers(db, id);
@@ -270,7 +285,7 @@ export async function moveCase(db: Db, st: StaffScope, id: string, to: OrderStat
 
 /** Issues the report: number, issue and expiry dates (36 months), and the first access code. */
 export async function issueReport(db: Db, st: StaffScope, id: string) {
-  const o = await openOrder(db, id);
+  const o = await openOrder(db, id, st);
   if (o.status !== "draft_review") return { error: "The jobseeker must have seen the draft before the report is issued." };
   const b = await blockers(db, id);
   if (b.length) return { error: b.join(" ") };
@@ -401,3 +416,5 @@ export async function reportViews(db: Db, userId: string, orderId: string) {
     .all<{ company_name: string; hiring_for: string; viewed_at: string }>();
   return r.results;
 }
+
+export { limitedToAssigned };

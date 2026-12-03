@@ -1,0 +1,138 @@
+---
+import App from "../../layouts/App.astro";
+import { db } from "../../lib/env";
+import { scopeOf, str } from "../../lib/scope-from";
+import { canManagePeople, ROLE_LABEL, type Role } from "../../lib/scope";
+import { listJobs } from "../../lib/repo/jobs";
+import * as people from "../../lib/repo/people";
+import { fmtDate } from "../../lib/job-form";
+const s = scopeOf(Astro.locals.session)!;
+if (!canManagePeople(s)) return new Response("Not found", { status: 404 });
+const me = Astro.locals.session!;
+let errors: Record<string, string> = {};
+let notice = "";
+let v = { email: "", role: "hr", jobId: "" };
+if (Astro.request.method === "POST") {
+  const f = await Astro.request.formData();
+  const intent = str(f.get("intent"));
+  if (intent === "invite") {
+    v = { email: str(f.get("email")), role: str(f.get("role")), jobId: str(f.get("jobId")) };
+    const r = await people.inviteMember(db(), s, v, Astro.url.origin, me.name ?? me.email, me.companyName ?? "");
+    if ("errors" in r) errors = r.errors!;
+    else return Astro.redirect(`/app/team/?sent=${encodeURIComponent(v.email)}${import.meta.env.DEV && "url" in r ? `&dev=${encodeURIComponent(r.url!)}` : ""}`, 303);
+  }
+  if (intent === "role") { const r = await people.changeRole(db(), s, str(f.get("user")), str(f.get("role"))); if ("error" in r) notice = r.error!; else return Astro.redirect("/app/team/", 303); }
+  if (intent === "remove") { const r = await people.removeMember(db(), s, str(f.get("user"))); if ("error" in r) notice = r.error!; else return Astro.redirect("/app/team/", 303); }
+  if (intent === "revoke") { await people.revokeInvite(db(), s, str(f.get("invite"))); return Astro.redirect("/app/team/", 303); }
+}
+const [members, invites, jobs] = await Promise.all([people.listMembers(db(), s), people.listInvites(db(), s), listJobs(db(), s)]);
+const sent = Astro.url.searchParams.get("sent");
+const help: Record<Role, string> = {
+  admin: "Everything, including people and settings.",
+  hr: "All jobs and candidates. Can't manage people.",
+  recruiter: "Only the jobs they are on. Can work candidates and add hiring managers to those jobs.",
+  hiring_manager: "Only the jobs they are on. Can see candidates and comment. Can't change anything.",
+};
+---
+<App title="Team" active="Team" crumbs={[["Team"]]}>
+  <div class="page-head"><div><h1>Team</h1><p>{members.length} {members.length === 1 ? "person" : "people"} in {me.companyName}</p></div></div>
+  {sent && <p class="flash" role="status">Invitation sent to {sent}. It works for 7 days.</p>}
+  {import.meta.env.DEV && Astro.url.searchParams.get("dev") && <p class="devbox">Development only, the emailed link: <a href={Astro.url.searchParams.get("dev")!}>{Astro.url.searchParams.get("dev")}</a></p>}
+  {notice && <p class="flash flash--err" role="alert">{notice}</p>}
+
+  <div class="cols">
+    <section aria-labelledby="m-h">
+      <h2 id="m-h" class="h">People</h2>
+      <table class="tbl paper">
+        <thead><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Jobs</th><th scope="col"><span class="sr">Actions</span></th></tr></thead>
+        <tbody>
+          {members.map((m) => (
+            <tr>
+              <th scope="row"><b>{m.name ?? m.email}</b><span>{m.email}{m.last_login_at ? ` · last in ${fmtDate(m.last_login_at)}` : " · not signed in yet"}</span></th>
+              <td>
+                {m.id === s.userId ? ROLE_LABEL[m.role] : (
+                  <form method="post" class="inline"><input type="hidden" name="intent" value="role" /><input type="hidden" name="user" value={m.id} />
+                    <label class="sr" for={`r-${m.id}`}>Role for {m.name ?? m.email}</label>
+                    <select id={`r-${m.id}`} name="role" data-autosubmit>{people.ROLES.map((r) => <option value={r} selected={r === m.role}>{ROLE_LABEL[r]}</option>)}</select>
+                    <noscript><button class="btn btn--ghost" type="submit">Save</button></noscript>
+                  </form>
+                )}
+              </td>
+              <td class="num">{m.role === "admin" || m.role === "hr" ? "All" : m.job_count}</td>
+              <td class="end">{m.id !== s.userId && <form method="post"><input type="hidden" name="intent" value="remove" /><input type="hidden" name="user" value={m.id} /><button class="btn btn--ghost" type="submit">Remove</button></form>}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {invites.length > 0 && (
+        <>
+          <h2 class="h pend">Waiting to accept</h2>
+          <ul class="pending" role="list">
+            {invites.map((i) => (
+              <li><span><b>{i.email}</b><small>{ROLE_LABEL[i.role]}{i.job_title && ` · ${i.job_title}`} · sent {fmtDate(i.created_at)}</small></span>
+                <form method="post"><input type="hidden" name="intent" value="revoke" /><input type="hidden" name="invite" value={i.id} /><button class="btn btn--ghost" type="submit">Withdraw</button></form></li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+
+    <section class="invite paper" aria-labelledby="i-h">
+      <h2 id="i-h" class="h">Invite someone</h2>
+      <form method="post" novalidate class="f-grid">
+        <input type="hidden" name="intent" value="invite" />
+        <label class="f"><span>Work email</span><input name="email" type="email" value={v.email} required />{errors.email && <em>{errors.email}</em>}</label>
+        <fieldset class="roles">
+          <legend>Role</legend>
+          {people.ROLES.map((r) => (
+            <label class="role"><input type="radio" name="role" value={r} checked={v.role === r} data-role /><span><b>{ROLE_LABEL[r]}</b><small>{help[r]}</small></span></label>
+          ))}
+          {errors.role && <em>{errors.role}</em>}
+        </fieldset>
+        <label class="f" data-job hidden={!["recruiter", "hiring_manager"].includes(v.role)}><span>Job</span>
+          <select name="jobId"><option value="">Choose a job</option>{jobs.filter((j) => j.status !== "closed").map((j) => <option value={j.id} selected={v.jobId === j.id}>{j.title}</option>)}</select>
+          {errors.jobId && <em>{errors.jobId}</em>}
+          <small>They'll see only this job. You can add them to more jobs from each job's page.</small>
+        </label>
+        <button class="btn btn--primary" type="submit">Send invitation</button>
+      </form>
+    </section>
+  </div>
+</App>
+<script>
+  document.querySelectorAll<HTMLSelectElement>("[data-autosubmit]").forEach((s) => s.addEventListener("change", () => s.form?.requestSubmit()));
+  const job = document.querySelector<HTMLElement>("[data-job]");
+  document.querySelectorAll<HTMLInputElement>("[data-role]").forEach((r) => r.addEventListener("change", () => { if (job) job.hidden = !["recruiter", "hiring_manager"].includes(r.value); }));
+</script>
+<style>
+  .cols { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 2.5rem; align-items: start; }
+  .h { font-size: 1rem; font-weight: 500; margin-bottom: 0.6rem; }
+  .tbl b { font-weight: 500; display: block; }
+  .inline { display: flex; gap: 0.4rem; }
+  .inline select { height: 2rem; padding: 0 0.4rem; border: 1px solid var(--te-stone-300); border-radius: 4px; background: var(--paper); }
+  .end { text-align: right; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .pend { margin-top: 2rem; }
+  .pending { list-style: none; padding: 0; border-top: 1px solid var(--ink); }
+  .pending li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.7rem 0; border-bottom: 1px solid var(--line); }
+  .pending span { display: grid; }
+  .pending b { font-weight: 500; }
+  .pending small { color: var(--muted); font-size: 0.75rem; }
+  .invite { padding: 1.25rem; border: 1px solid var(--line); border-radius: 6px; position: sticky; top: 1.25rem; }
+  .f-grid { display: grid; gap: 1rem; justify-items: stretch; }
+  .f-grid > .btn { justify-self: start; }
+  .f { display: grid; gap: 0.3rem; }
+  .f > span, .roles legend { font-size: 0.75rem; color: var(--muted); }
+  .f input, .f select { height: 2.25rem; padding: 0 0.6rem; border: 1px solid var(--te-stone-300); border-radius: 4px; background: var(--paper); }
+  .f small { font-size: 0.75rem; color: var(--muted); }
+  .roles { border: 0; padding: 0; margin: 0; display: grid; gap: 0.4rem; }
+  .roles legend { margin-bottom: 0.3rem; }
+  .role { display: grid; grid-template-columns: auto 1fr; gap: 0.6rem; align-items: start; padding: 0.6rem 0.7rem; border: 1px solid var(--line); border-radius: 4px; cursor: pointer; }
+  .role:has(input:checked) { border-color: var(--ink); }
+  .role input { margin-top: 0.2rem; }
+  .role span { display: grid; gap: 0.1rem; }
+  .role b { font-weight: 500; font-size: 0.875rem; }
+  .role small { font-size: 0.75rem; color: var(--muted); }
+  em { font-style: normal; color: var(--te-clay-600); font-size: 0.75rem; }
+  @media (max-width: 64rem) { .cols { grid-template-columns: 1fr; } .invite { position: static; } }
+</style>

@@ -11,17 +11,22 @@ const s = Astro.locals.session!;
 const staffNav: [string, string, string][] = [
   ["Cases", "/staff/", "M4 5h16v14H4zM4 10h16M9 5v14"],
   ["Issued reports", "/staff/issued/", "M6 3h9l3 3v15H6zM9 12l2 2 4-4"],
+  ...(s.staffRole === "super_admin" ? ([
+    ["Companies", "/staff/companies/", "M4 20V8l6-4v16M10 20V10h10v10M14 14h2M14 17h2"],
+    ["Staff", "/staff/team/", "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 19c.8-3 3.2-4.5 6-4.5s5.2 1.5 6 4.5M16 11a2.5 2.5 0 1 0 0-5M17.5 14.5c2 .4 3.1 1.9 3.5 4.5"],
+  ] as [string, string, string][]) : []),
 ];
 const nav: [string, string, string][] = area === "staff" ? staffNav : [
   ["Overview", "/app/", "M3 10.5 12 4l9 6.5V20h-6v-6H9v6H3z"],
   ["Jobs", "/app/jobs/", "M4 7h16v12H4zM9 7V5h6v2"],
   ["Candidates", "/app/candidates/", "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c1.5-4 4.5-5.5 8-5.5s6.5 1.5 8 5.5"],
+  ...(s.role === "admin" ? [["Team", "/app/team/", "M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 19c.8-3 3.2-4.5 6-4.5s5.2 1.5 6 4.5M16 11a2.5 2.5 0 1 0 0-5M17.5 14.5c2 .4 3.1 1.9 3.5 4.5"] as [string, string, string]] : []),
 ];
 const areas = await listAreas(db(), s.userId);
 const currentKey = area === "staff" ? "desk" : s.companyId;
 const days = s.companyKind !== "internal" && s.companyStatus === "trial" ? trialDaysLeft(s.trialEndsAt) : null;
 const initials = (s.name ?? s.email).split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((x) => x[0]!.toUpperCase()).join("");
-const roleLabel = area === "staff" ? (s.staffRole === "super_admin" ? "Super admin" : "Verifier") : { admin: "Admin", hr: "HR", hiring_manager: "Hiring manager" }[s.role ?? "hr"];
+const roleLabel = area === "staff" ? (s.staffRole === "super_admin" ? "Super admin" : "Verifier") : { admin: "Admin", hr: "HR", recruiter: "Recruiter", hiring_manager: "Hiring manager" }[s.role ?? "hr"];
 const wsName = area === "staff" ? "Verification desk" : s.companyName;
 ---
 <!doctype html>
@@ -109,6 +114,7 @@ const wsName = area === "staff" ? "Verification desk" : s.companyName;
       .empty b { color: var(--ink); font-size: 1rem; font-weight: 500; }
       .flash { padding: 0.75rem 1rem; border-radius: 4px; background: var(--te-moss-50); color: var(--te-moss-700); margin-bottom: 1.25rem; }
       .flash--err { background: var(--te-clay-50); color: var(--te-clay-600); }
+      .devbox { padding: 0.75rem 1rem; margin-bottom: 1rem; border: 1px dashed var(--te-ochre-600); border-radius: 4px; background: var(--te-ochre-50); font-size: 0.8125rem; word-break: break-all; }
     </style>
   </body>
 </html>

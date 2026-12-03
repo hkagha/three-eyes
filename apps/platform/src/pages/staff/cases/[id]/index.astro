@@ -21,6 +21,7 @@ if (Astro.request.method === "POST") {
   try {
     if (intent === "assign_me") { await seal.assignCase(db(), st, id, st.userId); return back(); }
     if (intent === "unassign") { await seal.assignCase(db(), st, id, null); return back(); }
+    if (intent === "assign_to") { const to = str(f.get("to")); await seal.assignCase(db(), st, id, to || null); return back(); }
     if (intent.startsWith("move:")) {
       const r = await seal.moveCase(db(), st, id, intent.slice(5) as seal.OrderStatus);
       if ("ok" in r) return back();
@@ -71,6 +72,8 @@ const blockers = open ? await seal.blockers(db(), id) : [];
 const left = workingDaysLeft(o.due_on);
 const stepIndex = STEPS.indexOf(o.status === "revoked" ? "issued" : o.status);
 const today = new Date().toISOString().slice(0, 10);
+const limited = await seal.limitedToAssigned(db(), st);
+const staffList = limited ? [] : (await db().prepare("SELECT u.id, COALESCE(u.name, u.email) AS name FROM staff s JOIN users u ON u.id = s.user_id ORDER BY u.name").all<{ id: string; name: string }>()).results;
 ---
 <App title={`Case: ${o.jobseeker}`} active="Cases" area="staff" crumbs={[["Cases", "/staff/"], [o.jobseeker]]}>
   <div class="page-head">
@@ -78,13 +81,18 @@ const today = new Date().toISOString().slice(0, 10);
       <h1>{o.jobseeker}</h1>
       <p>{o.jobseeker_email} · Paid {fmtDate(o.paid_at)} · CV in {o.cv_language.toUpperCase()}</p>
     </div>
-    {open && (
-      <form method="post" class="page-head__end">
-        {o.assigned_to === st.userId
-          ? <><span class="me">Assigned to you</span><button class="btn btn--ghost" name="intent" value="unassign">Release</button></>
-          : <button class="btn" name="intent" value="assign_me">{o.assignee ? `Take over from ${o.assignee}` : "Assign to me"}</button>}
+    {open && !limited && (
+      <form method="post" class="page-head__end assign">
+        <input type="hidden" name="intent" value="assign_to" />
+        <label for="assign-to">Checker</label>
+        <select id="assign-to" name="to">
+          <option value="">Unassigned</option>
+          {staffList.map((p) => <option value={p.id} selected={p.id === o.assigned_to}>{p.id === st.userId ? `${p.name} (you)` : p.name}</option>)}
+        </select>
+        <button class="btn" type="submit">Assign</button>
       </form>
     )}
+    {open && limited && <p class="page-head__end me">Assigned to you</p>}
   </div>
 
   <ol class="steps" aria-label="Case progress">
@@ -267,7 +275,10 @@ const today = new Date().toISOString().slice(0, 10);
   });
 </script>
 <style>
-  .me { font-size: 0.8125rem; color: var(--muted); margin-right: 0.5rem; }
+  .me { font-size: 0.8125rem; color: var(--muted); }
+  .assign { gap: 0.5rem; }
+  .assign label { font-size: 0.75rem; color: var(--muted); }
+  .assign select { height: 2.125rem; padding: 0 0.5rem; border: 1px solid var(--te-stone-300); border-radius: 4px; background: var(--paper); }
   .page-head__end { display: flex; align-items: center; }
   .steps { list-style: none; padding: 0; display: flex; gap: 0; margin: 0 0 1.5rem; border-block: 1px solid var(--line); overflow-x: auto; }
   .steps li { flex: 1; display: flex; align-items: center; gap: 0.5rem; padding: 0.75rem 1rem 0.75rem 0; font-size: 0.8125rem; color: var(--muted); white-space: nowrap; }

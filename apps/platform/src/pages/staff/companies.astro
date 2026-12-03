@@ -1,0 +1,42 @@
+---
+import App from "../../layouts/App.astro";
+import { db } from "../../lib/env";
+import { staffOf } from "../../lib/scope-from";
+import { trialDaysLeft } from "../../lib/repo/companies";
+import { fmtDate } from "../../lib/job-form";
+import { auditStmt } from "../../lib/repo/audit";
+const st = staffOf(Astro.locals.session)!;
+if (st.role !== "super_admin") return new Response("Not found", { status: 404 });
+const rows = await db().prepare(
+  `SELECT c.id, c.name, c.org_number, c.country, c.status, c.kind, c.trial_ends_at, c.created_at,
+          (SELECT COUNT(*) FROM memberships m WHERE m.company_id = c.id) AS people,
+          (SELECT COUNT(*) FROM jobs j WHERE j.company_id = c.id AND j.status = 'published') AS live_jobs,
+          (SELECT COUNT(*) FROM applications a WHERE a.company_id = c.id) AS applications,
+          (SELECT MAX(u.last_login_at) FROM memberships m JOIN users u ON u.id = m.user_id WHERE m.company_id = c.id) AS last_active
+   FROM companies c ORDER BY c.kind DESC, c.created_at DESC`,
+).all<{ id: string; name: string; org_number: string; country: string; status: string; kind: string; trial_ends_at: string; created_at: string; people: number; live_jobs: number; applications: number; last_active: string | null }>();
+await auditStmt(db(), { actor: st.userId, action: "companies_listed", entity: "company" }).run();
+const list = rows.results;
+const trials = list.filter((c) => c.kind === "customer" && c.status === "trial").length;
+const status = (c: (typeof list)[number]) => c.kind === "internal" ? "Three Eyes" : c.status === "trial" ? `Trial · ${trialDaysLeft(c.trial_ends_at)} days left` : c.status === "active" ? "Customer" : "Trial ended";
+---
+<App title="Companies" active="Companies" area="staff" crumbs={[["Companies"]]}>
+  <div class="page-head"><div><h1>Companies</h1><p>{list.filter((c) => c.kind === "customer").length} customer workspaces · {trials} on trial</p></div></div>
+  {list.length === 0 ? <div class="empty"><b>No companies yet</b><span>Companies appear here when they start a trial.</span></div> : (
+    <table class="tbl paper">
+      <thead><tr><th scope="col">Company</th><th scope="col">Status</th><th scope="col" class="num">People</th><th scope="col" class="num">Live jobs</th><th scope="col" class="num">Applications</th><th scope="col">Last active</th></tr></thead>
+      <tbody>
+        {list.map((c) => (
+          <tr>
+            <th scope="row"><b>{c.name}</b><span>{c.kind === "internal" ? "Internal workspace" : `${c.country} ${c.org_number}`} · since {fmtDate(c.created_at)}</span></th>
+            <td><span class:list={["st", { "st--ok": c.status === "active" || c.kind === "internal", "st--wait": c.status === "trial" && c.kind === "customer", "st--no": c.status === "expired" }]}>{status(c)}</span></td>
+            <td class="num">{c.people}</td><td class="num">{c.live_jobs}</td><td class="num">{c.applications}</td>
+            <td>{c.last_active ? fmtDate(c.last_active) : "Never"}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )}
+  <p class="note">This list shows counts only. Three Eyes staff can't open a customer's candidates from here.</p>
+</App>
+<style>.tbl b { font-weight: 500; display: block; } .note { margin-top: 1rem; font-size: 0.8125rem; color: var(--muted); }</style>

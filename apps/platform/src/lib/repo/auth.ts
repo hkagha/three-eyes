@@ -8,13 +8,14 @@ export const normaliseEmail = (e: string) => e.trim().toLowerCase();
 export const isEmail = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && e.length <= 254;
 
 /** Creates a single-use sign-in link token and queues the email. Returns the raw token. */
-export async function requestLoginLink(db: Db, emailRaw: string, baseUrl: string) {
+export async function requestLoginLink(db: Db, emailRaw: string, baseUrl: string, next = "") {
   const email = normaliseEmail(emailRaw);
   if (!isEmail(email)) throw new Error("invalid_email");
   const token = randomToken();
   const t = now();
   const expires = new Date(Date.now() + LINK_MINUTES * 60_000).toISOString();
-  const url = `${baseUrl}/login/verify/?token=${encodeURIComponent(token)}`;
+  const safeNext = next.startsWith("/") && !next.startsWith("//") ? next : "";
+  const url = `${baseUrl}/login/verify/?token=${encodeURIComponent(token)}${safeNext ? `&next=${encodeURIComponent(safeNext)}` : ""}`;
   await db.batch([
     db.prepare("INSERT INTO login_tokens (token_hash, email, expires_at, created_at) VALUES (?, ?, ?, ?)").bind(await sha256(token), email, expires, t),
     db.prepare("INSERT INTO email_outbox (id, to_address, subject, body_text, created_at) VALUES (?, ?, ?, ?, ?)").bind(

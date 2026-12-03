@@ -4,7 +4,8 @@ import { db } from "../../../../lib/env";
 import { getJob, setJobStatus } from "../../../../lib/repo/jobs";
 import { pipeline, addCandidateToJob, STAGES } from "../../../../lib/repo/candidates";
 import { scopeOf, str } from "../../../../lib/scope-from";
-import { canManageJobs } from "../../../../lib/scope";
+import { canManageJobs, ROLE_LABEL } from "../../../../lib/scope";
+import { jobTeam, listMembers, addToJob, removeFromJob, inviteMember } from "../../../../lib/repo/people";
 import { labels, fmtDate, ago } from "../../../../lib/job-form";
 const s = scopeOf(Astro.locals.session)!;
 const id = Astro.params.id!;
@@ -14,6 +15,8 @@ const manage = canManageJobs(s);
 let addErrors: Record<string, string> = {};
 let addValues = { name: "", email: "", headline: "" };
 let flash = Astro.url.searchParams.get("error") ?? "";
+let teamEmail = "";
+let teamError = "";
 if (Astro.request.method === "POST" && manage) {
   const f = await Astro.request.formData();
   const action = str(f.get("_action"));
@@ -21,6 +24,15 @@ if (Astro.request.method === "POST" && manage) {
     if (action === "publish" || action === "close" || action === "reopen") {
       await setJobStatus(db(), s, id, action === "close" ? "closed" : "published");
       return Astro.redirect(`/app/jobs/${id}/`, 303);
+    }
+    if (action === "team_add") { await addToJob(db(), s, id, str(f.get("user"))); return Astro.redirect(`/app/jobs/${id}/#team`, 303); }
+    if (action === "team_remove") { await removeFromJob(db(), s, id, str(f.get("user"))); return Astro.redirect(`/app/jobs/${id}/#team`, 303); }
+    if (action === "team_invite") {
+      teamEmail = str(f.get("email"));
+      const me = Astro.locals.session!;
+      const r = await inviteMember(db(), s, { email: teamEmail, role: "hiring_manager", jobId: id }, Astro.url.origin, me.name ?? me.email, me.companyName ?? "");
+      if ("errors" in r) teamError = Object.values(r.errors!)[0];
+      else return Astro.redirect(`/app/jobs/${id}/?invited=${encodeURIComponent(teamEmail)}${import.meta.env.DEV && "url" in r ? `&dev=${encodeURIComponent(r.url!)}` : ""}#team`, 303);
     }
     if (action === "add") {
       addValues = { name: str(f.get("name")), email: str(f.get("email")), headline: str(f.get("headline")) };
@@ -32,6 +44,10 @@ if (Astro.request.method === "POST" && manage) {
   job = (await getJob(db(), s, id))!;
 }
 const cards = await pipeline(db(), s, id);
+const team = await jobTeam(db(), s, id);
+const others = manage ? (await listMembers(db(), s)).filter((m) => !team.some((t) => t.id === m.id) && (m.role === "recruiter" || m.role === "hiring_manager")) : [];
+const invited = Astro.url.searchParams.get("invited");
+const initialsOf = (n: string) => n.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((x) => x[0]!.toUpperCase()).join("");
 const cols = STAGES.map((st) => ({ stage: st, cards: cards.filter((c) => c.stage === st) }));
 const out = cards.filter((c) => c.stage === "rejected" || c.stage === "withdrawn").length;
 const back = `/app/jobs/${id}/`;
@@ -54,6 +70,42 @@ const salary = job.salary_min || job.salary_max ? `${job.salary_currency ?? ""} 
       </form>
     )}
   </div>
+
+
+  <details class="team" id="team" open={!!teamError || !!invited}>
+    <summary>
+      <span class="team__label">Team</span>
+      <span class="team__faces" aria-hidden="true">{team.slice(0, 5).map((m) => <span class="avatar">{initialsOf(m.name ?? m.email)}</span>)}</span>
+      <span class="team__names">{team.map((m) => m.name ?? m.email).join(", ")}</span>
+      <span class="team__more">{manage ? "Manage" : "Show"}</span>
+    </summary>
+    <div class="team__body">
+      {invited && <p class="flash" role="status">Invitation sent to {invited}.</p>}
+      {import.meta.env.DEV && Astro.url.searchParams.get("dev") && <p class="devbox">Development only, the emailed link: <a href={Astro.url.searchParams.get("dev")!}>{Astro.url.searchParams.get("dev")}</a></p>}
+      <ul role="list" class="team__list">
+        {team.map((m) => (
+          <li><span><b>{m.name ?? m.email}</b><small>{ROLE_LABEL[m.role]} · {m.email}</small></span>
+            {manage && m.id !== s.userId && <form method="post"><input type="hidden" name="_action" value="team_remove" /><input type="hidden" name="user" value={m.id} /><button class="btn btn--ghost" type="submit">Remove</button></form>}
+          </li>
+        ))}
+      </ul>
+      <p class="team__note">Admin and HR see every job. Recruiters and hiring managers see only the jobs they're on.</p>
+      {manage && (
+        <div class="team__acts">
+          {others.length > 0 && (
+            <form method="post" class="team__f"><input type="hidden" name="_action" value="team_add" />
+              <label class="f"><span>Add a colleague</span><select name="user">{others.map((m) => <option value={m.id}>{m.name ?? m.email} ({ROLE_LABEL[m.role]})</option>)}</select></label>
+              <button class="btn" type="submit">Add</button>
+            </form>
+          )}
+          <form method="post" class="team__f" novalidate><input type="hidden" name="_action" value="team_invite" />
+            <label class="f"><span>Invite a hiring manager by email</span><input type="email" name="email" value={teamEmail} required placeholder="name@company.com" />{teamError && <em>{teamError}</em>}</label>
+            <button class="btn" type="submit">Invite</button>
+          </form>
+        </div>
+      )}
+    </div>
+  </details>
 
   {manage && (
     <details class="add" open={Object.keys(addErrors).length > 0}>
@@ -182,6 +234,29 @@ const salary = job.salary_min || job.salary_max ? `${job.salary_currency ?? ""} 
 </script>
 
 <style>
+  .team { border-block: 1px solid var(--line); margin: 0 0 1.25rem; }
+  .team > summary { display: flex; align-items: center; gap: 0.75rem; padding: 0.6rem 0; cursor: pointer; list-style: none; font-size: 0.8125rem; }
+  .team > summary::-webkit-details-marker { display: none; }
+  .team > summary:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .team__label { color: var(--muted); }
+  .team__faces { display: flex; }
+  .team__faces .avatar { width: 1.5rem; height: 1.5rem; font-size: 0.625rem; border: 2px solid var(--te-birch-50); margin-left: -0.35rem; }
+  .team__faces .avatar:first-child { margin-left: 0; }
+  .team__names { color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+  .team__more { color: var(--muted); text-decoration: underline; text-underline-offset: 0.2em; }
+  .team__body { display: grid; gap: 0.9rem; padding: 0.25rem 0 1.1rem; }
+  .team__body .flash, .team__body .devbox { margin: 0; }
+  .team__list { list-style: none; padding: 0; margin: 0; display: grid; max-width: 40rem; }
+  .team__list li { display: flex; justify-content: space-between; align-items: center; padding: 0.5rem 0; border-bottom: 1px solid var(--line); }
+  .team__list span { display: grid; }
+  .team__list b { font-weight: 500; font-size: 0.875rem; }
+  .team__list small, .team__note { font-size: 0.75rem; color: var(--muted); }
+  .team__acts { display: flex; flex-wrap: wrap; gap: 1.5rem; }
+  .team__f { display: flex; gap: 0.5rem; align-items: end; }
+  .team__f .f { display: grid; gap: 0.3rem; }
+  .team__f .f > span { font-size: 0.75rem; color: var(--muted); }
+  .team__f .f select, .team__f .f input { min-width: 18rem; height: 2.125rem; padding: 0 0.6rem; border: 1px solid var(--te-stone-300); border-radius: 4px; background: var(--paper); }
+  .team__f em { font-style: normal; color: var(--te-clay-600); font-size: 0.75rem; }
   .page-head__end { align-items: center; }
   .page-head__end .st { margin-right: 0.5rem; }
   .add { margin-bottom: 1.25rem; }

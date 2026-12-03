@@ -2,6 +2,7 @@ import { type Db, newId, now } from "../db";
 import type { Files } from "../files";
 import { type Scope, ensure, canManageJobs } from "../scope";
 import { auditStmt } from "./audit";
+import { canAccessCandidate } from "./access";
 
 export const MAX_CV_BYTES = 10 * 1024 * 1024;
 const TYPES: Record<string, { label: string; magic: number[] }> = {
@@ -29,8 +30,7 @@ export async function uploadCv(db: Db, files: Files, s: Scope, candidateId: stri
   if (f.bytes.byteLength > MAX_CV_BYTES) return { error: "The file is larger than 10 MB. Save it as a smaller PDF and try again." };
   const mime = sniff(f.bytes);
   if (!mime) return { error: "Upload the CV as a PDF or a Word (.docx) file." };
-  const c = await db.prepare("SELECT id FROM candidates WHERE id = ? AND company_id = ?").bind(candidateId, s.companyId).first();
-  if (!c) return { error: "Candidate not found." };
+  if (!(await canAccessCandidate(db, s, candidateId))) return { error: "Candidate not found." };
   const id = newId("doc");
   const key = `companies/${s.companyId}/candidates/${candidateId}/cv/${id}`;
   await files.put(key, f.bytes, { httpMetadata: { contentType: mime } });
@@ -49,6 +49,7 @@ export async function uploadCv(db: Db, files: Files, s: Scope, candidateId: stri
 }
 
 export async function listCvDocuments(db: Db, s: Scope, candidateId: string) {
+  if (!(await canAccessCandidate(db, s, candidateId))) return [];
   const r = await db.prepare("SELECT id, filename, mime_type, size_bytes, created_at FROM cv_documents WHERE candidate_id = ? AND company_id = ? ORDER BY created_at DESC").bind(candidateId, s.companyId).all<CvDocument>();
   return r.results;
 }
@@ -56,7 +57,7 @@ export async function listCvDocuments(db: Db, s: Scope, candidateId: string) {
 /** Opens a stored CV for someone in the owning company. Every opening is logged. */
 export async function openCvDocument(db: Db, files: Files, s: Scope, id: string) {
   const d = await db.prepare("SELECT id, candidate_id, storage_key, filename, mime_type FROM cv_documents WHERE id = ? AND company_id = ?").bind(id, s.companyId).first<{ id: string; candidate_id: string; storage_key: string; filename: string; mime_type: string }>();
-  if (!d) return null;
+  if (!d || !(await canAccessCandidate(db, s, d.candidate_id))) return null;
   const obj = await files.get(d.storage_key);
   if (!obj) return null;
   await auditStmt(db, { actor: s.userId, companyId: s.companyId, action: "cv_opened", entity: "candidate", entityId: d.candidate_id, detail: { document: id } }).run();

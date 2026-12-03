@@ -1,6 +1,7 @@
 import { type Db, newId, now } from "../db";
 import { type Scope, canManageJobs, ensure } from "../scope";
 import { auditStmt } from "./audit";
+import { jobFilter, canAccessJob } from "./access";
 
 export type JobStatus = "draft" | "published" | "closed";
 export interface Job {
@@ -32,18 +33,20 @@ async function assertWritable(db: Db, s: Scope) {
 }
 
 export async function listJobs(db: Db, s: Scope) {
+  const f = jobFilter(s);
   const r = await db
     .prepare(
       `SELECT j.*, (SELECT COUNT(*) FROM applications a WHERE a.job_id = j.id AND a.company_id = j.company_id AND a.stage NOT IN ('rejected','withdrawn')) AS active_count
-       FROM jobs j WHERE j.company_id = ? ORDER BY CASE j.status WHEN 'published' THEN 0 WHEN 'draft' THEN 1 ELSE 2 END, j.updated_at DESC`,
+       FROM jobs j WHERE j.company_id = ?${f.sql} ORDER BY CASE j.status WHEN 'published' THEN 0 WHEN 'draft' THEN 1 ELSE 2 END, j.updated_at DESC`,
     )
-    .bind(s.companyId)
+    .bind(s.companyId, ...f.args)
     .all<Job & { active_count: number }>();
   return r.results;
 }
 
 export async function getJob(db: Db, s: Scope, id: string) {
-  return db.prepare("SELECT * FROM jobs WHERE id = ? AND company_id = ?").bind(id, s.companyId).first<Job>();
+  const f = jobFilter(s);
+  return db.prepare(`SELECT * FROM jobs j WHERE j.id = ? AND j.company_id = ?${f.sql}`).bind(id, s.companyId, ...f.args).first<Job>();
 }
 
 export async function createJob(db: Db, s: Scope, j: JobInput) {
@@ -58,6 +61,7 @@ export async function createJob(db: Db, s: Scope, j: JobInput) {
       `INSERT INTO jobs (id, company_id, title, location, employment_type, work_mode, description, salary_min, salary_max, salary_currency, salary_period, closes_on, status, created_by, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?, ?)`,
     ).bind(id, s.companyId, j.title.trim(), j.location.trim(), j.employmentType, j.workMode, j.description, j.salaryMin ?? null, j.salaryMax ?? null, j.salaryCurrency ?? null, j.salaryPeriod ?? null, j.closesOn || null, s.userId, t, t),
+    db.prepare("INSERT INTO job_members (job_id, company_id, user_id, added_by, created_at) VALUES (?, ?, ?, ?, ?)").bind(id, s.companyId, s.userId, s.userId, t),
     auditStmt(db, { actor: s.userId, companyId: s.companyId, action: "job_created", entity: "job", entityId: id }),
   ]);
   return { id };
@@ -65,6 +69,7 @@ export async function createJob(db: Db, s: Scope, j: JobInput) {
 
 export async function updateJob(db: Db, s: Scope, id: string, j: JobInput) {
   ensure(canManageJobs(s));
+  if (!(await canAccessJob(db, s, id))) return { errors: { _: "Job not found." } };
   await assertWritable(db, s);
   const errors = validateJob(j);
   if (Object.keys(errors).length) return { errors };
@@ -82,6 +87,7 @@ export async function updateJob(db: Db, s: Scope, id: string, j: JobInput) {
 
 export async function setJobStatus(db: Db, s: Scope, id: string, status: JobStatus) {
   ensure(canManageJobs(s));
+  if (!(await canAccessJob(db, s, id))) return false;
   await assertWritable(db, s);
   const t = now();
   const r = await db

@@ -1,0 +1,106 @@
+---
+import App from "../../layouts/App.astro";
+import { db } from "../../lib/env";
+import { staffOf, str } from "../../lib/scope-from";
+import * as staff from "../../lib/repo/staff";
+import { fmtDate } from "../../lib/job-form";
+const st = staffOf(Astro.locals.session)!;
+if (st.role !== "super_admin") return new Response("Not found", { status: 404 });
+const me = Astro.locals.session!;
+let errors: Record<string, string> = {};
+let notice = "";
+let v = { email: "", role: "verifier" };
+if (Astro.request.method === "POST") {
+  const f = await Astro.request.formData();
+  const intent = str(f.get("intent"));
+  const user = str(f.get("user"));
+  if (intent === "invite") {
+    v = { email: str(f.get("email")), role: str(f.get("role")) };
+    const r = await staff.inviteStaff(db(), st, v.email, v.role, Astro.url.origin, me.name ?? me.email);
+    if ("errors" in r) errors = r.errors!;
+    else return Astro.redirect(`/staff/team/?sent=${encodeURIComponent(v.email)}${import.meta.env.DEV && "url" in r ? `&dev=${encodeURIComponent(r.url!)}` : ""}`, 303);
+  }
+  if (intent === "update") { const r = await staff.updateStaff(db(), st, user, { role: str(f.get("role")) || undefined, caseScope: str(f.get("caseScope")) || undefined }); if ("error" in r) notice = r.error!; else return Astro.redirect("/staff/team/", 303); }
+  if (intent === "remove") { const r = await staff.removeStaff(db(), st, user); if ("error" in r) notice = r.error!; else return Astro.redirect("/staff/team/", 303); }
+  if (intent === "revoke") { await staff.revokeStaffInvite(db(), st, str(f.get("invite"))); return Astro.redirect("/staff/team/", 303); }
+}
+const { people, invites } = await staff.listStaff(db(), st);
+const sent = Astro.url.searchParams.get("sent");
+---
+<App title="Staff" active="Staff" area="staff" crumbs={[["Staff"]]}>
+  <div class="page-head"><div><h1>Staff</h1><p>Three Eyes people with access to the verification desk.</p></div></div>
+  {sent && <p class="flash" role="status">Invitation sent to {sent}. It works for 7 days.</p>}
+  {import.meta.env.DEV && Astro.url.searchParams.get("dev") && <p class="devbox">Development only, the emailed link: <a href={Astro.url.searchParams.get("dev")!}>{Astro.url.searchParams.get("dev")}</a></p>}
+  {notice && <p class="flash flash--err" role="alert">{notice}</p>}
+  <div class="cols">
+    <section aria-labelledby="p-h">
+      <h2 id="p-h" class="h">People</h2>
+      <table class="tbl paper">
+        <thead><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Cases they see</th><th scope="col">Open cases</th><th scope="col"><span class="sr">Actions</span></th></tr></thead>
+        <tbody>
+          {people.map((p) => (
+            <tr>
+              <th scope="row"><b>{p.name ?? p.email}</b><span>{p.email}{p.last_login_at ? ` · last in ${fmtDate(p.last_login_at)}` : ""}</span></th>
+              <td>{p.id === st.userId ? "Super admin" : (
+                <form method="post"><input type="hidden" name="intent" value="update" /><input type="hidden" name="user" value={p.id} />
+                  <label class="sr" for={`ro-${p.id}`}>Role</label>
+                  <select id={`ro-${p.id}`} name="role" data-autosubmit><option value="verifier" selected={p.role === "verifier"}>CV checker</option><option value="super_admin" selected={p.role === "super_admin"}>Super admin</option></select>
+                  <noscript><button class="btn btn--ghost">Save</button></noscript>
+                </form>)}
+              </td>
+              <td>{p.role === "super_admin" ? "All" : (
+                <form method="post"><input type="hidden" name="intent" value="update" /><input type="hidden" name="user" value={p.id} />
+                  <label class="sr" for={`sc-${p.id}`}>Cases they see</label>
+                  <select id={`sc-${p.id}`} name="caseScope" data-autosubmit><option value="all" selected={p.case_scope === "all"}>All cases</option><option value="assigned" selected={p.case_scope === "assigned"}>Only assigned to them</option></select>
+                  <noscript><button class="btn btn--ghost">Save</button></noscript>
+                </form>)}
+              </td>
+              <td class="num">{p.open_cases}</td>
+              <td class="end">{p.id !== st.userId && <form method="post"><input type="hidden" name="intent" value="remove" /><input type="hidden" name="user" value={p.id} /><button class="btn btn--ghost">Remove</button></form>}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {invites.length > 0 && (
+        <ul class="pending" role="list" aria-label="Waiting to accept">
+          {invites.map((i) => <li><span><b>{i.email}</b><small>{i.staff_role === "super_admin" ? "Super admin" : "CV checker"} · sent {fmtDate(i.created_at)}</small></span><form method="post"><input type="hidden" name="intent" value="revoke" /><input type="hidden" name="invite" value={i.id} /><button class="btn btn--ghost">Withdraw</button></form></li>)}
+        </ul>
+      )}
+    </section>
+    <section class="invite paper" aria-labelledby="i-h">
+      <h2 id="i-h" class="h">Invite to the staff</h2>
+      <form method="post" novalidate class="f-grid">
+        <input type="hidden" name="intent" value="invite" />
+        <label class="f"><span>Email</span><input name="email" type="email" value={v.email} required />{errors.email && <em>{errors.email}</em>}</label>
+        <fieldset class="roles"><legend>Role</legend>
+          <label class="role"><input type="radio" name="role" value="verifier" checked={v.role === "verifier"} /><span><b>CV checker</b><small>Works cases on the verification desk. Can't see recruitment, customers or settings.</small></span></label>
+          <label class="role"><input type="radio" name="role" value="super_admin" checked={v.role === "super_admin"} /><span><b>Super admin</b><small>Everything: staff, customer companies, prices and settings.</small></span></label>
+        </fieldset>
+        <p class="hint">To bring someone into Three Eyes Recruitment as a recruiter, invite them from that workspace's Team page.</p>
+        <button class="btn btn--primary" type="submit">Send invitation</button>
+      </form>
+    </section>
+  </div>
+</App>
+<script>document.querySelectorAll<HTMLSelectElement>("[data-autosubmit]").forEach((s) => s.addEventListener("change", () => s.form?.requestSubmit()));</script>
+<style>
+  .cols { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 2.5rem; align-items: start; }
+  .h { font-size: 1rem; font-weight: 500; margin-bottom: 0.6rem; }
+  .tbl b { font-weight: 500; display: block; }
+  .tbl select { height: 2rem; padding: 0 0.4rem; border: 1px solid var(--te-stone-300); border-radius: 4px; background: var(--paper); }
+  .end { text-align: right; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .pending { list-style: none; padding: 0; margin-top: 1.5rem; border-top: 1px solid var(--ink); }
+  .pending li { display: flex; justify-content: space-between; align-items: center; padding: 0.7rem 0; border-bottom: 1px solid var(--line); }
+  .pending span { display: grid; } .pending b { font-weight: 500; } .pending small { color: var(--muted); font-size: 0.75rem; }
+  .invite { padding: 1.25rem; border: 1px solid var(--line); border-radius: 6px; }
+  .f-grid { display: grid; gap: 1rem; } .f-grid > .btn { justify-self: start; }
+  .f { display: grid; gap: 0.3rem; } .f > span, .roles legend { font-size: 0.75rem; color: var(--muted); }
+  .f input { height: 2.25rem; padding: 0 0.6rem; border: 1px solid var(--te-stone-300); border-radius: 4px; background: var(--paper); }
+  .roles { border: 0; padding: 0; margin: 0; display: grid; gap: 0.4rem; }
+  .role { display: grid; grid-template-columns: auto 1fr; gap: 0.6rem; padding: 0.6rem 0.7rem; border: 1px solid var(--line); border-radius: 4px; cursor: pointer; }
+  .role:has(input:checked) { border-color: var(--ink); }
+  .role span { display: grid; gap: 0.1rem; } .role b { font-weight: 500; font-size: 0.875rem; } .role small, .hint { font-size: 0.75rem; color: var(--muted); }
+  em { font-style: normal; color: var(--te-clay-600); font-size: 0.75rem; }
+  @media (max-width: 64rem) { .cols { grid-template-columns: 1fr; } }
+</style>
