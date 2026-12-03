@@ -16,17 +16,36 @@ const code = h.routes[2];
 <Base lang={lang} path="/" title={h.title}>
   <section class="hero">
     <div class="te-page">
+      <p class="hero__label rise">{h.hero.label}</p>
       <div class="hero__top">
-        <div class="hero__head">
-          <p class="hero__label rise">{h.hero.label}</p>
-          <h1 class="hero__title rise" style="--d:.08s">{h.hero.heading}</h1>
-        </div>
+        <h1 class="hero__title rise" style="--d:.08s">{h.hero.heading}</h1>
         <p class="hero__lead rise" style="--d:.16s">{h.hero.lead}</p>
       </div>
-      <h2 class="te-visually-hidden">{h.pillars.label}</h2>
+      <div class="svc rise" style="--d:.3s">
+        <h2 class="svc__label">{h.hero.servicesLabel}</h2>
+        <ul class="svc__list" role="list">
+          {h.pillars.items.map((p) => (
+            <li>
+              <a href={href(lang, p.path)}>
+                <span class="svc__name">{p.name}</span>
+                <span class="svc__short">{p.short}</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <ScrollStatement label={h.statement.label} text={h.statement.text} marks={h.statement.marks} />
+
+  <section class="detail" aria-labelledby="detail-h">
+    <div class="te-page">
+      <h2 id="detail-h" class="te-h2 detail__title">{h.pillars.detailHeading}</h2>
       <ul class="pillars" role="list">
-        {h.pillars.items.map((p, i) => (
-          <li class="pillar rise" style={`--d:${0.28 + i * 0.1}s`}>
+        {h.pillars.items.map((p) => (
+          <li class="pillar">
             <a href={href(lang, p.path)}>
               <div class="pillar__desk" aria-hidden="true">
                 <div class="pillar__paper">
@@ -47,8 +66,6 @@ const code = h.routes[2];
       <p class="pillars__cap">{h.pillars.caption}</p>
     </div>
   </section>
-
-  <ScrollStatement label={h.statement.label} text={h.statement.text} marks={h.statement.marks} />
 
   <section class="sees" aria-labelledby="sees-h">
     <div class="te-page sees__grid">
@@ -107,15 +124,33 @@ const code = h.routes[2];
   @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
   @media (prefers-reduced-motion: reduce) { .rise { animation: none; } }
 
-  .hero { padding-block: clamp(2.5rem, 1.5rem + 3vw, 4.5rem) clamp(4rem, 3rem + 4vw, 7rem); }
-  .hero__top { display: grid; gap: 1.5rem; align-items: end; }
-  .hero__head { display: grid; gap: 1.25rem; }
+  .hero { min-height: calc(100svh - 5rem); display: flex; align-items: stretch; padding-block: clamp(2.5rem, 1.5rem + 3vw, 4.5rem) clamp(2.5rem, 2rem + 2vw, 4rem); }
+  .hero > .te-page { display: flex; flex-direction: column; gap: 2rem; }
   .hero__label { font-size: 0.8125rem; color: var(--te-text-muted); }
-  .hero__title { font-size: clamp(2.5rem, 1.5rem + 3.6vw, 4.5rem); font-weight: 440; line-height: 1.02; letter-spacing: -0.04em; }
-  .hero__lead { font-size: 1.125rem; line-height: 1.6; color: var(--te-text-muted); max-width: 42ch; }
-  @media (min-width: 64rem) { .hero__top { grid-template-columns: 7fr 5fr; gap: 4rem; } }
+  .hero__top { display: grid; gap: 1.75rem; }
+  .hero__title { font-size: clamp(2.75rem, 1.4rem + 5vw, 6rem); font-weight: 420; line-height: 0.98; letter-spacing: -0.045em; max-width: 10ch; }
+  .hero__lead { font-size: clamp(1.125rem, 1rem + 0.5vw, 1.4rem); line-height: 1.5; color: var(--te-navy-900); max-width: 34ch; letter-spacing: -0.01em; }
+  @media (min-width: 64rem) { .hero__top { grid-template-columns: 7fr 5fr; gap: 4rem; align-items: end; } }
 
-  .pillars { list-style: none; padding: 0; margin-top: clamp(2.5rem, 2rem + 2vw, 4rem); display: grid; gap: 3rem; }
+  .svc { margin-top: auto; padding-top: 2rem; }
+  .svc__label { font-size: 0.8125rem; font-weight: 400; color: var(--te-text-muted); margin-bottom: 1rem; }
+  .svc__list { list-style: none; padding: 0; display: grid; border-top: 1px solid var(--te-navy-900); }
+  .svc__list a { position: relative; display: grid; gap: 0.35rem; padding: 1.25rem 2.5rem 1.4rem 0; border-bottom: 1px solid var(--te-border); color: var(--te-navy-900); text-decoration: none; }
+  .svc__name { font-size: clamp(1.375rem, 1.1rem + 0.9vw, 1.875rem); font-weight: 430; letter-spacing: -0.03em; line-height: 1.15; }
+  .svc__short { font-size: 0.9375rem; color: var(--te-text-muted); }
+  .svc__list svg { position: absolute; right: 0; top: 1.5rem; width: 1.35rem; height: 1.35rem; transition: transform 0.4s var(--te-ease-reveal); }
+  .svc__list a:hover svg { transform: translateX(4px); }
+  .svc__list a:focus-visible { outline: 2px solid var(--te-moss-600); outline-offset: 4px; }
+  @media (min-width: 56rem) {
+    .svc__list { grid-template-columns: repeat(3, 1fr); }
+    .svc__list li + li a { padding-left: 2rem; border-left: 1px solid var(--te-border); }
+    .svc__list a { border-bottom: 0; padding-right: 3.5rem; }
+    .svc__list svg { right: 1.5rem; }
+  }
+
+  .detail { padding-block: var(--te-section); border-top: 1px solid var(--te-border); }
+  .detail__title { margin-bottom: clamp(2.5rem, 2rem + 2vw, 4rem); }
+  .pillars { list-style: none; padding: 0; display: grid; gap: 3rem; }
   @media (min-width: 56rem) { .pillars { grid-template-columns: repeat(3, 1fr); gap: 2rem; } }
   .pillar a { display: flex; flex-direction: column; gap: 0.5rem; height: 100%; color: var(--te-navy-900); text-decoration: none; }
   .pillar__desk { background: var(--te-birch-100); border-radius: 6px; padding: 1.5rem; margin-bottom: 1rem; transition: background 0.4s; }

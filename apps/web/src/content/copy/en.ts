@@ -130,9 +130,10 @@ export const en = {
   home: {
     title: "Three Eyes · CV verification, hiring platform and recruitment",
     hero: {
-      heading: "Verified talent. Trusted hiring.",
-      label: "Nordics, Baltics and Poland",
-      lead: "We verify CVs, we give HR teams a hiring platform with verification built in, and we recruit for companies that want us to run the search. The same checks sit behind all three.",
+      heading: "Hiring on verified facts.",
+      label: "Three Eyes · Nordics, Baltics and Poland",
+      lead: "Three Eyes is an independent firm for employers and jobseekers. We verify CVs, we provide hiring software to HR departments, and we recruit on behalf of companies. All three rest on one standard of evidence.",
+      servicesLabel: "Our services",
       primary: "Verify my CV",
       secondary: "Hiring platform",
       links: [
@@ -160,12 +161,14 @@ export const en = {
       marks: ["standard", "evidence."],
     },
     pillars: {
-      label: "What we do",
+      label: "Our services",
+      detailHeading: "How each service works",
       caption: "Sample data.",
       items: [
         {
           who: "For jobseekers",
           name: "CV verification",
+          short: "We confirm each line of a CV with its source.",
           text: "Every line of a CV confirmed with its source. One report code to share with any employer.",
           link: "About the CV seal",
           path: "/cv-seal/",
@@ -174,6 +177,7 @@ export const en = {
         {
           who: "For HR teams",
           name: "Hiring platform",
+          short: "Software for HR departments that run their own hiring.",
           text: "Jobs, candidates, interviews and offers in one system, with the checks built in. No fee until you hire.",
           link: "About the hiring platform",
           path: "/platform/",
@@ -182,12 +186,13 @@ export const en = {
         {
           who: "For hiring managers",
           name: "Recruitment",
+          short: "We find, assess and present candidates for you.",
           text: "Our recruiters search, screen and interview for you. Every CV on your shortlist arrives checked.",
           link: "About our recruitment service",
           path: "/recruitment/",
           doc: { title: "Search · Head of Logistics", rows: [["Brief and profile", "Agreed", false], ["Search and interviews", "Done", false], ["Shortlist, CVs checked", "Sent", true]] },
         },
-      ] as { who: string; name: string; text: string; link: string; path: string; doc: { title: string; rows: [string, string, boolean][] } }[],
+      ] as { who: string; name: string; short: string; text: string; link: string; path: string; doc: { title: string; rows: [string, string, boolean][] } }[],
     },
     sees: {
       heading: "The same report, wherever you meet the candidate",
