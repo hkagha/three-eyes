@@ -191,3 +191,29 @@ describe("CV documents", () => {
     expect(await uploadCv(db, files, b, c.candidateId, { name: "cv.pdf", type: "", bytes: pdf })).toEqual({ error: "Candidate not found." });
   });
 });
+
+describe("email delivery", () => {
+  it("sends waiting mail through the provider, and keeps failures for retry", async () => {
+    const { deliverOutbox, brevoMailer, MAX_ATTEMPTS } = await import("../src/lib/mail");
+    await requestLoginLink(db, "a@example.se", BASE);
+    const calls: { url: string; body: any; key: string }[] = [];
+    let fail = true;
+    const fakeFetch = (async (url: string, init: RequestInit) => {
+      calls.push({ url, body: JSON.parse(String(init.body)), key: (init.headers as Record<string, string>)["api-key"] });
+      return fail ? new Response("down", { status: 503 }) : new Response(JSON.stringify({ messageId: "<m1@brevo>" }), { status: 201 });
+    }) as unknown as typeof fetch;
+    const m = brevoMailer("k", { email: "no-reply@threeeyes.work", name: "Three Eyes" }, fakeFetch);
+    expect(await deliverOutbox(db, m)).toBe(0);
+    const failed = db.raw.prepare("SELECT attempts, last_error, sent_at FROM email_outbox").get() as { attempts: number; last_error: string; sent_at: string | null };
+    expect(failed.attempts).toBe(1);
+    expect(failed.last_error).toContain("503");
+    fail = false;
+    expect(await deliverOutbox(db, m)).toBe(1);
+    expect(calls[1].url).toBe("https://api.brevo.com/v3/smtp/email");
+    expect(calls[1].key).toBe("k");
+    expect(calls[1].body.to).toEqual([{ email: "a@example.se" }]);
+    expect(calls[1].body.textContent).toContain("/login/verify/?token=");
+    expect(await deliverOutbox(db, m)).toBe(0);
+    expect(MAX_ATTEMPTS).toBeGreaterThan(1);
+  });
+});

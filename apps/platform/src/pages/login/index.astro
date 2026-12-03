@@ -1,6 +1,7 @@
 ---
 import Public from "../../layouts/Public.astro";
-import { db } from "../../lib/env";
+import { db, mailer } from "../../lib/env";
+import { deliverOutbox } from "../../lib/mail";
 import { requestLoginLink, isEmail, normaliseEmail } from "../../lib/repo/auth";
 let error = "";
 let email = "";
@@ -11,6 +12,8 @@ if (Astro.request.method === "POST") {
   if (!isEmail(normaliseEmail(email))) error = "Enter a valid email address, like name@company.se.";
   else {
     const { url } = await requestLoginLink(db(), email, Astro.url.origin);
+    const m = mailer();
+    if (m) await deliverOutbox(db(), m);
     const safeNext = next.startsWith("/") && !next.startsWith("//") ? next : "";
     const dev = import.meta.env.DEV ? `&dev=${encodeURIComponent(url + (safeNext ? `&next=${encodeURIComponent(safeNext)}` : ""))}` : "";
     return Astro.redirect(`/login/sent/?email=${encodeURIComponent(normaliseEmail(email))}${dev}`, 303);

@@ -10,11 +10,13 @@
     {
       "binding": "DB",
       "database_name": "three-eyes-platform",
-      // Replace with the id of the D1 database created with jurisdiction EU.
+      // D1 database created with jurisdiction EU.
       "database_id": "1c5dadfe-d7c0-4282-9c37-77d8ffb9abd7",
       "migrations_dir": "migrations"
     }
   ],
   "r2_buckets": [{ "binding": "FILES", "bucket_name": "three-eyes-files", "jurisdiction": "eu" }],
+  // Sender for sign-in and notification email (Brevo). The API key is a secret: BREVO_API_KEY.
+  "vars": { "MAIL_FROM_EMAIL": "no-reply@threeeyes.work", "MAIL_FROM_NAME": "Three Eyes" },
   "observability": { "enabled": true }
 }

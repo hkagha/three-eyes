@@ -1,6 +1,6 @@
 # Three Eyes
 
-Design system, website and hiring platform for Three Eyes, threeeyes.se.
+Design system, website and hiring platform for Three Eyes, threeeyes.work.
 
 Specs live in the project files (`third-eye/`): software requirements, website spec, brand brief, compliance register. They are the source of truth.
 
