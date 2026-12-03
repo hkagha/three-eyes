@@ -18,7 +18,7 @@ export const en = {
   meta: {
     siteName: "Three Eyes",
     defaultDescription:
-      "Three Eyes checks what a CV says, line by line, and shows employers the evidence. CV seal for jobseekers, a free hiring platform and recruitment for companies in the Nordics, the Baltics and Poland.",
+      "Three Eyes verifies CVs, gives HR teams a hiring platform with verification built in, and recruits for companies. For employers and jobseekers in the Nordics, the Baltics and Poland.",
   },
 
   common: {
@@ -128,11 +128,11 @@ export const en = {
   },
 
   home: {
-    title: "Three Eyes · Verified talent. Trusted hiring.",
+    title: "Three Eyes · CV verification, hiring platform and recruitment",
     hero: {
       heading: "Verified talent. Trusted hiring.",
-      label: "CV verification and hiring · Nordics, Baltics and Poland",
-      lead: "We check each statement on a CV against its source and keep the evidence. Employers see what was confirmed, by whom and when.",
+      label: "Nordics, Baltics and Poland",
+      lead: "We verify CVs, we give HR teams a hiring platform with verification built in, and we recruit for companies that want us to run the search. The same checks sit behind all three.",
       primary: "Verify my CV",
       secondary: "Hiring platform",
       links: [
@@ -155,9 +155,54 @@ export const en = {
       signed: "Signed off by verifier",
     },
     statement: {
+      label: "What connects them",
+      text: "One standard behind all three. We check what a CV says with the people who can confirm it, and we keep the evidence.",
+      marks: ["standard", "evidence."],
+    },
+    pillars: {
       label: "What we do",
-      text: "We check what a CV says with the people who can confirm it, and we keep the evidence. Employers see what was confirmed, by whom and when.",
-      marks: ["confirm", "evidence."],
+      caption: "Sample data.",
+      items: [
+        {
+          who: "For jobseekers",
+          name: "CV verification",
+          text: "Every line of a CV confirmed with its source. One report code to share with any employer.",
+          link: "About the CV seal",
+          path: "/cv-seal/",
+          doc: { title: "CV seal report", rows: [["MSc Industrial Engineering", "Verified", true], ["Logistics Analyst", "Verified", true], ["Project lead", "Not verified", false]] },
+        },
+        {
+          who: "For HR teams",
+          name: "Hiring platform",
+          text: "Jobs, candidates, interviews and offers in one system, with the checks built in. No fee until you hire.",
+          link: "About the hiring platform",
+          path: "/platform/",
+          doc: { title: "Logistics Analyst · shortlist", rows: [["Candidate A", "5 of 5 verified", true], ["Candidate B", "4 of 5 verified", false], ["Candidate C", "Checking", false]] },
+        },
+        {
+          who: "For hiring managers",
+          name: "Recruitment",
+          text: "Our recruiters search, screen and interview for you. Every CV on your shortlist arrives checked.",
+          link: "About our recruitment service",
+          path: "/recruitment/",
+          doc: { title: "Search · Head of Logistics", rows: [["Brief and profile", "Agreed", false], ["Search and interviews", "Done", false], ["Shortlist, CVs checked", "Sent", true]] },
+        },
+      ] as { who: string; name: string; text: string; link: string; path: string; doc: { title: string; rows: [string, string, boolean][] } }[],
+    },
+    sees: {
+      heading: "The same report, wherever you meet the candidate",
+      text: "A report lists each line of the CV, its status and the verifier's note. Jobseekers share it with a code, HR teams see it in the platform, and it comes with every shortlist our recruiters send.",
+      link: "How we verify",
+    },
+    recruitmentFacts: {
+      heading: "Recruitment",
+      text: "For companies that want us to find the people and run the process.",
+      rows: [
+        ["Fee models", "Retained, contingency or fixed fee"],
+        ["Shortlist", "Every CV checked before you see it"],
+        ["Markets", "Nordics, Baltics and Poland"],
+      ],
+      link: "About our recruitment service",
     },
     services: [
       { who: "For jobseekers", name: "CV seal", text: "Have your CV checked once and share one report code with any employer.", path: "/cv-seal/" },
@@ -209,7 +254,7 @@ export const en = {
       link: "Our verification standard",
     },
     seal: {
-      heading: "The CV seal",
+      heading: "CV verification",
       text: "For jobseekers who want employers to see a checked record.",
       rows: [
         ["Price", "SEK 1,490 incl. VAT"],
@@ -221,8 +266,8 @@ export const en = {
       link: "About the CV seal",
     },
     companies: {
-      heading: "For companies",
-      text: "Jobs, career page, candidates, interviews and offers, with verification at each step.",
+      heading: "Hiring platform",
+      text: "For HR teams that run their own hiring, with verification at each step.",
       rows: [
         ["Cost", "No fee until you hire"],
         ["Free trial", "Three months, no card"],

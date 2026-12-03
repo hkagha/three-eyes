@@ -14,7 +14,7 @@ const lang = Astro.params.lang as LocaleCode;
 const { t } = getCopy(lang);
 const c = t.recruitment;
 ---
-<Base lang={lang} path="/recruitment/" title={c.title}>
+<Base lang={lang} path="/recruitment/" title={c.title} description={c.description}>
   <PageHero lang={lang} label={c.label} heading={c.heading} lead={c.lead} />
   <Split label={c.process.label} sticky>
     <ol class="te-steps">

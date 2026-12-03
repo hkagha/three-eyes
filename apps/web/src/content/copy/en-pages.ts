@@ -378,6 +378,8 @@ export const enPages = {
 
   recruitment: {
     title: "Recruitment and headhunting · Three Eyes",
+    description:
+      "Recruitment and headhunting in the Nordics, the Baltics and Poland. Our recruiters search, screen and interview for you, and every CV on your shortlist is checked.",
     label: "Recruitment and headhunting",
     heading: "We find the people. We check what they tell you.",
     lead: "Our recruiters search, screen and interview for you. Every candidate on your shortlist comes with their CV already checked.",
@@ -504,7 +506,7 @@ export const enPages = {
     title: "About · Three Eyes",
     label: "About Three Eyes",
     heading: "Three perspectives. One truth.",
-    lead: "The candidate knows their story. The employer needs to trust it. Three Eyes stands between them as an independent third view.",
+    lead: "The candidate knows their story. The employer needs to trust it. Three Eyes stands between them as an independent third view, through CV verification, a hiring platform for HR teams and recruitment services.",
     story: {
       heading: "Why we started",
       text: "[REAL DATA NEEDED: founders' story in their own words]",
