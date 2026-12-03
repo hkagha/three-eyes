@@ -7,6 +7,7 @@ import Faq from "../../../components/Faq.astro";
 import CtaBand from "../../../components/CtaBand.astro";
 import Rich from "../../../components/Rich.astro";
 import Icon from "../../../components/Icon.astro";
+import ShortlistSheet from "../../../components/ShortlistSheet.astro";
 import { localePaths, href, type LocaleCode } from "../../../i18n/locales";
 import { getCopy } from "../../../content/copy";
 export const getStaticPaths = localePaths;
@@ -15,7 +16,9 @@ const { t } = getCopy(lang);
 const c = t.platform;
 ---
 <Base lang={lang} path="/platform/" title={c.title} description={c.description}>
-  <PageHero lang={lang} label={c.hero.label} heading={c.hero.heading} lead={c.hero.lead} cta={c.hero.cta} secondary={c.hero.secondary} note={c.hero.note} />
+  <PageHero lang={lang} label={c.hero.label} heading={c.hero.heading} lead={c.hero.lead} cta={c.hero.cta} secondary={c.hero.secondary} note={c.hero.note}>
+    <ShortlistSheet t={t} />
+  </PageHero>
 
   <Split id="problem" label={c.problem.label} heading={c.problem.heading}>
     <p class="te-lead"><Rich text={c.problem.text} /></p>
@@ -31,7 +34,7 @@ const c = t.platform;
     </ol>
   </Split>
 
-  <Split id="ai" label={c.ai.label} heading={c.ai.heading} intro={c.ai.text} surface="inverse">
+  <Split id="ai" label={c.ai.label} heading={c.ai.heading} intro={c.ai.text} >
     <Rows rows={c.ai.points} stacked />
   </Split>
 
@@ -39,7 +42,7 @@ const c = t.platform;
     <p class="te-lead">{c.pulsanalys.text}</p>
   </Split>
 
-  <Split id="compliance" label={c.compliance.label} heading={c.compliance.heading} surface="sunken">
+  <Split id="compliance" label={c.compliance.label} heading={c.compliance.heading}>
     <Rows rows={c.compliance.rows} />
   </Split>
 

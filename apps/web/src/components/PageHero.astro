@@ -15,58 +15,37 @@ const { lang, label, heading, lead, cta, secondary, note } = Astro.props;
 const hasAside = Astro.slots.has("default");
 ---
 <section class:list={["page-hero", { "page-hero--aside": hasAside }]}>
-  <div class="te-page te-grid">
+  <div class="te-page page-hero__grid">
     <div class="page-hero__text">
-      {label && <p class="te-label">{label}</p>}
-      <h1 class="te-h1">{heading}</h1>
-      {lead && <p class="te-lead"><Rich text={lead} /></p>}
+      {label && <p class="te-label rise">{label}</p>}
+      <h1 class="te-h1 rise" style="--d:.08s">{heading}</h1>
+      {lead && <p class="te-lead rise" style="--d:.16s"><Rich text={lead} /></p>}
       {
         (cta || secondary) && (
-          <div class="te-cluster page-hero__ctas">
+          <div class="te-cluster page-hero__ctas rise" style="--d:.24s">
             {cta && <a class="te-button" href={href(lang, cta.path)}>{cta.label}</a>}
             {secondary && <a class="te-button te-button--secondary" href={href(lang, secondary.path)}>{secondary.label}</a>}
           </div>
         )
       }
-      {note && <p class="te-small te-muted">{note}</p>}
+      {note && <p class="te-small te-muted rise" style="--d:.3s">{note}</p>}
     </div>
-    {hasAside && <div class="page-hero__aside"><slot /></div>}
+    {hasAside && <div class="page-hero__aside rise" style="--d:.2s"><slot /></div>}
   </div>
 </section>
 
 <style>
-  .page-hero {
-    padding-block: var(--te-space-8) var(--te-space-8);
-    border-bottom: 1px solid var(--te-border);
-  }
-  .page-hero__text {
-    display: flex;
-    flex-direction: column;
-    gap: var(--te-space-5);
-    align-items: flex-start;
-  }
-  .page-hero h1 {
-    max-width: 16ch;
-  }
-  .page-hero .te-lead {
-    max-width: 48ch;
-  }
-  .page-hero__ctas {
-    margin-top: var(--te-space-2);
-  }
-  @media (min-width: 64rem) {
-    .page-hero {
-      padding-block: var(--te-space-9);
-    }
-    .page-hero__text {
-      grid-column: 1 / span 8;
-    }
-    .page-hero--aside .page-hero__text {
-      grid-column: 1 / span 6;
-    }
-    .page-hero__aside {
-      grid-column: 8 / span 5;
-      align-self: center;
-    }
+  .rise { animation: rise 1s var(--te-ease-reveal) both; animation-delay: var(--d, 0s); }
+  @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+  @media (prefers-reduced-motion: reduce) { .rise { animation: none; } }
+  .page-hero { padding-block: clamp(3.5rem, 2rem + 5vw, 7.5rem) clamp(3.5rem, 2rem + 4vw, 6.5rem); }
+  .page-hero__grid { display: grid; gap: 3.5rem; align-items: center; }
+  .page-hero__text { display: grid; gap: 1.5rem; justify-items: start; }
+  .page-hero h1 { max-width: 14ch; }
+  .page-hero .te-lead { max-width: 40ch; }
+  .page-hero__ctas { margin-top: 0.5rem; }
+  .page-hero__aside { background: var(--te-birch-100); border-radius: 6px; padding: clamp(1.5rem, 1rem + 2vw, 3rem); }
+  @media (min-width: 70rem) {
+    .page-hero--aside .page-hero__grid { grid-template-columns: 6fr 5fr; gap: 5rem; }
   }
 </style>

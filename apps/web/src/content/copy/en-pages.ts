@@ -232,6 +232,18 @@ export const enPages = {
       secondary: { label: "Book a demo", path: "/platform/#demo" } as Cta,
       note: "Three months free. No card needed.",
     },
+    sample: {
+      role: "Logistics Analyst",
+      meta: "Gothenburg · 4 shortlisted · closes 30 Nov",
+      columns: ["Candidate", "Stage", "Lines verified"],
+      rows: [
+        ["Candidate A", "Interview", "5 of 5", true],
+        ["Candidate B", "Interview", "4 of 5", false],
+        ["Candidate C", "Screening", "6 of 6", true],
+        ["Candidate D", "Screening", "Checking", false],
+      ] as [string, string, string, boolean][],
+      caption: "A shortlist in the hiring platform. Sample data.",
+    },
     problem: {
       label: "The problem",
       heading: "Most CVs are never checked.",

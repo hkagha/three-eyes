@@ -233,15 +233,16 @@
     font-weight: var(--te-weight-medium);
   }
   .te-h1 {
-    font-size: var(--te-text-3xl);
-    line-height: var(--te-leading-tight);
-    letter-spacing: var(--te-tracking-display);
-    font-weight: var(--te-weight-medium);
+    font-size: clamp(2.5rem, 1.5rem + 3.6vw, 4.5rem);
+    line-height: 1.02;
+    letter-spacing: -0.04em;
+    font-weight: 440;
   }
   .te-h2 {
-    font-size: var(--te-text-2xl);
-    line-height: 1.15;
-    font-weight: var(--te-weight-medium);
+    font-size: clamp(1.75rem, 1.2rem + 1.8vw, 2.75rem);
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    font-weight: 430;
   }
   .te-h3 {
     font-size: var(--te-text-xl);
@@ -253,7 +254,7 @@
   }
   .te-lead {
     font-size: var(--te-text-lg);
-    line-height: 1.5;
+    line-height: 1.6;
     color: var(--te-text-muted);
   }
   .te-small {
@@ -264,10 +265,9 @@
   }
   /* Section label: small, spaced capitals. Used once per section at most. */
   .te-label {
-    font-size: var(--te-text-xs);
-    font-weight: var(--te-weight-semibold);
-    letter-spacing: var(--te-tracking-label);
-    text-transform: uppercase;
+    font-size: 0.8125rem;
+    font-weight: var(--te-weight-regular);
+    letter-spacing: 0;
     color: var(--te-text-muted);
   }
 }

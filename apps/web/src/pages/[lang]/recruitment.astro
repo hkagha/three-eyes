@@ -21,7 +21,7 @@ const c = t.recruitment;
       {c.process.steps.map((s) => <li><div class="te-stack" style="--te-stack-gap: var(--te-space-2)"><h3 class="te-h4">{s.title}</h3><p class="te-muted">{s.text}</p></div></li>)}
     </ol>
   </Split>
-  <Split label={c.sectors.label} surface="sunken">
+  <Split label={c.sectors.label}>
     <p class="te-lead"><Rich text={c.sectors.text} /></p>
   </Split>
   <Split label={c.fees.label}>

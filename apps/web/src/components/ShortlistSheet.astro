@@ -1,0 +1,47 @@
+---
+/** A hiring-platform shortlist drawn as a document on a desk. Sample data. */
+import type { Copy } from "../content/copy/en";
+interface Props { t: Copy }
+const s = Astro.props.t.platform.sample;
+---
+<figure class="sheet">
+  <div class="sheet__paper">
+    <div class="sheet__head">
+      <span class="sheet__role">{s.role}</span>
+      <span class="sheet__meta">{s.meta}</span>
+    </div>
+    <table>
+      <thead><tr>{s.columns.map((c) => <th scope="col">{c}</th>)}</tr></thead>
+      <tbody>
+        {s.rows.map(([name, stage, lines, full], i) => (
+          <tr style={`--i:${i}`}>
+            <th scope="row">{name}</th>
+            <td>{stage}</td>
+            <td class:list={{ ok: full }}>{lines}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+  <figcaption>{s.caption}</figcaption>
+</figure>
+<style>
+  .sheet { margin: 0; display: grid; gap: 1.25rem; }
+  .sheet__paper { background: #fff; box-shadow: 0 1px 2px rgb(27 42 65 / .06), 0 24px 48px -24px rgb(27 42 65 / .28); font-size: .875rem; color: var(--te-navy-900); }
+  .sheet__head { display: grid; gap: .3rem; padding: 1.5rem 1.5rem 1.25rem; border-bottom: 1px solid var(--te-border); }
+  .sheet__role { font-size: 1.25rem; font-weight: 500; letter-spacing: -0.01em; }
+  .sheet__meta { font-size: .75rem; color: var(--te-text-muted); }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: .9rem 1.5rem; border-bottom: 1px solid var(--te-border); font-weight: 400; }
+  td:last-child, th:last-child { text-align: right; }
+  thead th { font-size: .75rem; color: var(--te-text-muted); }
+  tbody th { font-weight: 500; }
+  td { color: var(--te-text-muted); }
+  td.ok { color: var(--te-moss-700); }
+  tbody tr:last-child > * { border-bottom: 0; }
+  figcaption { font-size: .75rem; color: var(--te-text-muted); }
+  @media (prefers-reduced-motion: no-preference) {
+    tbody tr { animation: row .8s var(--te-ease-reveal) both; animation-delay: calc(.6s + var(--i) * .12s); }
+    @keyframes row { from { opacity: 0; transform: translateY(6px); } }
+  }
+</style>

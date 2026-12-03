@@ -14,14 +14,13 @@ const hid = id ? `${id}-h` : undefined;
 ---
 <section
   id={id}
-  class:list={["te-section split", { "split--sunken": surface === "sunken" }]}
-  data-surface={surface === "inverse" ? "inverse" : undefined}
-  aria-labelledby={heading ? hid : undefined}
+  class:list={["te-section split", { "split--sunken": surface !== "default" }]}
+  aria-labelledby={heading || label ? hid ?? undefined : undefined}
 >
   <div class="te-page te-grid">
     <div class:list={["split__head", { "split__head--sticky": sticky }]}>
-      {label && <p class="te-label">{label}</p>}
-      {heading && <h2 id={hid} class="te-h2">{heading}</h2>}
+      {heading && label && <p class="te-label">{label}</p>}
+      {heading ? <h2 id={hid} class="te-h2">{heading}</h2> : label && <h2 id={hid} class="te-h2">{label}</h2>}
       {intro && <p class="te-muted"><Rich text={intro} /></p>}
       <slot name="head" />
     </div>
@@ -32,32 +31,21 @@ const hid = id ? `${id}-h` : undefined;
 </section>
 
 <style>
-  .split--sunken {
-    background: var(--te-surface-sunken);
-  }
-  .split__head {
-    display: flex;
-    flex-direction: column;
-    gap: var(--te-space-4);
-    align-items: flex-start;
-  }
-  .split__head h2 {
-    max-width: 18ch;
-  }
-  .split__head > p:not(.te-label) {
-    max-width: 44ch;
-  }
+  .split + .split:not(.split--sunken) { border-top: 1px solid var(--te-border); }
+  .split--sunken { background: var(--te-birch-100); }
+  .split__head { display: flex; flex-direction: column; gap: 1rem; align-items: flex-start; margin-bottom: 2.5rem; }
+  .split__head h2 { max-width: 16ch; }
+  .split__head > p:not(.te-label) { max-width: 40ch; }
+  .split__body :global(.te-lead) { color: var(--te-text); font-size: clamp(1.125rem, 1rem + 0.4vw, 1.375rem); line-height: 1.5; max-width: 44ch; }
   @media (min-width: 64rem) {
-    .split__head {
-      grid-column: 1 / span 5;
-    }
-    .split__head--sticky {
-      position: sticky;
-      top: var(--te-space-10);
-      align-self: start;
-    }
-    .split__body {
-      grid-column: 7 / span 6;
+    .split__head { grid-column: 1 / span 5; margin-bottom: 0; }
+    .split__head--sticky { position: sticky; top: var(--te-space-8); align-self: start; }
+    .split__body { grid-column: 7 / span 6; }
+  }
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .split__body { animation: lift linear both; animation-timeline: view(); animation-range: entry 0% cover 25%; }
+      @keyframes lift { from { opacity: 0; transform: translateY(20px); } }
     }
   }
 </style>

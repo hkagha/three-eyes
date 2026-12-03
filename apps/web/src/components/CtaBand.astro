@@ -12,11 +12,11 @@ interface Props {
 }
 const { lang, id, heading, text, button, secondary, inverse = true } = Astro.props;
 ---
-<section id={id} class="te-section cta-band" data-surface={inverse ? "inverse" : undefined}>
+<section id={id} class:list={["te-section cta-band", { "cta-band--tint": inverse }]}>
   <div class="te-page cta-band__inner">
     <div class="te-stack">
-      <h2 class="te-h1">{heading}</h2>
-      {text && <p class="te-lead">{text}</p>}
+      <h2 class="te-h2">{heading}</h2>
+      {text && <p class="cta-band__text">{text}</p>}
     </div>
     <div class="te-cluster">
       <a class="te-button" href={href(lang, button.path)}>{button.label}</a>
@@ -25,20 +25,13 @@ const { lang, id, heading, text, button, secondary, inverse = true } = Astro.pro
   </div>
 </section>
 <style>
-  .cta-band__inner {
-    display: grid;
-    gap: var(--te-space-6);
-    align-items: end;
-  }
-  .cta-band h2 {
-    max-width: 18ch;
-  }
+  .cta-band { border-top: 1px solid var(--te-border); }
+  .cta-band--tint { background: var(--te-birch-100); border-top: 0; }
+  .cta-band__inner { display: grid; gap: 2rem; align-items: end; }
+  .cta-band h2 { max-width: 18ch; }
+  .cta-band__text { color: var(--te-text-muted); max-width: 44ch; }
   @media (min-width: 64rem) {
-    .cta-band__inner {
-      grid-template-columns: 8fr 4fr;
-    }
-    .cta-band .te-cluster {
-      justify-content: flex-end;
-    }
+    .cta-band__inner { grid-template-columns: 8fr 4fr; }
+    .cta-band .te-cluster { justify-content: flex-end; }
   }
 </style>

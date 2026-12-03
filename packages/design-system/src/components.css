@@ -299,15 +299,16 @@
   /* ---------- Definition rows (report and pricing details) ---------- */
   .te-rows {
     display: grid;
-    border-top: var(--te-border-width) solid var(--te-border);
+    border-top: var(--te-border-width) solid var(--te-text);
   }
   .te-rows > div {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     gap: var(--te-space-4);
-    padding-block: var(--te-space-4);
+    padding-block: 0.85rem;
     border-bottom: var(--te-border-width) solid var(--te-border);
     align-items: baseline;
+    font-size: 0.9375rem;
   }
   .te-rows dt {
     color: var(--te-text);
@@ -354,21 +355,22 @@
     list-style: none;
     padding: 0;
     display: grid;
-    gap: var(--te-space-6);
+    border-top: var(--te-border-width) solid var(--te-text);
   }
   .te-steps > li {
     counter-increment: te-step;
     display: grid;
     grid-template-columns: 2.5rem 1fr;
     gap: var(--te-space-4);
+    padding-block: 1.1rem;
+    border-bottom: var(--te-border-width) solid var(--te-border);
   }
   .te-steps > li::before {
-    content: counter(te-step, decimal-leading-zero);
-    font-variant-numeric: tabular-nums;
+    content: counter(te-step, lower-roman);
     font-size: var(--te-text-sm);
-    font-weight: var(--te-weight-semibold);
-    color: var(--te-accent-text);
-    padding-top: 0.3em;
+    font-style: italic;
+    color: var(--te-text-muted);
+    padding-top: 0.15em;
   }
 
   /* ---------- Reveal on scroll (enabled by JS adding .te-js to <html>) ---------- */
