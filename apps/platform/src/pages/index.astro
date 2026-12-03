@@ -1,4 +1,9 @@
 ---
+import { db } from "../lib/env";
+import { listAreas } from "../lib/repo/workspaces";
 const s = Astro.locals.session;
-return Astro.redirect(s?.companyId ? "/app/" : s?.staffRole ? "/staff/" : s ? "/signup/" : "/login/");
+if (!s) return Astro.redirect("/login/");
+const areas = await listAreas(db(), s.userId);
+if (areas.length > 1 || (s.staffRole === "super_admin" && !areas.some((a) => a.kind === "internal"))) return Astro.redirect("/choose/");
+return Astro.redirect(s.companyId ? "/app/" : s.staffRole ? "/staff/" : "/signup/");
 ---

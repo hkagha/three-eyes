@@ -64,6 +64,7 @@ export interface SessionInfo {
   companyId: string | null;
   companyName: string | null;
   companyStatus: string | null;
+  companyKind: "customer" | "internal" | null;
   trialEndsAt: string | null;
   role: "admin" | "hr" | "hiring_manager" | null;
   staffRole: "verifier" | "super_admin" | null;
@@ -72,7 +73,7 @@ export interface SessionInfo {
 export async function readSession(db: Db, sessionId: string): Promise<SessionInfo | null> {
   const row = await db
     .prepare(
-      `SELECT s.user_id, s.company_id, s.expires_at, u.email, u.name, c.name AS company_name, c.status AS company_status, c.trial_ends_at,
+      `SELECT s.user_id, s.company_id, s.expires_at, u.email, u.name, c.name AS company_name, c.status AS company_status, c.kind AS company_kind, c.trial_ends_at,
               m.role, st.role AS staff_role
        FROM sessions s
        JOIN users u ON u.id = s.user_id
@@ -91,6 +92,7 @@ export async function readSession(db: Db, sessionId: string): Promise<SessionInf
     companyId: row.role ? row.company_id : null,
     companyName: row.company_name,
     companyStatus: row.company_status,
+    companyKind: (row.company_kind as SessionInfo["companyKind"]) ?? null,
     trialEndsAt: row.trial_ends_at,
     role: (row.role as SessionInfo["role"]) ?? null,
     staffRole: (row.staff_role as SessionInfo["staffRole"]) ?? null,

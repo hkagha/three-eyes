@@ -217,3 +217,23 @@ describe("email delivery", () => {
     expect(MAX_ATTEMPTS).toBeGreaterThan(1);
   });
 });
+
+describe("workspaces", () => {
+  it("lists every area a person can work in and switches only to their own companies", async () => {
+    const { listAreas, switchCompany, createInternalWorkspace } = await import("../src/lib/repo/workspaces");
+    const s = await companyFor(db, "owner@example.se", "556200-0001");
+    const other = await companyFor(db, "other@example.se", "556200-0002");
+    await expect(createInternalWorkspace(db, s.userId)).rejects.toThrow();
+    db.raw.prepare("INSERT INTO staff (user_id, role, created_at) VALUES (?, 'super_admin', ?)").run(s.userId, new Date().toISOString());
+    const r = await createInternalWorkspace(db, s.userId);
+    expect(r.created).toBe(true);
+    expect((await createInternalWorkspace(db, s.userId)).created).toBe(false);
+    const areas = await listAreas(db, s.userId);
+    expect(areas.map((a) => a.kind).sort()).toEqual(["company", "desk", "internal"]);
+    const { sessionId } = await signIn(db, "owner@example.se");
+    await switchCompany(db, sessionId, s.userId, r.id);
+    const sess = await (await import("../src/lib/repo/auth")).readSession(db, sessionId);
+    expect(sess?.companyKind).toBe("internal");
+    await expect(switchCompany(db, sessionId, s.userId, other.companyId)).rejects.toThrow();
+  });
+});
