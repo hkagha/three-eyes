@@ -7,8 +7,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "check": "astro check",
-    "deploy:preview": "astro build && wrangler deploy --env preview"
+    "check": "astro check"
   },
   "dependencies": {
     "@three-eyes/design-system": "workspace:*",
@@ -16,7 +15,6 @@
   },
   "devDependencies": {
     "@astrojs/check": "latest",
-    "typescript": "^5.9.0",
-    "wrangler": "^4.170.0"
+    "typescript": "^5.9.0"
   }
 }

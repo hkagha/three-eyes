@@ -9,7 +9,7 @@ Specs live in the project files (`third-eye/`): software requirements, website s
 | Path | What |
 |---|---|
 | `packages/design-system` | Tokens, base styles, components, logo and icons. Shared by website, platform and PDF report. |
-| `apps/web` | Public website. Astro, static output, served from Cloudflare Workers static assets. |
+| `apps/web` | Public website. Astro, static output, served from Cloudflare Workers static assets (config: root `wrangler.jsonc`). |
 | `apps/platform` | (next) HR platform on Cloudflare Workers with D1 and R2, both created with EU jurisdiction. |
 | `scripts/copy-lint.mjs` | Checks copy against the banned words and patterns list. |
 

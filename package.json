@@ -6,6 +6,10 @@
     "dev": "pnpm --filter @three-eyes/web dev",
     "build": "pnpm --filter @three-eyes/web build",
     "check": "pnpm -r check",
-    "copy:lint": "node scripts/copy-lint.mjs"
+    "copy:lint": "node scripts/copy-lint.mjs",
+    "deploy": "pnpm build && wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.170.0"
   }
 }

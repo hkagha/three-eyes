@@ -1,0 +1,11 @@
+{
+  // Cloudflare Workers config for the website. Lives at the repo root so the
+  // Cloudflare Git integration can build and deploy with root directory "/".
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "three-eyes",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./apps/web/dist",
+    "not_found_handling": "404-page"
+  }
+}
