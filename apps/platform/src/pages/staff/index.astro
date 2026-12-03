@@ -1,0 +1,60 @@
+---
+import App from "../../layouts/App.astro";
+import { db } from "../../lib/env";
+import { staffOf } from "../../lib/scope-from";
+import { listCases, type CaseRow } from "../../lib/repo/seal";
+import { statusLabel, dueText, workingDaysLeft } from "../../lib/seal-labels";
+import { fmtDate } from "../../lib/job-form";
+const st = staffOf(Astro.locals.session)!;
+const view = Astro.url.searchParams.get("view") ?? "open";
+const all = await listCases(db(), st, { status: "open" });
+const views: [string, string, (c: CaseRow) => boolean][] = [
+  ["open", "All open", () => true],
+  ["mine", "Assigned to me", (c) => c.assigned_to === st.userId],
+  ["second", "Needs a second check", (c) => c.pending_second > 0 && c.assigned_to !== st.userId],
+  ["unassigned", "Unassigned", (c) => !c.assigned_to],
+];
+const current = views.find(([k]) => k === view) ?? views[0];
+const rows = all.filter(current[2]);
+const overdue = all.filter((c) => (workingDaysLeft(c.due_on) ?? 1) < 0).length;
+---
+<App title="Cases" active="Cases" area="staff" crumbs={[["Cases"]]}>
+  <div class="page-head">
+    <div><h1>Cases</h1><p>{all.length} open · {overdue} overdue · report within 10 working days of the jobseeker's last answer</p></div>
+  </div>
+  <nav class="tabs" aria-label="Filter cases">
+    {views.map(([k, label, f]) => <a href={`/staff/?view=${k}`} aria-current={k === current[0] ? "page" : undefined}>{label}<span class="num">{all.filter(f).length}</span></a>)}
+  </nav>
+  {rows.length === 0 ? (
+    <div class="empty"><b>Nothing here</b><span>{current[0] === "mine" ? "Take a case from All open to start." : "New cases appear when a jobseeker's payment comes through."}</span></div>
+  ) : (
+    <table class="tbl paper">
+      <thead><tr><th scope="col">Jobseeker</th><th scope="col">Stage</th><th scope="col">Lines decided</th><th scope="col">Verifier</th><th scope="col">Due</th></tr></thead>
+      <tbody>
+        {rows.map((c) => {
+          const left = workingDaysLeft(c.due_on);
+          return (
+            <tr>
+              <th scope="row"><a href={`/staff/cases/${c.id}/`}>{c.jobseeker}</a><span>Paid {fmtDate(c.paid_at)}</span></th>
+              <td><span class:list={["st", { "st--wait": c.status === "waiting_jobseeker" || c.status === "draft_review" }]}>{statusLabel[c.status]}</span></td>
+              <td class="num">{c.total ? `${c.decided} of ${c.total}` : "Not read yet"}{c.pending_second > 0 && <span class="tag second">{c.pending_second} for second check</span>}</td>
+              <td>{c.assignee ?? <span class="muted">Unassigned</span>}</td>
+              <td><span class:list={["due", { "due--late": left !== null && left < 0, "due--soon": left !== null && left >= 0 && left <= 2 }]}>{dueText(c.due_on)}</span>{c.due_on && <span class="sub">{fmtDate(c.due_on)}</span>}</td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  )}
+</App>
+<style>
+  .tabs { display: flex; gap: 1.5rem; border-bottom: 1px solid var(--line); margin-bottom: 1.25rem; overflow-x: auto; }
+  .tabs a { display: inline-flex; gap: 0.45rem; align-items: center; padding: 0.6rem 0; color: var(--muted); text-decoration: none; border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; font-size: 0.875rem; }
+  .tabs a[aria-current] { color: var(--ink); border-color: var(--ink); }
+  .tabs .num { font-size: 0.75rem; color: var(--muted); }
+  .muted, .sub { color: var(--muted); }
+  .sub { display: block; font-size: 0.75rem; }
+  .second { margin-left: 0.5rem; }
+  .due--late { color: var(--te-clay-600); font-weight: 500; }
+  .due--soon { color: var(--te-ochre-600); }
+</style>

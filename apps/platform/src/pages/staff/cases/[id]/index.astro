@@ -1,0 +1,351 @@
+---
+import App from "../../../../layouts/App.astro";
+import CvViewer from "../../../../components/CvViewer.astro";
+import { db } from "../../../../lib/env";
+import { staffOf, str } from "../../../../lib/scope-from";
+import * as seal from "../../../../lib/repo/seal";
+import { statusLabel, STEPS, methodLabel, outcomeLabel, kindLabel, KINDS, dueText, workingDaysLeft } from "../../../../lib/seal-labels";
+import { fmtDate } from "../../../../lib/job-form";
+
+const st = staffOf(Astro.locals.session)!;
+const id = Astro.params.id!;
+let error = "";
+let errorLine = "";
+let contactErrors: Record<string, string> = {};
+
+if (Astro.request.method === "POST") {
+  const f = await Astro.request.formData();
+  const intent = str(f.get("intent"));
+  const line = str(f.get("line"));
+  const back = (anchor = "") => Astro.redirect(`/staff/cases/${id}/${anchor ? `#${anchor}` : ""}`, 303);
+  try {
+    if (intent === "assign_me") { await seal.assignCase(db(), st, id, st.userId); return back(); }
+    if (intent === "unassign") { await seal.assignCase(db(), st, id, null); return back(); }
+    if (intent.startsWith("move:")) {
+      const r = await seal.moveCase(db(), st, id, intent.slice(5) as seal.OrderStatus);
+      if ("ok" in r) return back();
+      error = r.error;
+    }
+    if (intent === "issue") {
+      const r = await seal.issueReport(db(), st, id);
+      if ("ok" in r) return back("issued-h");
+      error = r.error;
+    }
+    if (intent === "add_line") {
+      const title = str(f.get("title")).trim();
+      if (title.length < 2) { error = "Enter what the CV says."; errorLine = "add"; }
+      else { await seal.addSealLines(db(), st, id, [{ kind: str(f.get("kind")), title, organisation: str(f.get("organisation")).trim(), period: str(f.get("period")).trim(), sourceText: str(f.get("source")).trim() }]); return back("add"); }
+    }
+    if (intent === "decide") {
+      const r = await seal.decideLine(db(), st, line, { status: str(f.get("status")) as "verified", method: str(f.get("method")), finding: str(f.get("finding")) });
+      if ("ok" in r) return back(line);
+      error = r.error; errorLine = line;
+    }
+    if (intent === "approve") {
+      const r = await seal.approveLine(db(), st, line);
+      if ("ok" in r) return back(line);
+      error = r.error; errorLine = line;
+    }
+    if (intent === "contact") {
+      const r = await seal.logContact(db(), st, line, {
+        contactedOn: str(f.get("contactedOn")), channel: str(f.get("channel")), organisation: str(f.get("organisation")), contactRole: str(f.get("contactRole")),
+        outcome: str(f.get("outcome")), summary: str(f.get("summary")), consentToShow: f.get("consent") === "on",
+        name: str(f.get("name")), phone: str(f.get("phone")), email: str(f.get("email")),
+      });
+      if ("id" in r) return back(line);
+      contactErrors = r.errors; errorLine = line; error = "Check the call or email details below.";
+    }
+  } catch (e) {
+    if ((e as Error).name !== "Forbidden") throw e;
+    error = (e as Error).message;
+  }
+}
+
+const c = await seal.getCase(db(), st, id);
+if (!c) return new Response("Not found", { status: 404 });
+const { order: o, lines, contacts } = c;
+const open = !["issued", "revoked"].includes(o.status);
+const decided = lines.filter((l) => l.status !== "unchecked").length;
+const pendingSecond = lines.filter((l) => l.needs_second && !l.approved_by).length;
+const blockers = open ? await seal.blockers(db(), id) : [];
+const left = workingDaysLeft(o.due_on);
+const stepIndex = STEPS.indexOf(o.status === "revoked" ? "issued" : o.status);
+const today = new Date().toISOString().slice(0, 10);
+---
+<App title={`Case: ${o.jobseeker}`} active="Cases" area="staff" crumbs={[["Cases", "/staff/"], [o.jobseeker]]}>
+  <div class="page-head">
+    <div>
+      <h1>{o.jobseeker}</h1>
+      <p>{o.jobseeker_email} · Paid {fmtDate(o.paid_at)} · CV in {o.cv_language.toUpperCase()}</p>
+    </div>
+    {open && (
+      <form method="post" class="page-head__end">
+        {o.assigned_to === st.userId
+          ? <><span class="me">Assigned to you</span><button class="btn btn--ghost" name="intent" value="unassign">Release</button></>
+          : <button class="btn" name="intent" value="assign_me">{o.assignee ? `Take over from ${o.assignee}` : "Assign to me"}</button>}
+      </form>
+    )}
+  </div>
+
+  <ol class="steps" aria-label="Case progress">
+    {STEPS.map((s, i) => (
+      <li class:list={{ done: i < stepIndex, now: i === stepIndex }} aria-current={i === stepIndex ? "step" : undefined}>
+        <span class="steps__n" aria-hidden="true">{i < stepIndex ? "✓" : i + 1}</span>{statusLabel[s]}
+      </li>
+    ))}
+  </ol>
+
+  {error && <p class="flash flash--err" role="alert">{error}</p>}
+
+  {o.report_number && (
+    <section class="issued" aria-labelledby="issued-h">
+      <h2 id="issued-h">{o.status === "revoked" ? "Report revoked" : "Report issued"}</h2>
+      <dl>
+        <div><dt>Report number</dt><dd class="mono">{o.report_number}</dd></div>
+        <div><dt>Access code</dt><dd class="mono">{c.code ?? "None active"}</dd></div>
+        <div><dt>Issued</dt><dd>{fmtDate(o.issued_at)}</dd></div>
+        <div><dt>Valid until</dt><dd>{fmtDate(o.expires_at)}</dd></div>
+      </dl>
+    </section>
+  )}
+
+  <div class="facts">
+    <div><span>Due</span><b class:list={{ late: left !== null && left < 0 }}>{open ? dueText(o.due_on) : "Done"}</b>{open && o.due_on && <small>{fmtDate(o.due_on)}</small>}</div>
+    <div><span>Lines decided</span><b>{decided} of {lines.length}</b></div>
+    <div><span>Second checks waiting</span><b>{pendingSecond}</b></div>
+    <div><span>Verifier</span><b>{o.assignee ?? "Unassigned"}</b></div>
+  </div>
+
+  <div class="work">
+    <section aria-labelledby="lines-h">
+      <h2 id="lines-h" class="h">CV lines</h2>
+      {lines.length === 0 && <p class="muted">No lines yet. Add each statement from the CV, in the CV's order.</p>}
+      {KINDS.map((k) => {
+        const g = lines.filter((l) => l.kind === k);
+        return g.length > 0 && (
+          <div class="group">
+            <p class="group__h">{kindLabel[k]}</p>
+            {g.map((l) => {
+              const lc = contacts.filter((x) => x.line_id === l.id);
+              const waitingSecond = l.needs_second && !l.approved_by;
+              return (
+                <details class="ln" id={l.id} open={errorLine === l.id}>
+                  <summary>
+                    <span class="ln__main"><b>{l.title}</b>{(l.organisation || l.period) && <span>{[l.organisation, l.period].filter(Boolean).join(" · ")}</span>}</span>
+                    <span class="ln__st">
+                      <span class:list={["st", { "st--ok": l.status === "verified" && !waitingSecond, "st--no": l.status === "not_verified", "st--wait": waitingSecond }]}>
+                        {l.status === "unchecked" ? "Not decided" : waitingSecond ? "Verified, needs second check" : l.status === "verified" ? "Verified" : "Not verified"}
+                      </span>
+                      {l.method && <small>{methodLabel[l.method]}</small>}
+                    </span>
+                  </summary>
+                  <div class="ln__body">
+                    {l.source_text && <blockquote class="src">{l.source_text}</blockquote>}
+                    {l.status !== "unchecked" && (
+                      <p class="finding"><b>Finding.</b> {l.finding} <span class="by">{l.checker}, {fmtDate(l.checked_at)}{l.approver && `. Second check: ${l.approver}, ${fmtDate(l.approved_at)}`}</span></p>
+                    )}
+                    {open && waitingSecond && l.checked_by !== st.userId && (
+                      <form method="post" class="second"><input type="hidden" name="line" value={l.id} />
+                        <p>{l.checker} verified this on a phone call alone. Read the call notes below, then approve or change the decision.</p>
+                        <button class="btn btn--primary" name="intent" value="approve">Approve as second verifier</button>
+                      </form>
+                    )}
+                    {open && waitingSecond && l.checked_by === st.userId && <p class="note">Waiting for a second verifier. You can't approve your own phone-only decision.</p>}
+
+                    <h3 class="sub-h">Calls and emails</h3>
+                    {lc.length === 0 ? <p class="muted small">None logged.</p> : (
+                      <ul class="log" role="list">
+                        {lc.map((x) => (
+                          <li>
+                            <span class="log__when mono">{x.contacted_on}</span>
+                            <span><b>{x.channel === "call" ? "Call" : "Email"} to {x.organisation}</b>, {x.contact_role}. <span class:list={["out", `out--${x.outcome}`]}>{outcomeLabel[x.outcome]}</span>
+                              {x.summary && <span class="log__sum">{x.summary}</span>}
+                              <span class="log__meta">{x.consent_to_show ? `Agreed to be named: ${[x.contact_name, x.contact_phone, x.contact_email].filter(Boolean).join(", ")}` : "Not named to employers"} · logged by {x.logger}</span>
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    {open && (
+                      <details class="sub" open={errorLine === l.id && Object.keys(contactErrors).length > 0}>
+                        <summary class="btn btn--ghost"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>Log a call or email</summary>
+                        <form method="post" class="grid" novalidate>
+                          <input type="hidden" name="intent" value="contact" /><input type="hidden" name="line" value={l.id} />
+                          <label class="f"><span>Date</span><input type="date" name="contactedOn" value={today} max={today} required />{errorLine === l.id && contactErrors.contactedOn && <em>{contactErrors.contactedOn}</em>}</label>
+                          <label class="f"><span>How</span><select name="channel"><option value="call">Call</option><option value="email">Email</option></select></label>
+                          <label class="f"><span>Organisation</span><input name="organisation" value={l.organisation} required />{errorLine === l.id && contactErrors.organisation && <em>{contactErrors.organisation}</em>}</label>
+                          <label class="f"><span>Contact's role</span><input name="contactRole" placeholder="HR manager" required />{errorLine === l.id && contactErrors.contactRole && <em>{contactErrors.contactRole}</em>}</label>
+                          <label class="f"><span>Outcome</span><select name="outcome">{Object.entries(outcomeLabel).map(([k, t]) => <option value={k}>{t}</option>)}</select></label>
+                          <label class="f wide"><span>What was confirmed or said</span><textarea name="summary" rows="3" placeholder="Confirmed employment as site manager from March 2019, still employed."></textarea>{errorLine === l.id && contactErrors.summary && <em>{contactErrors.summary}</em>}</label>
+                          <label class="check wide"><input type="checkbox" name="consent" data-consent /> The contact agreed to be named to employers who view the report</label>
+                          <fieldset class="named wide" data-named disabled>
+                            <legend class="sr">Contact details shown to employers</legend>
+                            <label class="f"><span>Name</span><input name="name" /></label>
+                            <label class="f"><span>Phone</span><input name="phone" type="tel" /></label>
+                            <label class="f"><span>Email</span><input name="email" type="email" />{errorLine === l.id && contactErrors.email && <em>{contactErrors.email}</em>}</label>
+                          </fieldset>
+                          <p class="hint wide">Written notes only. Calls are never recorded. Without consent, the contact's name and details are not kept.</p>
+                          <button class="btn btn--primary" type="submit">Save to the log</button>
+                        </form>
+                      </details>
+                    )}
+
+                    {open && (
+                      <form method="post" class="decide" novalidate>
+                        <input type="hidden" name="intent" value="decide" /><input type="hidden" name="line" value={l.id} />
+                        <fieldset class="seg">
+                          <legend>Decision</legend>
+                          <label><input type="radio" name="status" value="verified" checked={l.status === "verified"} required /> Verified</label>
+                          <label><input type="radio" name="status" value="not_verified" checked={l.status === "not_verified"} /> Not verified</label>
+                          {l.status !== "unchecked" && <label><input type="radio" name="status" value="unchecked" /> Undecided</label>}
+                        </fieldset>
+                        <label class="f"><span>Based on</span>
+                          <select name="method"><option value="">Choose</option>{seal.METHODS.map((m) => <option value={m} selected={l.method === m}>{methodLabel[m]}</option>)}</select>
+                        </label>
+                        <label class="f wide"><span>Finding, as employers will read it</span><textarea name="finding" rows="2" placeholder="Employment confirmed by the employer's HR department.">{l.finding}</textarea></label>
+                        {errorLine === l.id && !Object.keys(contactErrors).length && <em class="wide" role="alert">{error}</em>}
+                        <p class="hint wide">A Verified that rests only on a phone call goes to a second verifier before the report can be issued.</p>
+                        <button class="btn" type="submit">Save decision</button>
+                      </form>
+                    )}
+                  </div>
+                </details>
+              );
+            })}
+          </div>
+        );
+      })}
+
+      {open && (
+        <details class="add" id="add" open={errorLine === "add" || lines.length === 0}>
+          <summary class="btn btn--ghost"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>Add a CV line</summary>
+          <form method="post" class="grid" novalidate>
+            <input type="hidden" name="intent" value="add_line" />
+            <label class="f"><span>Type</span><select name="kind">{KINDS.map((k) => <option value={k}>{kindLabel[k]}</option>)}</select></label>
+            <label class="f"><span>What the CV says</span><input name="title" required placeholder="Site manager" />{errorLine === "add" && <em>{error}</em>}</label>
+            <label class="f"><span>Organisation</span><input name="organisation" /></label>
+            <label class="f"><span>Period</span><input name="period" placeholder="2019 to present" /></label>
+            <label class="f wide"><span>Exact wording in the CV (optional)</span><textarea name="source" rows="2"></textarea></label>
+            <button class="btn btn--primary" type="submit">Add line</button>
+          </form>
+        </details>
+      )}
+
+      {open && (
+        <section class="next" aria-labelledby="next-h">
+          <h2 id="next-h" class="h">Next step</h2>
+          {o.status === "ai_check" && <p>Online checks run first. Then either ask the jobseeker for documents or answers, or go straight to human checks.</p>}
+          {o.status === "waiting_jobseeker" && <p>The clock is paused until the jobseeker has answered every question.</p>}
+          {o.status === "human_checks" && (blockers.length ? <p>Before the draft can go to the jobseeker: {blockers.join(" ")}</p> : <p>Every line is decided. Send the draft so the jobseeker can correct or remove any Not verified line.</p>)}
+          {o.status === "draft_review" && <p>When the jobseeker has accepted the draft, issue the report. It is valid for 36 months and comes with an access code to share with employers.</p>}
+          <form method="post" class="next__acts">
+            {o.status === "ai_check" && <><button class="btn" name="intent" value="move:waiting_jobseeker">Ask the jobseeker</button><button class="btn btn--primary" name="intent" value="move:human_checks">Start human checks</button></>}
+            {o.status === "waiting_jobseeker" && <button class="btn btn--primary" name="intent" value="move:human_checks">Answers received, resume checks</button>}
+            {o.status === "human_checks" && <><button class="btn" name="intent" value="move:waiting_jobseeker">Ask the jobseeker</button><button class="btn btn--primary" name="intent" value="move:draft_review" disabled={blockers.length > 0}>Send draft to jobseeker</button></>}
+            {o.status === "draft_review" && <><button class="btn" name="intent" value="move:human_checks">Reopen checks</button><button class="btn btn--primary" name="intent" value="issue" disabled={blockers.length > 0}>Issue report</button></>}
+          </form>
+        </section>
+      )}
+    </section>
+
+    <aside class="orig" aria-labelledby="cv-h">
+      <div class="orig__head"><h2 id="cv-h" class="h">Original CV</h2><a href={`/staff/cases/${id}/cv/`} target="_blank" rel="noopener">Open in new tab</a></div>
+      {o.cv_mime_type === "application/pdf"
+        ? <CvViewer src={`/staff/cases/${id}/cv/`} filename={o.cv_filename} />
+        : <p class="orig__note">Word files can't be shown here. <a href={`/staff/cases/${id}/cv/`}>Download {o.cv_filename}</a></p>}
+    </aside>
+  </div>
+</App>
+<script>
+  // After saving, the page returns to the line just worked on, opened.
+  const target = location.hash && document.getElementById(location.hash.slice(1));
+  if (target instanceof HTMLDetailsElement) { target.open = true; target.scrollIntoView({ block: "start" }); }
+  // Contact details can only be entered once consent is ticked.
+  document.querySelectorAll<HTMLInputElement>("[data-consent]").forEach((box) => {
+    const set = () => { const fs = box.closest("form")!.querySelector<HTMLFieldSetElement>("[data-named]")!; fs.disabled = !box.checked; };
+    box.addEventListener("change", set); set();
+  });
+</script>
+<style>
+  .me { font-size: 0.8125rem; color: var(--muted); margin-right: 0.5rem; }
+  .page-head__end { display: flex; align-items: center; }
+  .steps { list-style: none; padding: 0; display: flex; gap: 0; margin: 0 0 1.5rem; border-block: 1px solid var(--line); overflow-x: auto; }
+  .steps li { flex: 1; display: flex; align-items: center; gap: 0.5rem; padding: 0.75rem 1rem 0.75rem 0; font-size: 0.8125rem; color: var(--muted); white-space: nowrap; }
+  .steps li + li { padding-left: 1rem; border-left: 1px solid var(--line); }
+  .steps__n { display: inline-grid; place-items: center; width: 1.375rem; height: 1.375rem; border-radius: 50%; border: 1px solid var(--te-stone-300); font-size: 0.6875rem; }
+  .steps .done { color: var(--ink); }
+  .steps .done .steps__n { background: var(--te-moss-50); border-color: var(--te-moss-600); color: var(--te-moss-700); }
+  .steps .now { color: var(--ink); font-weight: 500; }
+  .steps .now .steps__n { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+  .issued { padding: 1.25rem 1.5rem; background: var(--paper); border: 1px solid var(--line); border-top: 2px solid var(--ink); margin-bottom: 1.5rem; }
+  .issued h2 { font-size: 1rem; font-weight: 500; margin-bottom: 0.75rem; }
+  .issued dl { display: grid; grid-template-columns: repeat(4, auto); gap: 1.5rem; justify-content: start; }
+  .issued dt { font-size: 0.75rem; color: var(--muted); }
+  .issued dd { margin: 0; font-size: 1rem; }
+  .mono { font-family: var(--te-font-mono, ui-monospace, monospace); letter-spacing: 0.02em; }
+  .facts { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid var(--line); margin-bottom: 2rem; }
+  .facts > div { display: grid; gap: 0.2rem; padding: 0 1rem 1rem; }
+  .facts > div:first-child { padding-left: 0; }
+  .facts > div + div { border-left: 1px solid var(--line); }
+  .facts span, .facts small { font-size: 0.75rem; color: var(--muted); }
+  .facts b { font-weight: 500; }
+  .facts .late { color: var(--te-clay-600); }
+  .work { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 2.5rem; align-items: start; }
+  .h { font-size: 1rem; font-weight: 500; margin-bottom: 0.5rem; }
+  .muted { color: var(--muted); }
+  .small { font-size: 0.8125rem; }
+  .group { margin-top: 1rem; }
+  .group__h { font-size: 0.75rem; color: var(--muted); padding-bottom: 0.4rem; border-bottom: 1px solid var(--ink); }
+  .ln { border-bottom: 1px solid var(--line); }
+  .ln > summary { display: grid; grid-template-columns: 1fr auto; gap: 1rem; padding: 0.85rem 0; cursor: pointer; list-style: none; }
+  .ln > summary::-webkit-details-marker { display: none; }
+  .ln > summary:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .ln[open] > summary { padding-bottom: 0.5rem; }
+  .ln__main { display: grid; gap: 0.1rem; }
+  .ln__main b { font-weight: 500; }
+  .ln__main span, .ln__st small { color: var(--muted); font-size: 0.8125rem; }
+  .ln__st { display: grid; justify-items: end; gap: 0.15rem; }
+  .ln__body { display: grid; gap: 0.9rem; padding: 0 0 1.25rem; }
+  .src { margin: 0; padding: 0.5rem 0.75rem; border-left: 2px solid var(--te-stone-300); color: var(--muted); font-size: 0.8125rem; }
+  .finding { font-size: 0.875rem; }
+  .finding .by { display: block; color: var(--muted); font-size: 0.75rem; margin-top: 0.15rem; }
+  .second { display: grid; gap: 0.6rem; justify-items: start; padding: 0.85rem 1rem; background: var(--te-ochre-50); border-radius: 4px; font-size: 0.875rem; }
+  .note { font-size: 0.8125rem; color: var(--te-ochre-600); }
+  .sub-h { font-size: 0.75rem; font-weight: 500; color: var(--muted); }
+  .log { list-style: none; padding: 0; display: grid; gap: 0.6rem; }
+  .log li { display: grid; grid-template-columns: 6.5rem 1fr; gap: 0.75rem; font-size: 0.8125rem; }
+  .log__when { color: var(--muted); }
+  .log b { font-weight: 500; }
+  .log__sum { display: block; margin-top: 0.15rem; }
+  .log__meta { display: block; color: var(--muted); font-size: 0.75rem; margin-top: 0.15rem; }
+  .out--confirmed { color: var(--te-moss-700); }
+  .out--contradicted { color: var(--te-clay-600); }
+  .sub > summary, .add > summary { list-style: none; display: inline-flex; }
+  .sub > summary::-webkit-details-marker, .add > summary::-webkit-details-marker { display: none; }
+  .grid, .decide { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; align-items: end; padding: 1rem; background: var(--paper); border: 1px solid var(--line); border-radius: 6px; margin-top: 0.6rem; }
+  .decide { margin-top: 0; }
+  .grid > .btn, .decide > .btn { justify-self: start; grid-column: 1 / -1; }
+  .wide { grid-column: 1 / -1; }
+  .f { display: grid; gap: 0.3rem; }
+  .f span, .seg legend { font-size: 0.75rem; color: var(--muted); }
+  .f input, .f select, .f textarea { min-height: 2.125rem; padding: 0.4rem 0.6rem; border: 1px solid var(--te-stone-300); border-radius: 4px; background: var(--paper); width: 100%; }
+  .seg { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; align-items: center; }
+  .seg legend { padding: 0; margin-bottom: 0.3rem; width: 100%; }
+  .seg label, .check { display: inline-flex; gap: 0.4rem; align-items: center; font-size: 0.875rem; }
+  .named { border: 0; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; }
+  .named:disabled { opacity: 0.5; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .hint { font-size: 0.75rem; color: var(--muted); }
+  em { font-style: normal; color: var(--te-clay-600); font-size: 0.75rem; }
+  .add { margin-top: 1.25rem; }
+  .next { margin-top: 2.5rem; padding-top: 1.25rem; border-top: 1px solid var(--ink); display: grid; gap: 0.6rem; }
+  .next p { color: var(--muted); font-size: 0.875rem; max-width: 36rem; }
+  .next__acts { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  .orig { position: sticky; top: 1.25rem; display: grid; gap: 0.75rem; }
+  .orig__head { display: flex; justify-content: space-between; align-items: baseline; }
+  .orig__head .h { margin: 0; }
+  .orig__head a { font-size: 0.8125rem; color: var(--muted); }
+  .orig__note { padding: 1.25rem; border: 1px dashed var(--te-stone-300); border-radius: 6px; color: var(--muted); font-size: 0.875rem; }
+  @media (max-width: 70rem) { .work { grid-template-columns: 1fr; } .orig { position: static; order: -1; } }
+  @media (max-width: 40rem) { .facts, .issued dl { grid-template-columns: 1fr 1fr; } .grid, .decide, .named { grid-template-columns: 1fr; } }
+</style>

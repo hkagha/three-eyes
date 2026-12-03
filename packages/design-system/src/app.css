@@ -87,3 +87,13 @@ kbd { font-family: var(--te-font-mono); font-size: 0.6875rem; padding: 0.1rem 0.
 .tag { display: inline-flex; align-items: center; height: 1.375rem; padding-inline: 0.45rem; border-radius: 3px; background: var(--soft); color: var(--muted); font-size: 0.75rem; white-space: nowrap; }
 
 .sample-note { margin-top: 2rem; font-size: 0.75rem; color: var(--muted); }
+
+/* Data tables */
+.tbl { width: 100%; border-collapse: separate; border-spacing: 0; overflow: hidden; }
+.tbl th, .tbl td { text-align: left; padding: 0.85rem 1rem; border-bottom: 1px solid var(--line); font-weight: 400; vertical-align: top; }
+.tbl thead th { font-size: 0.75rem; color: var(--muted); padding-block: 0.6rem; background: var(--te-birch-50); }
+.tbl tbody tr:last-child > * { border-bottom: 0; }
+.tbl tbody th a { display: block; font-weight: 500; color: var(--ink); text-decoration: none; }
+.tbl tbody th a:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+.tbl tbody th span { font-size: 0.8125rem; color: var(--muted); }
+.num { font-variant-numeric: tabular-nums; }

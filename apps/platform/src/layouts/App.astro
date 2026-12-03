@@ -3,17 +3,22 @@ import "@three-eyes/design-system/styles.css";
 import "@three-eyes/design-system/app.css";
 import Logo from "../components/Logo.astro";
 import { trialDaysLeft } from "../lib/repo/companies";
-interface Props { title: string; active?: string; crumbs?: [string, string?][] }
-const { title, active = "", crumbs = [] } = Astro.props;
+interface Props { title: string; active?: string; crumbs?: [string, string?][]; area?: "company" | "staff" }
+const { title, active = "", crumbs = [], area = "company" } = Astro.props;
 const s = Astro.locals.session!;
-const nav: [string, string, string][] = [
+const staffNav: [string, string, string][] = [
+  ["Cases", "/staff/", "M4 5h16v14H4zM4 10h16M9 5v14"],
+  ["Issued reports", "/staff/issued/", "M6 3h9l3 3v15H6zM9 12l2 2 4-4"],
+];
+const nav: [string, string, string][] = area === "staff" ? staffNav : [
   ["Overview", "/app/", "M3 10.5 12 4l9 6.5V20h-6v-6H9v6H3z"],
   ["Jobs", "/app/jobs/", "M4 7h16v12H4zM9 7V5h6v2"],
   ["Candidates", "/app/candidates/", "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c1.5-4 4.5-5.5 8-5.5s6.5 1.5 8 5.5"],
 ];
 const days = s.companyStatus === "trial" ? trialDaysLeft(s.trialEndsAt) : null;
 const initials = (s.name ?? s.email).split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((x) => x[0]!.toUpperCase()).join("");
-const roleLabel = { admin: "Admin", hr: "HR", hiring_manager: "Hiring manager" }[s.role ?? "hr"];
+const roleLabel = area === "staff" ? (s.staffRole === "super_admin" ? "Super admin" : "Verifier") : { admin: "Admin", hr: "HR", hiring_manager: "Hiring manager" }[s.role ?? "hr"];
+const wsName = area === "staff" ? "Verification desk" : s.companyName;
 ---
 <!doctype html>
 <html lang="en" data-theme="light">
@@ -28,10 +33,10 @@ const roleLabel = { admin: "Admin", hr: "HR", hiring_manager: "Hiring manager" }
   <body class="app">
     <a class="te-skip-link" href="#main">Skip to content</a>
     <aside class="side" aria-label="Workspace">
-      <a class="side__logo" href="/app/"><Logo /></a>
+      <a class="side__logo" href={area === "staff" ? "/staff/" : "/app/"}><Logo /></a>
       <div class="side__ws">
-        <span class="side__ws-mark" aria-hidden="true">{(s.companyName ?? "?").slice(0, 1)}</span>
-        <span class="side__ws-name">{s.companyName}</span>
+        <span class="side__ws-mark" aria-hidden="true">{(wsName ?? "?").slice(0, 1)}</span>
+        <span class="side__ws-name">{wsName}</span>
       </div>
       <nav aria-label="Main">
         <ul role="list">
@@ -41,8 +46,8 @@ const roleLabel = { admin: "Admin", hr: "HR", hiring_manager: "Hiring manager" }
         </ul>
       </nav>
       <div class="side__foot">
-        {days !== null && <p class="side__trial">Trial · {days} {days === 1 ? "day" : "days"} left</p>}
-        {s.companyStatus === "expired" && <p class="side__trial">Trial ended · read-only</p>}
+        {area === "company" && days !== null && <p class="side__trial">Trial · {days} {days === 1 ? "day" : "days"} left</p>}
+        {area === "company" && s.companyStatus === "expired" && <p class="side__trial">Trial ended · read-only</p>}
         <div class="side__user">
           <span class="avatar" aria-hidden="true">{initials}</span>
           <span><b>{s.name ?? s.email}</b><small>{roleLabel}</small></span>

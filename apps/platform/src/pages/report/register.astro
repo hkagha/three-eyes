@@ -1,0 +1,33 @@
+---
+import Public from "../../layouts/Public.astro";
+import { db } from "../../lib/env";
+import { registerEmployer, getEmployer } from "../../lib/repo/seal";
+import { str } from "../../lib/scope-from";
+import { COUNTRY_NAMES } from "../../lib/report-code";
+const s = Astro.locals.session;
+if (!s) return Astro.redirect(`/login/?next=${encodeURIComponent("/report/register/")}`);
+const existing = await getEmployer(db(), s.userId);
+let v = { companyName: existing?.company_name ?? s.companyName ?? "", orgNumber: existing?.org_number ?? "", country: existing?.country ?? "SE", hiringFor: existing?.hiring_for ?? "" };
+let errors: Record<string, string> = {};
+if (Astro.request.method === "POST") {
+  const f = await Astro.request.formData();
+  v = { companyName: str(f.get("companyName")), orgNumber: str(f.get("orgNumber")), country: str(f.get("country")), hiringFor: str(f.get("hiringFor")) };
+  const r = await registerEmployer(db(), s.userId, s.email, v);
+  if ("ok" in r) return Astro.redirect("/report/view/", 303);
+  errors = r.errors;
+}
+---
+<Public title="Who is viewing">
+  <form class="form" method="post" novalidate>
+    <h1>{existing ? "Check your details" : "Tell us who is viewing"}</h1>
+    <p>The candidate sees which company opened their report and when. You're signed in as {s.email}.</p>
+    {errors.email && <p class="err" role="alert">{errors.email} Sign out below and sign in again with your work email.</p>}
+    <label class="field"><span>Company name</span><input name="companyName" value={v.companyName} required autocomplete="organization" />{errors.companyName && <span class="err">{errors.companyName}</span>}</label>
+    <label class="field"><span>Organisation number</span><input name="orgNumber" value={v.orgNumber} required />{errors.orgNumber && <span class="err">{errors.orgNumber}</span>}</label>
+    <label class="field"><span>Country</span><select name="country">{Object.entries(COUNTRY_NAMES).map(([c, n]) => <option value={c} selected={c === v.country}>{n}</option>)}</select></label>
+    <label class="field"><span>Role you are hiring for</span><input name="hiringFor" value={v.hiringFor} required placeholder="Site manager" />{errors.hiringFor && <span class="err">{errors.hiringFor}</span>}</label>
+    <button class="btn btn--primary btn--wide" type="submit">Continue to the report</button>
+  </form>
+  {errors.email && <form method="post" action="/logout/" class="out"><button class="btn btn--ghost" type="submit">Sign out</button></form>}
+</Public>
+<style>.out { width: min(26rem, 100%); margin: 1rem auto 0; }</style>

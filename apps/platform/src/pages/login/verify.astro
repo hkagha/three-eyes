@@ -13,7 +13,7 @@ if (Astro.request.method === "POST") {
   const r = await verifyLoginLink(db(), String(f.get("token") ?? ""));
   if (r) {
     Astro.cookies.set(SESSION_COOKIE, r.sessionId, { httpOnly: true, secure: !import.meta.env.DEV, sameSite: "lax", path: "/", maxAge: SESSION_DAYS * 86400 });
-    const safeNext = next.startsWith("/") && !next.startsWith("//") ? next : "/app/";
+    const safeNext = next.startsWith("/") && !next.startsWith("//") ? next : "/";
     return Astro.redirect(safeNext, 303);
   }
   failed = true;

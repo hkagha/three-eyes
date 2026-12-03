@@ -1,3 +1,4 @@
 ---
-return Astro.redirect(Astro.locals.session?.companyId ? "/app/" : "/login/");
+const s = Astro.locals.session;
+return Astro.redirect(s?.companyId ? "/app/" : s?.staffRole ? "/staff/" : s ? "/signup/" : "/login/");
 ---

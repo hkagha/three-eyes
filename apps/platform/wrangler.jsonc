@@ -11,7 +11,7 @@
       "binding": "DB",
       "database_name": "three-eyes-platform",
       // Replace with the id of the D1 database created with jurisdiction EU.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "1c5dadfe-d7c0-4282-9c37-77d8ffb9abd7",
       "migrations_dir": "migrations"
     }
   ],

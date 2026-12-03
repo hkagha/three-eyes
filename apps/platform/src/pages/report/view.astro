@@ -1,0 +1,119 @@
+---
+import Public from "../../layouts/Public.astro";
+import { db } from "../../lib/env";
+import { viewReport, getEmployer } from "../../lib/repo/seal";
+import { getCode } from "../../lib/report-code";
+import { methodLabel, kindLabel, KINDS, outcomeLabel } from "../../lib/seal-labels";
+import { fmtDate } from "../../lib/job-form";
+const code = getCode(Astro.cookies);
+if (!code) return Astro.redirect("/report/");
+const s = Astro.locals.session;
+if (!s) return Astro.redirect(`/login/?next=${encodeURIComponent("/report/view/")}`);
+if (!(await getEmployer(db(), s.userId))) return Astro.redirect("/report/register/");
+const r = await viewReport(db(), s.userId, code);
+if (r.state !== "valid" || !r.report) return Astro.redirect("/report/");
+const rep = r.report;
+const verified = rep.lines.filter((l) => l.status === "verified").length;
+const viewedAt = new Date().toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Stockholm" });
+const esc = (t: string) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const mark = `${r.company} · ${viewedAt}`;
+const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="420" height="220"><text x="0" y="120" transform="rotate(-24 210 110)" font-family="sans-serif" font-size="15" fill="rgba(31,41,55,0.07)">${esc(mark)}</text></svg>`;
+const watermark = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+---
+<Public title={`CV report ${rep.number}`}>
+  <div class="wrap">
+    <div class="bar">
+      <span>Viewing as <b>{r.company}</b>. {rep.name} can see that you opened this report.</span>
+      <form method="post" action="/logout/"><button class="btn btn--ghost" type="submit">Sign out</button></form>
+    </div>
+
+    <article class="rep" style={`--wm: ${watermark}`} aria-labelledby="rep-h">
+      <header class="rep__head">
+        <p class="rep__label">CV report</p>
+        <h1 id="rep-h">{rep.name}</h1>
+        <dl class="rep__meta">
+          <div><dt>Report number</dt><dd class="mono">{rep.number}</dd></div>
+          <div><dt>Issued</dt><dd>{fmtDate(rep.issued_at)}</dd></div>
+          <div><dt>Valid until</dt><dd>{fmtDate(rep.expires_at)}</dd></div>
+        </dl>
+      </header>
+
+      <section class="sum" aria-label="Summary">
+        <div><b class="num">{rep.lines.length}</b><span>lines on the CV checked</span></div>
+        <div><b class="num">{verified}</b><span><span class="st st--ok">Verified</span></span></div>
+        <div><b class="num">{rep.lines.length - verified}</b><span><span class="st st--no">Not verified</span></span></div>
+      </section>
+
+      <aside class="explain">
+        <p><b>What “Verified” means.</b> Three Eyes checked this information, carried out due diligence according to its published evidence standard, and presents its findings and evidence below. It is not a guarantee, and Three Eyes accepts no financial liability for decisions based on the report. [LAWYER: confirm wording and link to the evidence standard]</p>
+        <p><b>What “Not verified” means.</b> Three Eyes could not confirm the line from an independent source. It does not mean the line is false.</p>
+      </aside>
+
+      {KINDS.map((k) => {
+        const g = rep.lines.filter((l) => l.kind === k);
+        return g.length > 0 && (
+          <section class="grp" aria-labelledby={`g-${k}`}>
+            <h2 id={`g-${k}`}>{kindLabel[k]}</h2>
+            {g.map((l) => (
+              <div class="line">
+                <div class="line__top">
+                  <div><b>{l.title}</b>{(l.organisation || l.period) && <span>{[l.organisation, l.period].filter(Boolean).join(" · ")}</span>}</div>
+                  <span class:list={["st", l.status === "verified" ? "st--ok" : "st--no"]}>{l.status === "verified" ? "Verified" : "Not verified"}</span>
+                </div>
+                <p class="line__finding">{l.finding}</p>
+                <p class="line__how">{l.method ? methodLabel[l.method] : "No independent source"} · {fmtDate(l.checked_at)}{l.checker && ` · checked by ${l.checker}, Three Eyes`}</p>
+                {l.contacts.length > 0 && (
+                  <ul class="contacts" role="list" aria-label="Contacts made">
+                    {l.contacts.map((c) => (
+                      <li>
+                        <span class="mono">{c.contacted_on}</span>
+                        <span>{c.channel === "call" ? "Call" : "Email"} to {c.organisation}, {c.contact_role}{c.name && ` (${[c.name, c.phone, c.email].filter(Boolean).join(", ")})`}. {outcomeLabel[c.outcome]}.{c.summary && ` ${c.summary}`}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            ))}
+          </section>
+        );
+      })}
+      <footer class="rep__foot">View only. This page is marked with your company's name and the time you opened it, and the view is logged. Ask the candidate for the signed PDF if you need a copy.</footer>
+    </article>
+    <p class="noprint">This report can't be printed from here. Ask the candidate for the signed PDF.</p>
+  </div>
+</Public>
+<style>
+  .wrap { width: min(52rem, 100%); display: grid; gap: 1rem; }
+  .bar { display: flex; gap: 1rem; justify-content: space-between; align-items: center; font-size: 0.8125rem; color: var(--muted); }
+  .bar b { color: var(--ink); font-weight: 500; }
+  .rep { position: relative; background: var(--paper); border: 1px solid var(--line); border-top: 3px solid var(--ink); padding: clamp(1.5rem, 1rem + 3vw, 3rem); display: grid; gap: 2rem; user-select: none; -webkit-user-select: none; }
+  .rep::after { content: ""; position: absolute; inset: 0; background-image: var(--wm); pointer-events: none; }
+  .rep__label { font-size: 0.8125rem; color: var(--muted); }
+  .rep__head h1 { font-size: clamp(1.75rem, 1.4rem + 1.5vw, 2.5rem); font-weight: 440; letter-spacing: -0.03em; line-height: 1.1; margin: 0.25rem 0 1.25rem; }
+  .rep__meta { display: flex; flex-wrap: wrap; gap: 0.75rem 2.5rem; margin: 0; }
+  .rep__meta dt { font-size: 0.75rem; color: var(--muted); }
+  .rep__meta dd { margin: 0; }
+  .mono { font-family: var(--te-font-mono, ui-monospace, monospace); letter-spacing: 0.02em; }
+  .sum { display: grid; grid-template-columns: repeat(3, 1fr); border-block: 1px solid var(--line); }
+  .sum > div { display: grid; gap: 0.25rem; padding: 1rem 1rem 1rem 0; }
+  .sum > div + div { padding-left: 1rem; border-left: 1px solid var(--line); }
+  .sum b { font-size: 1.75rem; font-weight: 440; letter-spacing: -0.02em; }
+  .sum span { font-size: 0.8125rem; color: var(--muted); }
+  .explain { display: grid; gap: 0.6rem; padding: 1rem 1.25rem; background: var(--soft); border-radius: 4px; font-size: 0.8125rem; line-height: 1.55; }
+  .explain b { font-weight: 500; }
+  .grp h2 { font-size: 0.8125rem; font-weight: 500; color: var(--muted); padding-bottom: 0.5rem; border-bottom: 1px solid var(--ink); }
+  .line { padding: 1rem 0; border-bottom: 1px solid var(--line); display: grid; gap: 0.4rem; }
+  .line__top { display: flex; justify-content: space-between; gap: 1rem; align-items: start; }
+  .line__top div { display: grid; gap: 0.1rem; }
+  .line__top b { font-weight: 500; }
+  .line__top div span { font-size: 0.8125rem; color: var(--muted); }
+  .line__finding { font-size: 0.9375rem; }
+  .line__how { font-size: 0.75rem; color: var(--muted); }
+  .contacts { list-style: none; padding: 0.6rem 0 0 0.9rem; border-left: 2px solid var(--line); display: grid; gap: 0.4rem; font-size: 0.8125rem; }
+  .contacts li { display: grid; grid-template-columns: 6rem 1fr; gap: 0.6rem; }
+  .contacts .mono { color: var(--muted); }
+  .rep__foot { font-size: 0.75rem; color: var(--muted); }
+  .noprint { display: none; }
+  @media print { .rep, .bar { display: none !important; } .noprint { display: block; } }
+  @media (max-width: 36rem) { .sum { grid-template-columns: 1fr; } .sum > div + div { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); } .contacts li { grid-template-columns: 1fr; gap: 0; } .bar { flex-direction: column; align-items: start; } }
+</style>

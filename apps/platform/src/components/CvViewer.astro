@@ -17,7 +17,7 @@ const { src, filename } = Astro.props;
   async function render(el: HTMLElement) {
     const status = el.querySelector(".cvv__status")!;
     try {
-      const pdf = await pdfjs.getDocument({ url: el.dataset.src!, isEvalSupported: false }).promise;
+      const pdf = await pdfjs.getDocument({ url: el.dataset.src! }).promise;
       const width = el.clientWidth - 32;
       const ratio = window.devicePixelRatio || 1;
       for (let n = 1; n <= pdf.numPages; n++) {

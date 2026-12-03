@@ -1,0 +1,45 @@
+---
+import Public from "../../layouts/Public.astro";
+import { db } from "../../lib/env";
+import { codeState, normaliseCode } from "../../lib/repo/seal";
+import { str } from "../../lib/scope-from";
+import { setCode } from "../../lib/report-code";
+const prefill = normaliseCode(Astro.url.searchParams.get("code") ?? "") ?? "";
+let value = prefill;
+let error = "";
+let notice: { h: string; p: string } | null = null;
+if (Astro.request.method === "POST") {
+  const f = await Astro.request.formData();
+  value = str(f.get("code")).trim();
+  const r = await codeState(db(), value);
+  if (!r.code) error = "A report code has 12 letters and digits, for example 7K2M-Q9TR-4HXA.";
+  else if (r.state === "unknown") error = "No report has this code. Check it with the candidate.";
+  else if (r.state === "valid") { setCode(Astro.cookies, r.code); return Astro.redirect("/report/view/", 303); }
+  else notice = {
+    revoked: { h: "This report has been revoked", p: "Three Eyes withdrew this report after it was issued. It can't be relied on. Ask the candidate for an explanation." },
+    expired: { h: "This report has expired", p: "Reports are valid for 36 months from their issue date. Ask the candidate for an updated report." },
+    replaced: { h: "This code is no longer in use", p: "The candidate has replaced it with a new code. Ask them for the current one." },
+  }[r.state as "revoked" | "expired" | "replaced"];
+}
+---
+<Public title="Check a CV report">
+  <form class="form" method="post" novalidate>
+    <h1>Check a candidate's CV report</h1>
+    <p>Enter the code from the report. You'll see each line of the CV with its result, how it was checked and the evidence behind it.</p>
+    {notice ? (
+      <div class="notice" role="status"><b>{notice.h}</b><span>{notice.p}</span></div>
+    ) : null}
+    <label class="field"><span>Report code</span>
+      <input name="code" value={value} required autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" placeholder="XXXX-XXXX-XXXX" class="code" aria-describedby="code-hint" />
+      <small id="code-hint">Printed on the report's cover, next to the QR code.</small>
+      {error && <span class="err">{error}</span>}
+    </label>
+    <button class="btn btn--primary btn--wide" type="submit">Continue</button>
+    <p class="small">You'll sign in with your work email. Each time you open a report, the candidate can see your company's name and the date.</p>
+  </form>
+</Public>
+<style>
+  .code { font-family: var(--te-font-mono, ui-monospace, monospace); letter-spacing: 0.08em; text-transform: uppercase; }
+  .notice { display: grid; gap: 0.3rem; padding: 0.9rem 1rem; border-left: 3px solid var(--te-clay-600); background: var(--te-clay-50); font-size: 0.875rem; }
+  .small { font-size: 0.8125rem; color: var(--muted); }
+</style>

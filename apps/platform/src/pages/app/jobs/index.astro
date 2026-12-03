@@ -31,13 +31,3 @@ const jobs = await listJobs(db(), s);
     </table>
   )}
 </App>
-<style>
-  .tbl { width: 100%; border-collapse: separate; border-spacing: 0; overflow: hidden; }
-  .tbl th, .tbl td { text-align: left; padding: 0.85rem 1rem; border-bottom: 1px solid var(--line); font-weight: 400; vertical-align: top; }
-  .tbl thead th { font-size: 0.75rem; color: var(--muted); padding-block: 0.6rem; background: var(--te-birch-50); }
-  .tbl tbody tr:last-child > * { border-bottom: 0; }
-  .tbl tbody th a { display: block; font-weight: 500; color: var(--ink); text-decoration: none; }
-  .tbl tbody th a:hover { text-decoration: underline; text-underline-offset: 0.2em; }
-  .tbl tbody th span { font-size: 0.8125rem; color: var(--muted); }
-  .num { font-variant-numeric: tabular-nums; }
-</style>

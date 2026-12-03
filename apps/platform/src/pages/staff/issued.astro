@@ -1,0 +1,29 @@
+---
+import App from "../../layouts/App.astro";
+import { db } from "../../lib/env";
+import { staffOf } from "../../lib/scope-from";
+import { listCases } from "../../lib/repo/seal";
+import { fmtDate } from "../../lib/job-form";
+const st = staffOf(Astro.locals.session)!;
+const rows = [...(await listCases(db(), st, { status: "issued" })), ...(await listCases(db(), st, { status: "revoked" }))];
+const reports = await db().prepare("SELECT id, report_number, issued_at, expires_at FROM seal_orders WHERE status IN ('issued','revoked')").all<{ id: string; report_number: string; issued_at: string; expires_at: string }>();
+const byId = new Map(reports.results.map((r) => [r.id, r]));
+---
+<App title="Issued reports" active="Issued reports" area="staff" crumbs={[["Issued reports"]]}>
+  <div class="page-head"><div><h1>Issued reports</h1><p>{rows.length} issued. Each is valid for 36 months from its issue date.</p></div></div>
+  {rows.length === 0 ? <div class="empty"><b>No reports issued yet</b><span>A case appears here once its report is issued.</span></div> : (
+    <table class="tbl paper">
+      <thead><tr><th scope="col">Jobseeker</th><th scope="col">Report</th><th scope="col">Issued</th><th scope="col">Valid until</th><th scope="col">Status</th></tr></thead>
+      <tbody>
+        {rows.map((c) => { const r = byId.get(c.id)!; return (
+          <tr>
+            <th scope="row"><a href={`/staff/cases/${c.id}/`}>{c.jobseeker}</a><span>{c.total} lines</span></th>
+            <td class="mono">{r.report_number}</td><td>{fmtDate(r.issued_at)}</td><td>{fmtDate(r.expires_at)}</td>
+            <td><span class:list={["st", { "st--ok": c.status === "issued", "st--no": c.status === "revoked" }]}>{c.status === "issued" ? "Valid" : "Revoked"}</span></td>
+          </tr>
+        ); })}
+      </tbody>
+    </table>
+  )}
+</App>
+<style>.mono { font-family: var(--te-font-mono, ui-monospace, monospace); }</style>

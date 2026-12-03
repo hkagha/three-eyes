@@ -1,0 +1,39 @@
+---
+/* Local development only: makes the signed-in user a verifier and opens a paid CV seal case
+   for a fictional jobseeker, with the uploaded CV. Returns 404 outside `astro dev`. */
+import Public from "../../layouts/Public.astro";
+import { db, files } from "../../lib/env";
+import { newId, now } from "../../lib/db";
+import { createOrder, markPaid } from "../../lib/repo/seal";
+if (!import.meta.env.DEV) return new Response("Not found", { status: 404 });
+const s = Astro.locals.session;
+if (!s) return Astro.redirect(`/login/?next=${encodeURIComponent("/dev/seal-demo/")}`);
+if (Astro.request.method === "POST") {
+  const f = await Astro.request.formData();
+  const file = f.get("cv") as File;
+  const name = String(f.get("name") || "Elin Sandgren");
+  const role = String(f.get("role") || "verifier");
+  const d = db();
+  await d.prepare("INSERT INTO staff (user_id, role, created_at) VALUES (?, ?, ?) ON CONFLICT (user_id) DO UPDATE SET role = excluded.role").bind(s.userId, role, now()).run();
+  if (!s.name) await d.prepare("UPDATE users SET name = ? WHERE id = ?").bind(String(f.get("me") || "Vera Lund"), s.userId).run();
+  const email = `${name.toLowerCase().replace(/[^a-z]+/g, ".")}.${Date.now()}@example.com`;
+  const uid = newId("usr");
+  await d.prepare("INSERT INTO users (id, email, name, created_at) VALUES (?, ?, ?, ?)").bind(uid, email, name, now()).run();
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const key = `seal/${uid}/cv/${newId("doc")}`;
+  await files().put(key, bytes, { httpMetadata: { contentType: "application/pdf" } });
+  const id = await createOrder(d, uid, { storageKey: key, filename: file.name, mime: "application/pdf", size: bytes.byteLength, priceMinor: 149000, currency: "SEK" });
+  await markPaid(d, id);
+  return Astro.redirect(`/staff/cases/${id}/`, 303);
+}
+---
+<Public title="Demo case">
+  <form class="form" method="post" enctype="multipart/form-data">
+    <h1>Open a demo CV seal case</h1>
+    <label>Jobseeker name <input name="name" value="Elin Sandgren" /></label>
+    <label>Your name <input name="me" value="Vera Lund" /></label>
+    <label>Your role <select name="role"><option value="verifier">Verifier</option><option value="super_admin">Super admin</option></select></label>
+    <label>CV (PDF) <input type="file" name="cv" accept="application/pdf" required /></label>
+    <button class="btn btn--primary btn--wide" type="submit">Open case</button>
+  </form>
+</Public>
