@@ -1,0 +1,62 @@
+---
+/**
+ * A statement that moves from light grey to regular navy, word by word, as it scrolls
+ * through the viewport. Uses the variable weight axis. Static and fully dark under
+ * reduced motion or without JavaScript.
+ */
+interface Props {
+  label: string;
+  text: string;
+  marks?: string[];
+}
+const { label, text, marks = [] } = Astro.props;
+const marked = new Set(marks);
+const words = text.split(" ");
+---
+<section class="stmt" data-stmt aria-label={label}>
+  <div class="stmt__inner">
+    <p class="stmt__side">{label}</p>
+    <p class="stmt__text">
+      <span class="te-visually-hidden">{text}</span>
+      {words.map((w) => <><span class:list={["w", { "w--mark": marked.has(w) }]} aria-hidden="true">{w}</span>{" "}</>)}
+    </p>
+  </div>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>("[data-stmt]").forEach((sec) => {
+    const ws = [...sec.querySelectorAll<HTMLElement>(".w")];
+    sec.classList.add("is-live");
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      ws.forEach((w) => w.style.setProperty("--p", "1"));
+      return;
+    }
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const r = sec.getBoundingClientRect();
+      const vh = innerHeight;
+      const prog = Math.min(1, Math.max(0, (vh * 0.85 - r.top) / (r.height - vh * 0.35)));
+      const n = ws.length;
+      ws.forEach((w, i) => w.style.setProperty("--p", (Math.min(1, Math.max(0, prog * (n + 4) - i) / 4)).toFixed(3)));
+    };
+    addEventListener("scroll", () => { if (!raf) raf = requestAnimationFrame(update); }, { passive: true });
+    addEventListener("resize", update);
+    update();
+  });
+</script>
+
+<style>
+  .stmt { padding-inline: var(--te-gutter); border-top: 1px solid var(--te-border); }
+  .stmt.is-live { min-height: 170vh; }
+  .stmt__inner { position: sticky; top: 0; min-height: 100svh; display: grid; align-content: center; gap: 2rem; max-width: var(--te-page-max, 84rem); margin-inline: auto; padding-block: 6rem; }
+  .stmt__side { font-size: 0.8125rem; color: var(--te-text-muted); }
+  .stmt__text { font-size: clamp(1.75rem, 0.9rem + 3.4vw, 4.25rem); line-height: 1.12; letter-spacing: -0.035em; max-width: 22ch; }
+  .w { --p: 1; font-weight: calc(300 + var(--p) * 150); color: color-mix(in srgb, var(--te-navy-900) calc(18% + var(--p) * 82%), var(--te-birch-50)); }
+  .is-live .w { --p: 0; }
+  .w--mark { background: linear-gradient(var(--te-moss-600), var(--te-moss-600)) left 92% / calc(var(--p) * 100%) 2px no-repeat; }
+  @media (min-width: 64rem) {
+    .stmt__inner { grid-template-columns: 12rem 1fr; align-items: start; }
+    .stmt__side { padding-top: 1.4rem; }
+  }
+</style>

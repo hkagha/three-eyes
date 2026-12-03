@@ -53,6 +53,11 @@ export const enPages = {
       cta: { label: "Verify my CV", path: "/login/?next=seal" } as Cta,
       secondary: { label: "See a sample report", path: "/cv-seal/#sample" } as Cta,
     },
+    statement: {
+      label: "What the seal is",
+      text: "Your CV, checked line by line with the schools, employers and issuers behind it. One code lets an employer see what was confirmed.",
+      marks: ["checked", "code"],
+    },
     audiences: {
       label: "Who it is for",
       items: [

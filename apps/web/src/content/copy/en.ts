@@ -131,27 +131,39 @@ export const en = {
     title: "Three Eyes · Verified talent. Trusted hiring.",
     hero: {
       heading: "Verified talent. Trusted hiring.",
-      lead: "Three Eyes checks the statements on a CV against their sources and keeps the evidence. Jobseekers share the result with employers. Companies use the same checks in their hiring.",
+      label: "CV verification and hiring · Nordics, Baltics and Poland",
+      lead: "We check each statement on a CV against its source and keep the evidence. Employers see what was confirmed, by whom and when.",
       primary: "Verify my CV",
+      secondary: "Hiring platform",
       links: [
         ["The CV seal, for jobseekers", "/cv-seal/"],
         ["The hiring platform, for companies", "/platform/"],
       ],
     },
     report: {
-      caption: "Excerpt from a CV seal report. Sample data.",
+      caption: "Excerpt from a CV seal report, with the verifier's notes. Sample data.",
+      title: "CV seal report",
       candidate: "Sample candidate",
-      code: "Report code 7KQ4 M2XD",
-      issued: "Issued 14 October 2026 · valid 36 months",
+      code: "Report code 7KQ4 M2XD · valid until Oct 2029",
       lines: [
-        { item: "MSc Industrial Engineering", detail: "Confirmed with the university", verified: true },
-        { item: "Logistics Analyst, 2019–2023", detail: "Confirmed with former employer", verified: true },
-        { item: "Swedish, professional level", detail: "Certificate on file", verified: true },
-        { item: "Project lead, warehouse system", detail: "Employer did not reply in time", verified: false },
+        { item: "MSc Industrial Engineering", sub: "2015–2017", verified: true, note: "Confirmed with the university registrar", date: "12 Oct 2026" },
+        { item: "Logistics Analyst", sub: "Example Logistics AB · 2019–2023", verified: true, note: "Confirmed by former employer's HR. Second verifier review.", date: "13 Oct 2026" },
+        { item: "Swedish, professional level", sub: "Language certificate", verified: true, note: "Certificate checked with the issuer", date: "13 Oct 2026" },
+        { item: "Project lead, warehouse system", sub: "2021–2022", verified: false, note: "Employer did not reply within the deadline", date: "14 Oct 2026" },
       ],
       summary: "3 of 4 lines verified",
       signed: "Signed off by verifier",
     },
+    statement: {
+      label: "What we do",
+      text: "We check what a CV says with the people who can confirm it, and we keep the evidence. Employers see what was confirmed, by whom and when.",
+      marks: ["confirm", "evidence."],
+    },
+    services: [
+      { who: "For jobseekers", name: "CV seal", text: "Have your CV checked once and share one report code with any employer.", path: "/cv-seal/" },
+      { who: "For employers", name: "Hiring platform", text: "Post roles, review candidates and see which statements were confirmed. No fee until you hire.", path: "/platform/" },
+      { who: "For hiring managers", name: "Recruitment", text: "We run the search with you, and every shortlisted CV arrives checked.", path: "/recruitment/" },
+    ],
     routes: [
       {
         title: "Jobseekers",
@@ -172,7 +184,8 @@ export const en = {
       },
     ],
     how: {
-      heading: "How a line is verified",
+      heading: "Three checks for every line",
+      intro: "A line is marked Verified only when a source has confirmed it and the evidence is on file.",
       steps: [
         {
           title: "Public records",
@@ -192,6 +205,7 @@ export const en = {
     meaning: {
       heading: "What Verified means",
       text: "Verified means that we confirmed the statement with a source and keep the evidence on file. It is not a judgement of the person, and it is not a guarantee.",
+      source: "From our verification standard",
       link: "Our verification standard",
     },
     seal: {

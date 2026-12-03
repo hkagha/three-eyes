@@ -1,0 +1,93 @@
+---
+/**
+ * A CV seal report excerpt on a desk, with the verifier's notes in the margin.
+ * Notes appear one by one on load; hovering or focusing a line highlights its note.
+ * Sample data only.
+ */
+import type { Copy } from "../content/copy/en";
+interface Props {
+  t: Copy;
+}
+const { t } = Astro.props;
+const r = t.home.report;
+---
+<figure class="desk">
+  <div class="doc" data-doc>
+    <div class="paper" aria-hidden="true"></div>
+    <div class="doc__head">
+      <span class="doc__brand">
+        <svg viewBox="0 0 48 64" aria-hidden="true"><g fill="none" stroke="#1B2A41" stroke-width="2.6"><circle cx="24" cy="23" r="18"></circle><circle cx="24" cy="41" r="18"></circle></g><path fill="#3D7A57" d="M8.41 32A18 18 0 0 0 39.59 32A18 18 0 0 0 8.41 32z"></path><circle cx="24" cy="32" r="4.5" fill="#fff"></circle></svg>
+        {r.title}
+      </span>
+      <span class="doc__who">{r.candidate}</span>
+      <span class="doc__meta">{r.code}</span>
+    </div>
+    {
+      r.lines.map((l, i) => (
+        <>
+          <div class="doc__line" data-i={i} tabindex="0" aria-describedby={`note-${i}`}>
+            <span class="doc__item">{l.item}</span>
+            <span class="doc__sub">{l.sub}</span>
+            <span class:list={["doc__st", { ok: l.verified }]}>{l.verified ? t.common.verified : t.common.notVerified}</span>
+          </div>
+          <aside class="note" id={`note-${i}`} data-i={i} style={`--i:${i}`}>
+            <span class="note__date">{l.date}</span>
+            <span class="note__text">{l.note}</span>
+          </aside>
+        </>
+      ))
+    }
+    <div class="doc__foot"><span>{r.summary}</span><span>{r.signed}</span></div>
+  </div>
+  <figcaption class="desk__cap">{r.caption}</figcaption>
+</figure>
+
+<script>
+  document.querySelectorAll<HTMLElement>("[data-doc]").forEach((doc) => {
+    doc.querySelectorAll<HTMLElement>(".doc__line").forEach((el) => {
+      const on = () => (doc.dataset.active = el.dataset.i!);
+      const off = () => delete doc.dataset.active;
+      el.addEventListener("pointerenter", on);
+      el.addEventListener("focus", on);
+      el.addEventListener("pointerleave", off);
+      el.addEventListener("blur", off);
+    });
+  });
+</script>
+
+<style>
+  .desk { margin: 0; background: var(--te-birch-100); border-radius: 6px; padding: clamp(1.25rem, 0.75rem + 2.5vw, 3.5rem); display: grid; gap: 1.25rem; }
+  .desk__cap { font-size: 0.75rem; color: var(--te-text-muted); }
+  .doc { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); font-size: 0.875rem; color: var(--te-navy-900); }
+  .paper { display: none; }
+  .doc__head, .doc__line, .doc__foot { position: relative; z-index: 1; background: #fff; padding-inline: 1.5rem; }
+  .doc__head { display: grid; gap: 0.3rem; padding-block: 1.5rem 1.25rem; border-bottom: 1px solid var(--te-border); }
+  .doc__brand { display: flex; align-items: center; gap: 0.5rem; font-size: 0.75rem; color: var(--te-text-muted); margin-bottom: 0.6rem; }
+  .doc__brand svg { height: 1.2rem; }
+  .doc__who { font-size: 1.25rem; font-weight: 500; letter-spacing: -0.01em; }
+  .doc__meta { font-size: 0.75rem; color: var(--te-text-muted); font-family: var(--te-font-mono); letter-spacing: 0.02em; }
+  .doc__line { display: grid; grid-template-columns: 1fr auto; gap: 0.15rem 1rem; padding-block: 0.95rem; border-bottom: 1px solid var(--te-border); outline: none; transition: background 0.3s; }
+  .doc__line:focus-visible { box-shadow: inset 2px 0 0 var(--te-moss-600); }
+  .doc__item { font-weight: 500; }
+  .doc__sub { grid-column: 1; font-size: 0.75rem; color: var(--te-text-muted); }
+  .doc__st { grid-column: 2; grid-row: 1; font-size: 0.75rem; color: var(--te-text-muted); }
+  .doc__st.ok { color: var(--te-moss-700); }
+  .doc__foot { display: flex; justify-content: space-between; gap: 1rem; padding-block: 1rem 1.4rem; font-size: 0.75rem; border-top: 1px solid var(--te-navy-900); margin-top: -1px; }
+  .note { display: grid; gap: 0.2rem; padding: 0.6rem 1.5rem 1rem; font-size: 0.75rem; color: var(--te-text-muted); background: #fbfaf6; border-bottom: 1px solid var(--te-border); }
+  .note__date { font-family: var(--te-font-mono); letter-spacing: 0.02em; color: var(--te-moss-700); }
+
+  @media (min-width: 70rem) {
+    .doc { grid-template-columns: minmax(0, 1fr) 13rem; }
+    .paper { display: block; grid-column: 1; grid-row: 1 / -1; background: #fff; box-shadow: 0 1px 2px rgb(27 42 65 / 0.06), 0 24px 48px -24px rgb(27 42 65 / 0.28); }
+    .doc__head, .doc__foot, .doc__line { grid-column: 1; }
+    .note { grid-column: 2; background: none; border: 0; padding: 0.95rem 0 0 1.75rem; position: relative; align-self: start; transition: color 0.3s; }
+    .note::before { content: ""; position: absolute; left: 0; top: 1.55rem; width: 1.25rem; height: 1px; background: currentColor; opacity: 0.5; }
+    .doc[data-active] .note { color: rgb(94 100 110 / 0.45); }
+    .doc[data-active="0"] .note[data-i="0"], .doc[data-active="1"] .note[data-i="1"], .doc[data-active="2"] .note[data-i="2"], .doc[data-active="3"] .note[data-i="3"] { color: var(--te-navy-900); }
+    .doc[data-active="0"] .doc__line[data-i="0"], .doc[data-active="1"] .doc__line[data-i="1"], .doc[data-active="2"] .doc__line[data-i="2"], .doc[data-active="3"] .doc__line[data-i="3"] { background: #fbfaf6; }
+  }
+  @media (min-width: 70rem) and (prefers-reduced-motion: no-preference) {
+    .note { animation: note 0.9s var(--te-ease-reveal) both; animation-delay: calc(0.9s + var(--i) * 0.35s); }
+    @keyframes note { from { opacity: 0; transform: translateX(-8px); } }
+  }
+</style>

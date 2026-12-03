@@ -3,7 +3,8 @@ import Base from "../../../layouts/Base.astro";
 import Icon from "../../../components/Icon.astro";
 import Rich from "../../../components/Rich.astro";
 import Faq from "../../../components/Faq.astro";
-import ReportSheet from "../../../components/ReportSheet.astro";
+import AnnotatedReport from "../../../components/AnnotatedReport.astro";
+import ScrollStatement from "../../../components/ScrollStatement.astro";
 import { localePaths, href, type LocaleCode } from "../../../i18n/locales";
 import { getCopy } from "../../../content/copy";
 export const getStaticPaths = localePaths;
@@ -13,21 +14,23 @@ const c = t.cvSeal;
 ---
 <Base lang={lang} path="/cv-seal/" title={c.title} description={c.description}>
   <section class="top">
-    <div class="te-page te-grid">
+    <div class="te-page top__grid">
       <div class="top__text">
-        <p class="top__label">{c.hero.label}</p>
-        <h1 class="top__title">{c.hero.heading}</h1>
-        <p class="top__lead">{c.hero.lead}</p>
-        <div class="top__actions">
+        <p class="top__label rise">{c.hero.label}</p>
+        <h1 class="top__title rise" style="--d:.08s">{c.hero.heading}</h1>
+        <p class="top__lead rise" style="--d:.16s">{c.hero.lead}</p>
+        <div class="top__actions rise" style="--d:.24s">
           <a class="te-button" href={href(lang, c.hero.cta.path)}>{c.hero.cta.label}</a>
           <span class="top__price">{c.price.amount} {t.common.inclVat}</span>
         </div>
       </div>
-      <div class="top__doc">
-        <ReportSheet t={t} />
+      <div class="top__doc rise" style="--d:.2s">
+        <AnnotatedReport t={t} />
       </div>
     </div>
   </section>
+
+  <ScrollStatement label={c.statement.label} text={c.statement.text} marks={c.statement.marks} />
 
   <div class="te-page te-grid body">
     <nav class="toc" aria-label={c.toc.label}>
@@ -72,7 +75,7 @@ const c = t.cvSeal;
         <ol class="steps" role="list">
           {c.process.steps.map((s, i) => (
             <li>
-              <span class="steps__n">{i + 1}</span>
+              <span class="steps__n" aria-hidden="true">{["i", "ii", "iii", "iv", "v", "vi"][i]}</span>
               <div>
                 <h3 class="steps__title">{s.title}</h3>
                 <p class="steps__text">{s.text}</p>
@@ -118,54 +121,22 @@ const c = t.cvSeal;
 </Base>
 
 <style>
-  .top {
-    padding-block: clamp(4rem, 2rem + 6vw, 8rem) clamp(3rem, 2rem + 4vw, 6rem);
-    border-bottom: 1px solid var(--te-border);
-  }
-  .top__text {
-    display: flex;
-    flex-direction: column;
-    gap: var(--te-space-5);
-    align-items: flex-start;
-  }
-  .top__label {
-    font-size: var(--te-text-sm);
-    color: var(--te-text-muted);
-  }
-  .top__title {
-    font-size: var(--te-text-5xl);
-    font-weight: 400;
-    line-height: 1.02;
-    letter-spacing: -0.035em;
-  }
-  .top__lead {
-    font-size: var(--te-text-lg);
-    line-height: 1.55;
-    color: var(--te-text-muted);
-    max-width: 46ch;
-  }
-  .top__actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--te-space-5);
-    margin-top: var(--te-space-3);
-  }
-  .top__price {
-    font-size: var(--te-text-sm);
-    color: var(--te-text-muted);
-  }
-  .top__doc {
-    max-width: 26rem;
-    width: 100%;
-  }
-  @media (min-width: 64rem) {
-    .top__text { grid-column: 1 / span 7; }
-    .top__doc { grid-column: 9 / span 4; justify-self: end; }
-  }
+  .rise { animation: rise 1s var(--te-ease-reveal) both; animation-delay: var(--d, 0s); }
+  @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+  @media (prefers-reduced-motion: reduce) { .rise { animation: none; } }
+  .top { padding-block: clamp(3rem, 2rem + 4vw, 6rem) clamp(4rem, 3rem + 4vw, 7rem); }
+  .top__grid { display: grid; gap: 3.5rem; align-items: center; }
+  .top__text { display: grid; gap: 1.5rem; align-content: center; justify-items: start; }
+  .top__label { font-size: 0.8125rem; color: var(--te-text-muted); }
+  .top__title { font-size: clamp(2.75rem, 1.5rem + 4.4vw, 5.25rem); font-weight: 440; line-height: 1; letter-spacing: -0.045em; }
+  .top__lead { font-size: 1.125rem; line-height: 1.6; color: var(--te-text-muted); max-width: 38ch; }
+  .top__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1.25rem; margin-top: 0.5rem; }
+  .top__price { font-size: 0.875rem; color: var(--te-text-muted); }
+  @media (min-width: 70rem) { .top__grid { grid-template-columns: 5fr 7fr; gap: 5rem; } }
 
   .body {
-    padding-block: var(--te-space-9) var(--te-section);
+    padding-block: var(--te-section);
+    border-top: 1px solid var(--te-border);
     align-items: start;
   }
   .toc {
@@ -207,7 +178,7 @@ const c = t.cvSeal;
   }
 
   .content > section {
-    padding-block: var(--te-space-8);
+    padding-block: var(--te-space-9);
     border-top: 1px solid var(--te-border);
     scroll-margin-top: var(--te-space-5);
   }
@@ -216,9 +187,10 @@ const c = t.cvSeal;
     padding-top: 0;
   }
   .sec-title {
-    font-size: var(--te-text-2xl);
-    font-weight: 400;
-    letter-spacing: -0.02em;
+    font-size: clamp(1.5rem, 1.1rem + 1.4vw, 2.25rem);
+    font-weight: 430;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
     margin-bottom: var(--te-space-5);
   }
   .para {
@@ -306,7 +278,7 @@ const c = t.cvSeal;
   .steps__n {
     font-size: var(--te-text-sm);
     color: var(--te-text-muted);
-    font-variant-numeric: tabular-nums;
+    font-style: italic;
     padding-top: 0.1em;
   }
   .steps__title {

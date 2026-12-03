@@ -1,0 +1,64 @@
+---
+/** Three verification checks, with a rule drawn as the section scrolls in, and an optional quote. */
+interface Props {
+  heading: string;
+  intro?: string;
+  steps: { title: string; text: string }[];
+  quote?: string;
+  quoteSource?: string;
+  id?: string;
+}
+const { heading, intro, steps, quote, quoteSource, id = "checks" } = Astro.props;
+---
+<section class="checks" aria-labelledby={`${id}-h`}>
+  <div class="te-page">
+    <div class="checks__head">
+      <h2 id={`${id}-h`} class="checks__title">{heading}</h2>
+      {intro && <p class="checks__intro">{intro}</p>}
+    </div>
+    <div class="checks__rule" aria-hidden="true"><i></i></div>
+    <ol class="checks__list" role="list">
+      {steps.map((s, i) => (
+        <li>
+          <span class="checks__n" aria-hidden="true">{["i", "ii", "iii", "iv", "v"][i]}</span>
+          <h3>{s.title}</h3>
+          <p>{s.text}</p>
+        </li>
+      ))}
+    </ol>
+    {quote && (
+      <blockquote class="checks__quote">
+        <p>{quote}</p>
+        {quoteSource && <footer>{quoteSource}</footer>}
+      </blockquote>
+    )}
+    <slot />
+  </div>
+</section>
+
+<style>
+  .checks { padding-block: var(--te-section); border-top: 1px solid var(--te-border); }
+  .checks__head { display: grid; gap: 1rem; max-width: 40rem; }
+  .checks__title { font-size: clamp(1.75rem, 1.2rem + 1.8vw, 2.75rem); font-weight: 430; letter-spacing: -0.03em; line-height: 1.1; }
+  .checks__intro { color: var(--te-text-muted); }
+  .checks__rule { margin-top: 4rem; height: 1px; background: var(--te-border); }
+  .checks__rule i { display: block; height: 1px; background: var(--te-navy-900); }
+  .checks__list { list-style: none; padding: 0; display: grid; gap: 2.5rem; margin-top: 2rem; }
+  .checks__list li { display: grid; gap: 0.6rem; align-content: start; }
+  .checks__n { font-size: 0.8125rem; color: var(--te-text-muted); font-style: italic; }
+  .checks__list h3 { font-size: 1.125rem; font-weight: 500; letter-spacing: -0.005em; }
+  .checks__list p { color: var(--te-text-muted); max-width: 34ch; }
+  .checks__quote { margin: clamp(4rem, 3rem + 4vw, 7rem) 0 0; max-width: 52rem; }
+  .checks__quote p { font-size: clamp(1.375rem, 1rem + 1.2vw, 2rem); line-height: 1.35; letter-spacing: -0.02em; }
+  .checks__quote footer { margin-top: 1.25rem; font-size: 0.8125rem; color: var(--te-text-muted); }
+  @media (min-width: 64rem) { .checks__list { grid-template-columns: repeat(3, 1fr); gap: 3rem; } }
+
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .checks__rule i { transform-origin: left; animation: draw linear both; animation-timeline: view(); animation-range: entry 20% cover 45%; }
+      .checks__list li { animation: lift linear both; animation-timeline: view(); animation-range: entry 10% cover 30%; }
+      @keyframes draw { from { transform: scaleX(0); } }
+      @keyframes lift { from { opacity: 0; transform: translateY(16px); } }
+    }
+  }
+</style>
