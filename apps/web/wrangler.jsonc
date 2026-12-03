@@ -1,0 +1,11 @@
+{
+  // Same website config as the root wrangler.jsonc, for builds that use
+  // root directory "apps/web". Keep the two files in sync.
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "three-eyes",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page"
+  }
+}
