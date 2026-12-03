@@ -1,0 +1,38 @@
+---
+import "@three-eyes/design-system/styles.css";
+import Logo from "../../../components/Logo.astro";
+const screens = [
+  ["HR pipeline", "One job's candidates by stage, with how many CV lines are verified.", "/preview/app/pipeline/"],
+  ["Candidate profile", "The original CV next to the extracted details and their verification.", "/preview/app/candidate/"],
+  ["Applying on a phone", "The applicant's side: upload, confirm, answer and send.", "/preview/app/apply/"],
+  ["Verifier workspace", "A Three Eyes verifier working through one case, line by line.", "/preview/app/verifier/"],
+  ["Employer report view", "What an employer sees after entering a report code.", "/preview/app/report/"],
+];
+---
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Platform design preview · Three Eyes</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <main class="te-page idx">
+      <Logo />
+      <p class="te-label">Design preview · sample data</p>
+      <h1 class="te-h2">The hiring platform, five key screens</h1>
+      <ul role="list">
+        {screens.map(([t, d, p]) => <li><a href={p}><span class="n">{t}</span><span class="d">{d}</span><span aria-hidden="true">→</span></a></li>)}
+      </ul>
+    </main>
+    <style>
+      .idx { padding-block: 4rem; display: grid; gap: 1.25rem; max-width: 56rem; }
+      ul { list-style: none; padding: 0; margin-top: 1.5rem; border-top: 1px solid var(--te-navy-900); }
+      a { display: grid; grid-template-columns: 14rem 1fr auto; gap: 1rem; padding: 1.25rem 0; border-bottom: 1px solid var(--te-border); color: var(--te-navy-900); text-decoration: none; }
+      .n { font-weight: 500; } .d { color: var(--te-text-muted); }
+      a:hover .n { text-decoration: underline; text-underline-offset: .25em; }
+      @media (max-width: 40rem) { a { grid-template-columns: 1fr auto; } .d { grid-column: 1; } }
+    </style>
+  </body>
+</html>

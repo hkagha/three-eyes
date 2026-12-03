@@ -1,0 +1,197 @@
+---
+import "@three-eyes/design-system/styles.css";
+import "../../../components/app/app.css";
+import Logo from "../../../components/Logo.astro";
+---
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Apply · Logistics Analyst · Three Eyes</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body class="app stage-bg">
+    <aside class="explain">
+      <p class="label">Design preview · applicant on a phone</p>
+      <h1>Apply in under three minutes</h1>
+      <p>Upload a CV once. Three Eyes reads it, the applicant only confirms. Answers save as they go, so a half-finished application can be picked up later on any device.</p>
+      <p class="label">Use the buttons in the phone to move through the steps. Sample data.</p>
+    </aside>
+    <div class="phone">
+      <div class="screen" data-flow>
+        <header class="m-top">
+          <button class="m-back" type="button" data-back aria-label="Back"><svg viewBox="0 0 24 24"><path d="m14 6-6 6 6 6" /></svg></button>
+          <span class="m-logo"><Logo /></span>
+          <span class="m-step" data-steptext>Step 1 of 4</span>
+        </header>
+        <div class="m-progress" aria-hidden="true"><i data-bar></i></div>
+
+        <section class="m-view" data-step="1">
+          <p class="m-co">Example Logistics AB · Gothenburg</p>
+          <h2>Logistics Analyst</h2>
+          <p class="m-muted">Full-time · Hybrid · Salary SEK 42,000–48,000 a month</p>
+          <div class="m-drop">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14" /></svg>
+            <b>Upload your CV</b>
+            <span>PDF, Word or a photo of a printed CV</span>
+          </div>
+          <button class="m-alt" type="button" data-next><span class="m-file">Sara_Lindqvist_CV.pdf</span><span>Use the CV you uploaded on 2 Oct</span></button>
+          <button class="m-alt" type="button" data-next><b>Fill in with BankID</b><span>Your name and contact details, confirmed</span></button>
+        </section>
+
+        <section class="m-view" data-step="2" hidden>
+          <h2>Check what we read</h2>
+          <p class="m-muted">We found these details in your CV. Change anything that's wrong.</p>
+          <ul class="m-list" role="list">
+            <li><span><b>Logistics Analyst</b>Västkust Automotive AB · 2021 to now</span><button type="button">Edit</button></li>
+            <li><span><b>Junior Supply Planner</b>Nordfrakt AB · 2018 to 2021</span><button type="button">Edit</button></li>
+            <li><span><b>MSc Industrial Engineering</b>Göta University of Technology · 2018</span><button type="button">Edit</button></li>
+            <li><span><b>Languages</b>Swedish, English</span><button type="button">Edit</button></li>
+          </ul>
+          <p class="m-note">Read by software, checked by you. Nothing is sent until you submit.</p>
+        </section>
+
+        <section class="m-view" data-step="3" hidden>
+          <h2>Two questions from the employer</h2>
+          <fieldset class="m-q"><legend>Can you start within three months?</legend>
+            <label><input type="radio" name="q1" checked /><span>Yes</span></label>
+            <label><input type="radio" name="q1" /><span>No</span></label>
+          </fieldset>
+          <fieldset class="m-q"><legend>Which planning tools have you used?</legend>
+            <label><input type="checkbox" checked /><span>SAP</span></label>
+            <label><input type="checkbox" /><span>Oracle</span></label>
+            <label><input type="checkbox" checked /><span>Power BI</span></label>
+            <label><input type="checkbox" /><span>Other</span></label>
+          </fieldset>
+        </section>
+
+        <section class="m-view" data-step="4" hidden>
+          <h2>Ready to send</h2>
+          <div class="m-card">
+            <span class="label">Your CV seal</span>
+            <b>Attach your checked CV</b>
+            <span class="m-muted">5 of 6 lines verified · valid until Oct 2029</span>
+            <label class="m-switch"><input type="checkbox" checked /><span></span>Attach</label>
+          </div>
+          <p class="m-muted small">Example Logistics AB will see your application and the details above. You can withdraw at any time from your account.</p>
+        </section>
+
+        <section class="m-view" data-step="5" hidden>
+          <div class="m-done">
+            <svg viewBox="0 0 48 64" aria-hidden="true"><g fill="none" stroke="#1B2A41" stroke-width="2.4"><circle cx="24" cy="23" r="18"></circle><circle cx="24" cy="41" r="18"></circle></g><path fill="#3D7A57" d="M8.41 32A18 18 0 0 0 39.59 32A18 18 0 0 0 8.41 32z"></path><circle cx="24" cy="32" r="4.5" fill="#F7F5F0"></circle></svg>
+            <h2>Application sent</h2>
+            <p class="m-muted">You'll see every step here, and we'll tell you when something changes.</p>
+          </div>
+          <ol class="m-time" role="list">
+            <li class="done"><b>Sent</b><span>Today, 14:02</span></li>
+            <li class="now"><b>Being reviewed</b><span>Usually within 5 working days</span></li>
+            <li><b>Interview</b><span>If you're shortlisted</span></li>
+            <li><b>Decision</b><span>You'll hear either way</span></li>
+          </ol>
+        </section>
+
+        <footer class="m-foot">
+          <button class="m-cta" type="button" data-next data-cta>Continue</button>
+          <p class="m-saved" data-saved>Saved automatically</p>
+        </footer>
+      </div>
+    </div>
+
+    <script>
+      const flow = document.querySelector<HTMLElement>("[data-flow]")!;
+      const views = [...flow.querySelectorAll<HTMLElement>("[data-step]")];
+      const bar = flow.querySelector<HTMLElement>("[data-bar]")!;
+      const stepText = flow.querySelector<HTMLElement>("[data-steptext]")!;
+      const cta = flow.querySelector<HTMLButtonElement>("[data-cta]")!;
+      let step = 1;
+      const labels: Record<number, string> = { 1: "Continue", 2: "Looks right", 3: "Continue", 4: "Send application", 5: "View my applications" };
+      function show(n: number) {
+        step = Math.max(1, Math.min(5, n));
+        const swap = () => {
+          views.forEach((v) => (v.hidden = Number(v.dataset.step) !== step));
+          bar.style.transform = `scaleX(${Math.min(step, 4) / 4})`;
+          stepText.textContent = step < 5 ? `Step ${step} of 4` : "";
+          cta.textContent = labels[step];
+        };
+        (document as any).startViewTransition ? (document as any).startViewTransition(swap) : swap();
+      }
+      flow.querySelectorAll("[data-next]").forEach((b) => b.addEventListener("click", () => show(step < 5 ? step + 1 : 1)));
+      flow.querySelector("[data-back]")!.addEventListener("click", () => show(step - 1));
+      show(1);
+    </script>
+
+    <style>
+      .stage-bg { display: flex; align-items: center; justify-content: center; gap: 5rem; min-height: 100vh; padding: 2rem; background: var(--te-birch-100); }
+      .explain { max-width: 22rem; display: grid; gap: 1rem; }
+      .explain h1 { font-size: 2rem; font-weight: 440; letter-spacing: -0.035em; line-height: 1.1; }
+      .explain p:not(.label) { color: var(--muted); font-size: 1rem; }
+      .phone { width: 390px; height: 820px; border-radius: 44px; padding: 10px; background: #12161d; box-shadow: 0 40px 80px -40px rgb(27 42 65 / 0.55); flex: none; }
+      .screen { height: 100%; border-radius: 34px; overflow: hidden; background: var(--te-birch-50); display: flex; flex-direction: column; font-size: 0.9375rem; }
+      @media (max-width: 52rem) {
+        .stage-bg { display: block; padding: 0; background: var(--te-birch-50); }
+        .explain { display: none; }
+        .phone { width: 100%; height: 100svh; border-radius: 0; padding: 0; background: none; box-shadow: none; }
+        .screen { border-radius: 0; }
+      }
+      .m-top { display: flex; align-items: center; justify-content: space-between; padding: 1.4rem 1.25rem 0.75rem; }
+      .m-back { width: 2rem; height: 2rem; display: grid; place-items: center; border: 0; background: none; }
+      .m-back svg, .m-drop svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+      .m-logo .logo { font-size: 0.9rem; }
+      .m-step { font-size: 0.75rem; color: var(--muted); min-width: 4.5rem; text-align: right; }
+      .m-progress { height: 2px; margin-inline: 1.25rem; background: var(--te-birch-200); }
+      .m-progress i { display: block; height: 100%; background: var(--te-navy-900); transform-origin: left; transition: transform 0.6s var(--te-ease-reveal); }
+      .m-view { flex: 1; overflow-y: auto; padding: 1.75rem 1.25rem 1rem; display: flex; flex-direction: column; gap: 0.9rem; view-transition-name: mview; }
+      .m-view[hidden] { display: none; }
+      .m-view h2 { font-size: 1.625rem; font-weight: 450; letter-spacing: -0.03em; line-height: 1.15; }
+      .m-co { font-size: 0.8125rem; color: var(--muted); }
+      .m-muted { color: var(--muted); }
+      .small { font-size: 0.8125rem; }
+      .m-drop { display: grid; justify-items: center; gap: 0.35rem; margin-top: 0.75rem; padding: 1.75rem 1rem; border: 1px dashed var(--te-stone-400); border-radius: 10px; background: var(--paper); text-align: center; }
+      .m-drop span { font-size: 0.8125rem; color: var(--muted); }
+      .m-alt { display: grid; gap: 0.15rem; width: 100%; padding: 0.9rem 1rem; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); text-align: left; }
+      .m-alt span { font-size: 0.8125rem; color: var(--muted); }
+      .m-alt .m-file { font-family: var(--te-font-mono); font-size: 0.75rem; color: var(--ink); }
+      .m-list { list-style: none; padding: 0; border-top: 1px solid var(--ink); }
+      .m-list li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.85rem 0; border-bottom: 1px solid var(--line); }
+      .m-list b { display: block; font-weight: 500; }
+      .m-list span { font-size: 0.8125rem; color: var(--muted); }
+      .m-list button { border: 0; background: none; text-decoration: underline; text-underline-offset: 0.2em; font-size: 0.8125rem; }
+      .m-note { font-size: 0.75rem; color: var(--muted); }
+      .m-q { border: 0; padding: 0; margin: 0.25rem 0 0.5rem; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+      .m-q legend { width: 100%; margin-bottom: 0.6rem; font-weight: 500; }
+      .m-q label { position: relative; }
+      .m-q input { position: absolute; opacity: 0; }
+      .m-q span { display: inline-flex; align-items: center; height: 2.5rem; padding-inline: 1rem; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); transition: background 0.2s, color 0.2s; }
+      .m-q input:checked + span { background: var(--te-navy-900); border-color: var(--te-navy-900); color: var(--te-birch-50); }
+      .m-q input:focus-visible + span { outline: 2px solid var(--te-moss-600); outline-offset: 2px; }
+      .m-card { position: relative; display: grid; gap: 0.2rem; padding: 1rem 1.1rem; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+      .m-card b { font-weight: 500; }
+      .m-switch { position: absolute; right: 1rem; top: 1rem; display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.75rem; color: var(--muted); }
+      .m-switch input { position: absolute; opacity: 0; }
+      .m-switch span { width: 2rem; height: 1.15rem; border-radius: 1rem; background: var(--te-birch-200); position: relative; }
+      .m-switch span::after { content: ""; position: absolute; top: 2px; left: 2px; width: 0.85rem; height: 0.85rem; border-radius: 50%; background: #fff; transition: transform 0.25s; }
+      .m-switch input:checked + span { background: var(--te-moss-600); }
+      .m-switch input:checked + span::after { transform: translateX(0.85rem); }
+      .m-done { display: grid; justify-items: start; gap: 0.6rem; }
+      .m-done svg { height: 2.5rem; }
+      .m-time { list-style: none; padding: 0; margin-top: 0.5rem; }
+      .m-time li { position: relative; display: grid; padding: 0 0 1.25rem 1.5rem; color: var(--muted); }
+      .m-time li::before { content: ""; position: absolute; left: 0; top: 0.35rem; width: 0.6rem; height: 0.6rem; border-radius: 50%; border: 1.5px solid var(--te-stone-400); background: var(--te-birch-50); }
+      .m-time li::after { content: ""; position: absolute; left: 0.3rem; top: 1.1rem; bottom: 0.1rem; width: 1px; background: var(--te-birch-200); }
+      .m-time li:last-child::after { display: none; }
+      .m-time li b { color: var(--ink); font-weight: 500; }
+      .m-time li span { font-size: 0.8125rem; }
+      .m-time li.done::before { background: var(--te-moss-600); border-color: var(--te-moss-600); }
+      .m-time li.now::before { border-color: var(--te-navy-900); box-shadow: 0 0 0 4px rgb(27 42 65 / 0.08); }
+      .m-foot { padding: 0.9rem 1.25rem 1.6rem; border-top: 1px solid var(--line); background: var(--te-birch-50); }
+      .m-cta { width: 100%; height: 3.25rem; border: 0; border-radius: 10px; background: var(--te-navy-900); color: var(--te-birch-50); font-weight: 500; font-size: 1rem; }
+      .m-saved { margin-top: 0.6rem; text-align: center; font-size: 0.75rem; color: var(--muted); }
+      ::view-transition-old(mview) { animation: 0.25s ease both fadeout; }
+      ::view-transition-new(mview) { animation: 0.45s var(--te-ease-reveal) both slidein; }
+      @keyframes fadeout { to { opacity: 0; } }
+      @keyframes slidein { from { opacity: 0; transform: translateX(16px); } }
+    </style>
+  </body>
+</html>

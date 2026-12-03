@@ -1,0 +1,93 @@
+---
+import "@three-eyes/design-system/styles.css";
+import "../../../components/app/app.css";
+import Logo from "../../../components/Logo.astro";
+const rows = [
+  { item: "Logistics Analyst", sub: "Västkust Automotive AB · Mar 2021 – present", st: "ok", method: "Confirmed by HR, by phone. Second verifier review.", date: "12 Oct 2026" },
+  { item: "Junior Supply Planner", sub: "Nordfrakt AB · Aug 2018 – Feb 2021", st: "ok", method: "Company register and employment certificate", date: "12 Oct 2026" },
+  { item: "Project lead, warehouse system", sub: "Nordfrakt AB · 2020", st: "ok", method: "Confirmed by former manager, by phone. Second verifier review.", date: "13 Oct 2026" },
+  { item: "MSc Industrial Engineering", sub: "Göta University of Technology · 2018", st: "ok", method: "National degree register", date: "11 Oct 2026" },
+  { item: "Swedish, professional level", sub: "Language certificate", st: "ok", method: "Certificate checked with the issuer", date: "13 Oct 2026" },
+  { item: "Power BI certificate", sub: "2022", st: "no", method: "Issuer did not reply within the deadline", date: "14 Oct 2026" },
+];
+---
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>CV seal report 7KQ4 M2XD · Three Eyes</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body class="app rep-bg">
+    <header class="rep-top">
+      <a href="/preview/app/"><Logo /></a>
+      <span class="rep-top__who">Viewing as Anna N., Example Logistics AB</span>
+    </header>
+    <main class="rep">
+      <div class="rep__meta">
+        <p class="label">CV seal report</p>
+        <h1>Sara Lindqvist</h1>
+        <dl class="facts">
+          <div><dt>Report code</dt><dd class="mono">7KQ4 M2XD</dd></div>
+          <div><dt>Issued</dt><dd>14 Oct 2026</dd></div>
+          <div><dt>Valid until</dt><dd>14 Oct 2029</dd></div>
+          <div><dt>Identity</dt><dd>Confirmed with BankID</dd></div>
+        </dl>
+        <p class="summary"><span class="meter" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span>5 of 6 lines verified</p>
+        <p class="note">Verified means a source confirmed the line and the evidence is on file. It is not a judgement of the person. Sara can see that your company opened this report.</p>
+      </div>
+      <div class="paper sheet">
+        <table>
+          <caption class="te-visually-hidden">Lines on the CV and how each was checked</caption>
+          <thead><tr><th scope="col">On the CV</th><th scope="col">Status</th><th scope="col">How it was checked</th></tr></thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr>
+                <th scope="row"><b>{r.item}</b><span>{r.sub}</span></th>
+                <td><span class:list={["st", { "st--ok": r.st === "ok", "st--no": r.st === "no" }]}>{r.st === "ok" ? "Verified" : "Not verified"}</span></td>
+                <td><span>{r.method}</span><span class="mono">{r.date}</span></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p class="sheet__foot"><span>Signed off by two verifiers</span><span>Evidence can be viewed here, not downloaded</span></p>
+      </div>
+    </main>
+    <p class="sample-note rep-note">Sample data. Design preview of what an employer sees after entering a report code.</p>
+    <style>
+      .rep-bg { background: var(--te-birch-100); }
+      .rep-top { display: flex; align-items: center; justify-content: space-between; height: 4rem; padding-inline: 2rem; border-bottom: 1px solid var(--line); background: var(--te-birch-50); }
+      .rep-top a { color: var(--ink); text-decoration: none; }
+      .rep-top__who { font-size: 0.75rem; color: var(--muted); }
+      .rep { display: grid; grid-template-columns: 19rem minmax(0, 1fr); gap: 3rem; max-width: 76rem; margin: 3rem auto 0; padding-inline: 2rem; align-items: start; }
+      .rep__meta { display: grid; gap: 1rem; position: sticky; top: 2rem; }
+      .rep__meta h1 { font-size: 2rem; font-weight: 440; letter-spacing: -0.035em; line-height: 1.1; }
+      .facts { border-top: 1px solid var(--ink); }
+      .facts div { display: flex; justify-content: space-between; padding: 0.6rem 0; border-bottom: 1px solid var(--line); }
+      .facts dt { color: var(--muted); }
+      .facts dd { margin: 0; }
+      .summary { display: flex; align-items: center; gap: 0.6rem; font-weight: 500; color: var(--te-moss-700); }
+      .note { font-size: 0.75rem; color: var(--muted); }
+      .sheet { border: 0; box-shadow: 0 1px 2px rgb(27 42 65 / 0.06), 0 24px 48px -24px rgb(27 42 65 / 0.28); border-radius: 2px; overflow: hidden; }
+      table { width: 100%; border-collapse: collapse; }
+      th, td { text-align: left; vertical-align: top; padding: 1rem 1.25rem; border-bottom: 1px solid var(--line); font-weight: 400; }
+      thead th { font-size: 0.75rem; color: var(--muted); padding-block: 0.8rem; }
+      tbody th b { display: block; font-weight: 500; }
+      tbody th span, td span:not(.st) { display: block; font-size: 0.8125rem; color: var(--muted); }
+      td .mono { margin-top: 0.2rem; color: var(--te-moss-700); font-size: 0.75rem; }
+      tbody tr { transition: background 0.2s; }
+      tbody tr:hover { background: #fbfaf6; }
+      .sheet__foot { display: flex; justify-content: space-between; gap: 1rem; padding: 1rem 1.25rem; font-size: 0.75rem; border-top: 1px solid var(--ink); margin-top: -1px; }
+      .rep-note { max-width: 76rem; margin: 2rem auto 3rem; padding-inline: 2rem; }
+      @media (max-width: 60rem) {
+        .rep { grid-template-columns: 1fr; margin-top: 1.5rem; padding-inline: 1rem; gap: 1.5rem; }
+        .rep__meta { position: static; }
+        thead { display: none; }
+        tr { display: grid; padding: 0.9rem 1rem; border-bottom: 1px solid var(--line); gap: 0.4rem; }
+        th, td { padding: 0; border: 0; }
+      }
+    </style>
+  </body>
+</html>

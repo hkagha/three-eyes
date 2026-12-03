@@ -1,0 +1,113 @@
+---
+import AppShell from "../../../components/app/AppShell.astro";
+const lines = [
+  { n: "Logistics Analyst, Västkust Automotive AB, 2021–present", st: "ok" },
+  { n: "Junior Supply Planner, Nordfrakt AB, 2018–2021", st: "ok" },
+  { n: "Project lead, warehouse system, 2020", st: "active" },
+  { n: "MSc Industrial Engineering, 2016–2018", st: "ok" },
+  { n: "Swedish, professional level", st: "ok" },
+  { n: "Power BI certificate", st: "open" },
+];
+---
+<AppShell title="Case 7KQ4-M2XD" role="verifier" active="Case queue" crumbs={["Case queue", "7KQ4-M2XD"]} workspace="Three Eyes · Verification">
+  <Fragment slot="top"><span class="due">Due in 3 working days</span></Fragment>
+  <div class="page-head">
+    <div>
+      <h1>Case 7KQ4-M2XD</h1>
+      <p>CV seal · Swedish CV · Candidate identity confirmed with BankID · Opened 8 Nov</p>
+    </div>
+    <div class="page-head__end">
+      <button class="btn" type="button">Preview draft report</button>
+      <button class="btn btn--primary" type="button">Send for four-eyes review</button>
+    </div>
+  </div>
+
+  <div class="v">
+    <nav class="lines paper" aria-label="CV lines">
+      <p class="lines__h"><span>CV lines</span><span class="mono">4 of 6 done</span></p>
+      <ol role="list">
+        {lines.map((l, i) => (
+          <li class:list={{ active: l.st === "active" }}>
+            <span class="lines__n mono">{String(i + 1).padStart(2, "0")}</span>
+            <span class="lines__t">{l.n}</span>
+            <span class:list={["st", { "st--ok": l.st === "ok", "st--wait": l.st === "active" }]}>{l.st === "ok" ? "Verified" : l.st === "active" ? "In progress" : "Not started"}</span>
+          </li>
+        ))}
+      </ol>
+    </nav>
+
+    <section class="work">
+      <div class="work__head">
+        <p class="label">Line 03</p>
+        <h2>Project lead, warehouse system, 2020</h2>
+        <p class="quote">“Led the rollout of a new warehouse management system in 2020.”</p>
+      </div>
+
+      <div class="block">
+        <h3>What software found</h3>
+        <ul class="finds" role="list">
+          <li><span class="st st--ok">Match</span><span>Employer Nordfrakt AB exists and was active in 2020. Source: company register.</span></li>
+          <li><span class="st st--no">No source</span><span>No public record of the project or the candidate's role in it.</span></li>
+        </ul>
+        <p class="hint">Suggested next step: confirm with the former manager the candidate named. Reason: the role is a responsibility claim, not a title, so registers cannot confirm it.</p>
+      </div>
+
+      <div class="block">
+        <h3>Contact log</h3>
+        <ol class="log" role="list">
+          <li><span class="mono">11 Nov 09:40</span><span><b>Email sent</b> to former manager, operations (name shown with consent). No reply yet.</span></li>
+          <li><span class="mono">13 Nov 14:15</span><span><b>Phone call</b>, 6 minutes. Manager confirmed the candidate led the rollout from March to November 2020.</span></li>
+        </ol>
+        <button class="btn btn--ghost" type="button"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>Log a call or email</button>
+      </div>
+
+      <div class="block decide">
+        <h3>Decision for this line</h3>
+        <div class="choice" role="radiogroup" aria-label="Status">
+          <label><input type="radio" name="st" checked /><span><b>Verified</b><small>A source confirmed it. Evidence is on file.</small></span></label>
+          <label><input type="radio" name="st" /><span><b>Not verified</b><small>No source could confirm it, with the reason shown.</small></span></label>
+        </div>
+        <label class="field"><span class="label">Method shown on the report</span><input type="text" value="Confirmed by former manager by phone" /></label>
+        <p class="hint">Confirmed by phone only, so a second verifier reviews this line before the report is issued.</p>
+        <div class="decide__act"><button class="btn btn--primary" type="button">Save and go to line 04</button><span class="hint">or press <kbd>⌘</kbd> <kbd>↵</kbd></span></div>
+      </div>
+    </section>
+  </div>
+  <p class="sample-note">Sample data. Verifiers see only the cases assigned to them. Nothing can be exported, and every action is logged.</p>
+</AppShell>
+
+<style>
+  .due { font-size: 0.75rem; color: var(--te-ochre-600); }
+  .v { display: grid; grid-template-columns: 20rem minmax(0, 1fr); gap: 2rem; align-items: start; }
+  .lines { position: sticky; top: 4.5rem; padding: 0.5rem 0; }
+  .lines__h { display: flex; justify-content: space-between; padding: 0.6rem 1rem 0.8rem; border-bottom: 1px solid var(--line); font-weight: 500; }
+  .lines__h .mono { color: var(--muted); font-weight: 400; }
+  .lines ol { list-style: none; padding: 0; }
+  .lines li { display: grid; grid-template-columns: 1.75rem 1fr; gap: 0.2rem 0.4rem; padding: 0.75rem 1rem; border-bottom: 1px solid var(--line); }
+  .lines li:last-child { border-bottom: 0; }
+  .lines li.active { background: var(--te-birch-50); box-shadow: inset 2px 0 0 var(--te-navy-900); }
+  .lines__n { color: var(--muted); padding-top: 0.1rem; }
+  .lines__t { font-size: 0.8125rem; }
+  .lines .st { grid-column: 2; }
+  .work { display: grid; gap: 1.25rem; }
+  .work__head h2 { font-size: 1.375rem; font-weight: 450; letter-spacing: -0.02em; margin-top: 0.2rem; }
+  .quote { margin-top: 0.6rem; padding-left: 0.9rem; border-left: 2px solid var(--line); color: var(--muted); font-family: Georgia, serif; }
+  .block { background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 1.1rem 1.25rem 1.25rem; display: grid; gap: 0.8rem; justify-items: start; }
+  .block h3 { font-size: 0.875rem; font-weight: 500; }
+  .finds, .log { list-style: none; padding: 0; width: 100%; border-top: 1px solid var(--line); }
+  .finds li, .log li { display: grid; grid-template-columns: 7.5rem 1fr; gap: 1rem; padding: 0.65rem 0; border-bottom: 1px solid var(--line); }
+  .log li b { font-weight: 500; }
+  .log .mono { color: var(--muted); padding-top: 0.1rem; }
+  .hint { font-size: 0.75rem; color: var(--muted); }
+  .choice { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; width: 100%; }
+  .choice label { position: relative; }
+  .choice input { position: absolute; opacity: 0; }
+  .choice span { display: grid; gap: 0.15rem; height: 100%; padding: 0.8rem 0.9rem; border: 1px solid var(--line); border-radius: 4px; cursor: pointer; transition: border-color 0.2s, box-shadow 0.2s; }
+  .choice small { color: var(--muted); font-size: 0.75rem; }
+  .choice input:checked + span { border-color: var(--te-navy-900); box-shadow: inset 0 0 0 1px var(--te-navy-900); }
+  .choice input:focus-visible + span { outline: 2px solid var(--te-moss-600); outline-offset: 2px; }
+  .field { display: grid; gap: 0.35rem; width: 100%; }
+  .field input { height: 2.25rem; padding: 0 0.7rem; border: 1px solid var(--line); border-radius: 4px; background: var(--te-birch-50); }
+  .decide__act { display: flex; align-items: center; gap: 1rem; }
+  @media (max-width: 62rem) { .v { grid-template-columns: 1fr; } .lines { position: static; } }
+</style>

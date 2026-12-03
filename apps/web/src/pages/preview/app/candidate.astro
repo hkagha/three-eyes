@@ -1,0 +1,140 @@
+---
+import AppShell from "../../../components/app/AppShell.astro";
+const items = [
+  { id: "e1", group: "Experience", title: "Logistics Analyst", org: "Västkust Automotive AB", dates: "Mar 2021 – present", st: "ok", how: "Confirmed with HR by phone. Second verifier review.", when: "12 Nov 2026", src: "Employer HR contact" },
+  { id: "e2", group: "Experience", title: "Junior Supply Planner", org: "Nordfrakt AB", dates: "Aug 2018 – Feb 2021", st: "ok", how: "Company register and employment certificate", when: "12 Nov 2026", src: "Bolagsverket, document" },
+  { id: "e3", group: "Experience", title: "Project lead, warehouse system", org: "Nordfrakt AB", dates: "2020", st: "wait", how: "Question sent to candidate. Due 19 Nov.", when: "", src: "" },
+  { id: "d1", group: "Education", title: "MSc Industrial Engineering", org: "Göta University of Technology", dates: "2016 – 2018", st: "ok", how: "Degree register", when: "11 Nov 2026", src: "National degree register extract" },
+  { id: "l1", group: "Languages", title: "Swedish, native · English, C1", org: "", dates: "", st: "no", how: "No certificate for English. Self-assessed level shown as stated.", when: "11 Nov 2026", src: "" },
+];
+---
+<AppShell title="Sara Lindqvist" active="Candidates" crumbs={["Jobs", "Logistics Analyst", "Sara Lindqvist"]}>
+  <div class="head">
+    <div class="who">
+      <span class="avatar big" aria-hidden="true">SL</span>
+      <div>
+        <h1>Sara Lindqvist</h1>
+        <p>Logistics Analyst, Västkust Automotive AB · Gothenburg · Applied 9 Nov</p>
+      </div>
+    </div>
+    <div class="head__end">
+      <label class="stage"><span class="label">Stage</span>
+        <select><option>Applied</option><option>Screening</option><option selected>Interview</option><option>Offer</option><option>Hired</option></select>
+      </label>
+      <button class="btn" type="button">Send a question</button>
+      <button class="btn btn--primary" type="button">Book interview</button>
+    </div>
+  </div>
+
+  <div class="summary">
+    <div><span class="label">Verification</span><b><span class="meter" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></span> 3 of 5 lines verified</b></div>
+    <div><span class="label">Open</span><b>1 question, due 19 Nov</b></div>
+    <div><span class="label">CV seal</span><b>Not attached</b></div>
+    <div><span class="label">Interview</span><b>Thu 14 Nov, 10:00</b></div>
+  </div>
+
+  <div class="split">
+    <section class="cv paper" aria-label="Original CV">
+      <div class="cv__bar"><span>Sara_Lindqvist_CV.pdf</span><span class="mono">page 1 of 2</span></div>
+      <div class="cv__page">
+        <p class="cv__name">Sara Lindqvist</p>
+        <p class="cv__meta">Gothenburg · sara.lindqvist@example.se</p>
+        <p class="cv__h">Experience</p>
+        <p class="cv__line" data-src="e1"><b>Logistics Analyst</b>, Västkust Automotive AB<br /><span>March 2021 to present. Forecasting and inbound flow for two plants.</span></p>
+        <p class="cv__line" data-src="e2"><b>Junior Supply Planner</b>, Nordfrakt AB<br /><span>August 2018 to February 2021.</span></p>
+        <p class="cv__line" data-src="e3"><span>Led the rollout of a new warehouse management system in 2020.</span></p>
+        <p class="cv__h">Education</p>
+        <p class="cv__line" data-src="d1"><b>MSc Industrial Engineering</b>, Göta University of Technology, 2016 to 2018</p>
+        <p class="cv__h">Languages</p>
+        <p class="cv__line" data-src="l1">Swedish (native), English (fluent)</p>
+      </div>
+    </section>
+
+    <section class="data" aria-label="Extracted details">
+      <div class="tabs" role="tablist">
+        <a role="tab" aria-selected="true" href="#">Verification</a>
+        <a role="tab" aria-selected="false" href="#">Questions <span class="tag">1</span></a>
+        <a role="tab" aria-selected="false" href="#">Interviews</a>
+        <a role="tab" aria-selected="false" href="#">Documents</a>
+        <a role="tab" aria-selected="false" href="#">Activity</a>
+      </div>
+      {["Experience", "Education", "Languages"].map((g) => (
+        <div class="group">
+          <p class="group__h">{g}</p>
+          {items.filter((x) => x.group === g).map((x) => (
+            <button class="item" type="button" data-item={x.id}>
+              <span class="item__main">
+                <b>{x.title}</b>
+                {x.org && <span>{x.org}{x.dates && ` · ${x.dates}`}</span>}
+              </span>
+              <span class:list={["st", { "st--ok": x.st === "ok", "st--no": x.st === "no", "st--wait": x.st === "wait" }]}>{x.st === "ok" ? "Verified" : x.st === "no" ? "Not verified" : "Waiting for answer"}</span>
+              <span class="item__how">{x.how}{x.when && <span class="mono"> · {x.when}</span>}</span>
+            </button>
+          ))}
+        </div>
+      ))}
+      <div class="ai paper">
+        <p class="ai__h"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M6 18l2-2M16 8l2-2" /></svg>Suggestion from your AI model</p>
+        <p>The CV says English is fluent, but no certificate was provided. Ask for a test result, or check it in the interview.</p>
+        <p class="ai__why">Why: the language line has no supporting document. Source: CV, Languages.</p>
+        <div class="ai__act"><button class="btn" type="button">Add to interview kit</button><button class="btn btn--ghost" type="button">Dismiss</button></div>
+      </div>
+    </section>
+  </div>
+  <p class="sample-note">Sample data. Select a line on the right to see where it comes from in the CV.</p>
+</AppShell>
+
+<script>
+  const items = document.querySelectorAll<HTMLElement>("[data-item]");
+  const lines = document.querySelectorAll<HTMLElement>("[data-src]");
+  const on = (id: string) => {
+    items.forEach((i) => i.classList.toggle("is-on", i.dataset.item === id));
+    lines.forEach((l) => l.classList.toggle("is-on", l.dataset.src === id));
+  };
+  items.forEach((i) => { i.addEventListener("mouseenter", () => on(i.dataset.item!)); i.addEventListener("focus", () => on(i.dataset.item!)); i.addEventListener("click", () => on(i.dataset.item!)); });
+  on("e1");
+</script>
+
+<style>
+  .head { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 2rem; margin-bottom: 1.5rem; }
+  .who { display: flex; align-items: center; gap: 1rem; }
+  .avatar.big { width: 3rem; height: 3rem; font-size: 0.875rem; }
+  .who h1 { font-size: 1.75rem; font-weight: 450; letter-spacing: -0.03em; line-height: 1.15; }
+  .who p { color: var(--muted); }
+  .head__end { margin-left: auto; display: flex; align-items: center; gap: 0.5rem; }
+  .stage { display: flex; align-items: center; gap: 0.5rem; margin-right: 0.5rem; }
+  .stage select { height: 2.125rem; padding: 0 0.6rem; border: 1px solid var(--line); border-radius: 4px; background: var(--paper); }
+  .summary { display: grid; grid-template-columns: repeat(4, 1fr); border-block: 1px solid var(--line); margin-bottom: 1.5rem; }
+  .summary > div { display: grid; gap: 0.25rem; padding: 0.85rem 1rem; }
+  .summary > div + div { border-left: 1px solid var(--line); }
+  .summary > div:first-child { padding-left: 0; }
+  .summary b { display: flex; align-items: center; gap: 0.5rem; font-weight: 500; }
+  .split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 1.5rem; align-items: start; }
+  .cv { position: sticky; top: 4.5rem; overflow: hidden; }
+  .cv__bar { display: flex; justify-content: space-between; padding: 0.6rem 1rem; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 0.75rem; background: var(--te-birch-50); }
+  .cv__page { padding: 2rem 2.25rem 2.5rem; font-family: Georgia, "Times New Roman", serif; font-size: 0.8125rem; line-height: 1.55; color: #2b2f36; min-height: 30rem; }
+  .cv__name { font-size: 1.35rem; margin-bottom: 0.1rem; }
+  .cv__meta { color: #6b6f76; margin-bottom: 1.25rem; }
+  .cv__h { margin: 1.1rem 0 0.4rem; font-size: 0.6875rem; letter-spacing: 0.12em; text-transform: uppercase; color: #6b6f76; }
+  .cv__line { padding: 0.2rem 0.4rem; margin-inline: -0.4rem; border-radius: 2px; transition: background 0.25s, box-shadow 0.25s; }
+  .cv__line span { color: #555a62; }
+  .cv__line.is-on { background: var(--te-moss-50); box-shadow: inset 2px 0 0 var(--te-moss-600); }
+  .tabs { display: flex; gap: 1.5rem; border-bottom: 1px solid var(--line); margin-bottom: 0.5rem; }
+  .tabs a { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.6rem 0; color: var(--muted); text-decoration: none; border-bottom: 1.5px solid transparent; margin-bottom: -1px; }
+  .tabs a[aria-selected="true"] { color: var(--ink); border-color: var(--ink); font-weight: 500; }
+  .tabs .tag { height: 1.1rem; font-size: 0.6875rem; }
+  .group { margin-top: 1.25rem; }
+  .group__h { font-size: 0.75rem; color: var(--muted); padding-bottom: 0.4rem; border-bottom: 1px solid var(--ink); }
+  .item { display: grid; grid-template-columns: 1fr auto; gap: 0.25rem 1rem; width: 100%; padding: 0.8rem 0.6rem; margin: 0; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; transition: background 0.2s; }
+  .item:hover, .item.is-on { background: var(--paper); }
+  .item__main { display: grid; gap: 0.1rem; }
+  .item__main b { font-weight: 500; }
+  .item__main span { color: var(--muted); font-size: 0.8125rem; }
+  .item__how { grid-column: 1 / -1; font-size: 0.75rem; color: var(--muted); }
+  .ai { margin-top: 1.5rem; padding: 1rem 1.1rem; display: grid; gap: 0.5rem; border-left: 2px solid var(--te-fjord-600); border-radius: 0 6px 6px 0; }
+  .ai__h { display: flex; align-items: center; gap: 0.5rem; font-size: 0.75rem; color: var(--te-fjord-600); font-weight: 500; }
+  .ai__h svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
+  .ai__why { font-size: 0.75rem; color: var(--muted); }
+  .ai__act { display: flex; gap: 0.5rem; margin-top: 0.25rem; }
+  @media (max-width: 62rem) { .split { grid-template-columns: 1fr; } .cv { position: static; } .summary { grid-template-columns: 1fr 1fr; } }
+</style>
