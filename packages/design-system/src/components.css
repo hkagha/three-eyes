@@ -13,7 +13,7 @@
     min-height: 3rem; /* 48px target */
     padding: 0 1.375rem;
     border: var(--te-border-width) solid var(--_bd);
-    border-radius: var(--te-radius-full);
+    border-radius: var(--te-radius-md);
     background: var(--_bg);
     color: var(--_fg);
     font-size: var(--te-text-sm);
@@ -149,7 +149,7 @@
     width: 100%;
     padding: 0 var(--te-space-4);
     border: var(--te-border-width) solid var(--te-border-strong);
-    border-radius: 12px;
+    border-radius: var(--te-radius-md);
     background: var(--te-surface-raised);
     color: var(--te-text);
     font-size: max(16px, var(--te-text-md)); /* no zoom on iOS */

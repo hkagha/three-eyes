@@ -2,8 +2,7 @@
 import Base from "../../layouts/Base.astro";
 import Icon from "../../components/Icon.astro";
 import ReportSheet from "../../components/ReportSheet.astro";
-import PipelineBoard from "../../components/PipelineBoard.astro";
-import Rings from "../../components/Rings.astro";
+import CodeForm from "../../components/CodeForm.astro";
 import { localePaths, href, type LocaleCode } from "../../i18n/locales";
 import { getCopy } from "../../content/copy";
 
@@ -11,1379 +10,336 @@ export const getStaticPaths = localePaths;
 const lang = Astro.params.lang as LocaleCode;
 const { t } = getCopy(lang);
 const h = t.home;
-const r = h.report;
+const [seeker, company, code] = h.routes;
 ---
-<Base lang={lang} path="/" title={h.title} headerTheme="dark">
-  <!-- ============ HERO ============ -->
-  <section class="hero" data-surface="inverse">
-    <Rings class="hero__rings" />
-    <div class="hero__light" aria-hidden="true"></div>
-    <div class="te-page hero__grid">
-      <div class="hero__text">
-        <p class="te-eyebrow hero__eyebrow" data-reveal>{h.hero.eyebrow}</p>
-        <h1 class="te-hero-title" data-reveal style="--reveal-i:1">
-          <span class="hero__line">{h.hero.heading1}</span>
-          <em class="hero__line hero__line--accent">{h.hero.heading2}</em>
-        </h1>
-        <p class="hero__lead" data-reveal style="--reveal-i:2">{h.hero.lead}</p>
-        <div class="hero__ctas" data-reveal style="--reveal-i:3">
-          <a class="te-button te-button--large hero__primary" href={href(lang, "/cv-seal/")}>{h.hero.primary}</a>
-          <a class="te-button te-button--large te-button--secondary" href={href(lang, "/platform/")}>{h.hero.secondary}</a>
-        </div>
-        <a class="hero__code" href={href(lang, "/verify/")} data-reveal style="--reveal-i:4">
-          <Icon name="code" />
-          <span>{h.hero.codeLink}</span>
-          <Icon name="arrow-right" />
-        </a>
-      </div>
-
-      <div class="hero__stage" aria-label={r.caption}>
-        <div class="stage">
-          <ReportSheet t={t} animate class="stage__sheet" />
-          <div class="stage__note stage__note--opened">
-            <span class="stage__icon"><Icon name="building" /></span>
-            <span>
-              <strong>{r.opened}</strong>
-              <small>{r.openedDetail}</small>
-            </span>
-          </div>
-          <div class="stage__note stage__note--phone" aria-hidden="true">
-            <span class="phone__label">{r.phone.title}</span>
-            <span class="phone__status"><Icon name="verified" />{r.phone.status}</span>
-            <span class="phone__code">7KQ4 M2XD</span>
-            <span class="phone__valid">{r.phone.valid}</span>
-            <span class="phone__share">{r.phone.share}</span>
-          </div>
-        </div>
-      </div>
-    </div>
-    <div class="hero__fade" aria-hidden="true"></div>
-  </section>
-
-  <!-- ============ FACTS ============ -->
-  <section class="facts" aria-labelledby="facts-h">
-    <div class="te-page">
-      <h2 id="facts-h" class="te-eyebrow" data-reveal>{h.facts.label}</h2>
-      <dl class="facts__list">
-        {
-          h.facts.items.map((f, i) => (
-            <div data-reveal style={`--reveal-i:${i}`}>
-              <dt>
-                <span class="facts__value">{f.value}</span>
-                <span class="facts__unit">{f.unit}</span>
-              </dt>
-              <dd>{f.text}</dd>
-            </div>
-          ))
-        }
-      </dl>
-    </div>
-  </section>
-
-  <!-- ============ DOORS (bento) ============ -->
-  <section class="doors" aria-labelledby="doors-h">
-    <div class="te-page">
-      <h2 id="doors-h" class="te-visually-hidden">{h.doors.label}</h2>
-      <div class="bento">
-        <a class="te-tile tile tile--seeker" href={href(lang, "/cv-seal/")} data-reveal>
-          <div class="tile__text">
-            <p class="te-eyebrow">{h.doors.jobseeker.eyebrow}</p>
-            <h3 class="tile__title te-serif">{h.doors.jobseeker.title}</h3>
-            <p class="tile__body">{h.doors.jobseeker.text}</p>
-            <span class="tile__cta">{h.doors.jobseeker.more}<Icon name="arrow-right" /></span>
-          </div>
-          <div class="tile__art phone" aria-hidden="true">
-            <div class="phone__screen">
-              <div class="phone__bar"><span>9:41</span><span class="phone__notch"></span><span>●●●</span></div>
-              <p class="phone__title te-serif">{r.phone.title}</p>
-              <div class="phone__card">
-                <span class="phone__status"><Icon name="verified" />{r.phone.status}</span>
-                <span class="phone__big">7KQ4 M2XD</span>
-                <span class="phone__valid">{r.phone.valid}</span>
-              </div>
-              <div class="phone__row"><span>{r.summary}</span><Icon name="arrow-right" /></div>
-              <div class="phone__row"><span>{r.opened}</span><Icon name="arrow-right" /></div>
-              <span class="phone__btn">{r.phone.share}</span>
-            </div>
-          </div>
-        </a>
-
-        <a class="te-tile tile tile--employer" href={href(lang, "/platform/")} data-surface="inverse" data-reveal style="--reveal-i:1">
-          <div class="tile__text">
-            <p class="te-eyebrow">{h.doors.employer.eyebrow}</p>
-            <h3 class="tile__title te-serif">{h.doors.employer.title}</h3>
-            <p class="tile__body">{h.doors.employer.text}</p>
-            <span class="tile__cta">{h.doors.employer.cta}<Icon name="arrow-right" /></span>
-          </div>
-          <div class="tile__art mini-pipe" aria-hidden="true">
-            {h.employers.dashboard.columns.map((c, i) => (
-              <div class="mini-pipe__col" style={`--n:${4 - i}`}>
-                <span>{c}</span>
-                {Array.from({ length: 4 - i }).map((_, j) => <i class:list={{ ok: (i + j) % 2 === 0 }} />)}
-              </div>
-            ))}
-          </div>
-        </a>
-
-        <div class="te-tile tile tile--code" data-reveal style="--reveal-i:2">
-          <div class="tile__text">
-            <p class="te-eyebrow">{h.doors.code.eyebrow}</p>
-            <h3 class="tile__title te-serif" id="code-h">{h.doors.code.title}</h3>
-            <p class="tile__body">{h.doors.code.text}</p>
-          </div>
-          <form class="code-form" action={href(lang, "/verify/")} method="get" aria-labelledby="code-h">
-            <label class="te-visually-hidden" for="home-code">{h.doors.code.inputLabel}</label>
-            <input class="code-form__input" id="home-code" name="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder={h.doors.code.placeholder} required />
-            <button class="te-button te-button--large" type="submit">{h.doors.code.submit}<Icon name="arrow-right" /></button>
-          </form>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ============ HOW (scroll story) ============ -->
-  <section class="how" aria-labelledby="how-h" data-how>
-    <div class="te-page">
-      <div class="how__head">
-        <p class="te-eyebrow" data-reveal>{h.how.label}</p>
-        <h2 id="how-h" class="te-section-title" data-reveal style="--reveal-i:1">{h.how.heading}</h2>
-      </div>
-      <div class="how__grid">
-        <ol class="how__steps" role="list">
+<Base lang={lang} path="/" title={h.title}>
+  <section class="intro">
+    <div class="te-page te-grid">
+      <div class="intro__text">
+        <h1 class="intro__title">{h.hero.heading}</h1>
+        <p class="intro__lead">{h.hero.lead}</p>
+        <ul class="intro__links" role="list">
           {
-            h.how.steps.map((s, i) => (
-              <li class="how__step" data-step={i}>
-                <span class="how__num">0{i + 1}</span>
-                <p class="how__tag">{s.tag}</p>
-                <h3 class="how__title te-serif">{s.title}</h3>
-                <p class="how__text">{s.text}</p>
+            h.hero.links.map(([label, p]) => (
+              <li>
+                <a href={href(lang, p)}>
+                  <span>{label}</span>
+                  <Icon name="arrow-right" />
+                </a>
               </li>
             ))
           }
-          <li class="how__link">
-            <a class="te-arrow-link" href={href(lang, "/trust/")}><span>{h.how.link}</span><Icon name="arrow-right" /></a>
-          </li>
-        </ol>
-        <div class="how__visual" aria-hidden="true">
-          <div class="how__panel" data-active="0">
-            <div class="how__track">
-              {h.how.stageLabels.map((l, i) => <span class="how__stage" data-i={i}>{l}</span>)}
-              <span class="how__bar"><i></i></span>
-            </div>
-            <div class="how__line">
-              <p class="how__linelabel">{h.how.lineLabel}</p>
-              <p class="how__linetext te-serif">{h.how.line}</p>
-              <div class="how__evidence">
-                {h.how.evidence.map(([k, v], i) => (
-                  <div class="how__ev" data-i={i}>
-                    <span class="how__evicon"><Icon name={i === 0 ? "search" : i === 1 ? "document" : "phone"} /></span>
-                    <span><strong>{k}</strong><small>{v}</small></span>
-                    <Icon name="verified" />
-                  </div>
-                ))}
-              </div>
-              <div class="how__result">
-                <span class="te-status sheet-checking"><span class="spin"></span>{t.common.checking}</span>
-                <span class="te-status te-status--verified how__verified"><Icon name="verified" />{t.common.verified}</span>
-              </div>
-            </div>
-          </div>
-        </div>
+        </ul>
+      </div>
+      <div class="intro__doc">
+        <ReportSheet t={t} />
       </div>
     </div>
   </section>
 
-  <!-- ============ STATEMENT ============ -->
-  <section class="statement" aria-labelledby="st-h">
-    <div class="te-page statement__grid">
-      <div class="statement__art" data-reveal aria-hidden="true">
-        <svg viewBox="0 0 300 380" class="statement__svg">
-          <circle class="ring ring--1" cx="150" cy="135" r="112"></circle>
-          <circle class="ring ring--2" cx="150" cy="245" r="112"></circle>
-          <path class="lens" d="M53 190A112 112 0 0 0 247 190A112 112 0 0 0 53 190z"></path>
-          <circle class="pupil" cx="150" cy="190" r="26"></circle>
-        </svg>
-        <span class="statement__role statement__role--1">{h.statement.roles[0]}</span>
-        <span class="statement__role statement__role--2">{h.statement.roles[1]}</span>
-        <span class="statement__role statement__role--3">{h.statement.roles[2]}</span>
-      </div>
-      <div class="statement__text">
-        <h2 id="st-h" class="te-mega" data-reveal>
-          {h.statement.heading1}<br /><em>{h.statement.heading2}</em>
-        </h2>
-        <p class="statement__body" data-reveal style="--reveal-i:1">{h.statement.text}</p>
-        <a class="te-arrow-link" href={href(lang, "/about/")} data-reveal style="--reveal-i:2"><span>{h.statement.link}</span><Icon name="arrow-right" /></a>
-      </div>
-    </div>
-  </section>
-
-  <!-- ============ EMPLOYERS ============ -->
-  <section class="employers" data-surface="inverse" aria-labelledby="emp-h">
-    <Rings class="employers__rings" />
+  <section class="routes" aria-label={h.hero.heading}>
     <div class="te-page">
-      <div class="employers__head">
-        <div>
-          <p class="te-eyebrow" data-reveal>{h.employers.label}</p>
-          <h2 id="emp-h" class="te-section-title" data-reveal style="--reveal-i:1">{h.employers.heading}</h2>
+      <div class="routes__grid">
+        <div class="route">
+          <h2 class="route__title">{seeker.title}</h2>
+          <p class="route__text">{seeker.text}</p>
+          {"link" in seeker && seeker.link && <a class="route__link" href={href(lang, seeker.link[1])}>{seeker.link[0]}</a>}
         </div>
-        <div class="employers__intro" data-reveal style="--reveal-i:2">
-          <p>{h.employers.text}</p>
-          <div class="employers__ctas">
-            <a class="te-button te-button--large" href={href(lang, "/platform/#start")}>{h.employers.cta}</a>
-            <a class="te-button te-button--large te-button--secondary" href={href(lang, "/platform/#demo")}>{h.employers.secondary}</a>
-          </div>
-          <p class="employers__note">{h.employers.trialNote}</p>
+        <div class="route">
+          <h2 class="route__title">{company.title}</h2>
+          <p class="route__text">{company.text}</p>
+          {"link" in company && company.link && <a class="route__link" href={href(lang, company.link[1])}>{company.link[0]}</a>}
+        </div>
+        <div class="route">
+          <h2 class="route__title" id="code-title">{code.title}</h2>
+          <p class="route__text">{code.text}</p>
+          <CodeForm lang={lang} t={t} />
         </div>
       </div>
-      <div class="employers__board" data-reveal>
-        <PipelineBoard t={t} />
-      </div>
-      <dl class="employers__points">
-        {
-          h.employers.points.map(([k, v], i) => (
-            <div data-reveal style={`--reveal-i:${i}`}>
-              <dt>{k}</dt>
-              <dd>{v}</dd>
-            </div>
-          ))
-        }
-      </dl>
     </div>
   </section>
 
-  <!-- ============ TRUST ============ -->
-  <section class="trust" aria-labelledby="trust-h">
-    <div class="te-page trust__grid">
-      <div class="trust__head">
-        <p class="te-eyebrow" data-reveal>{h.trust.label}</p>
-        <h2 id="trust-h" class="te-section-title" data-reveal style="--reveal-i:1">{h.trust.heading}</h2>
-        <a class="te-button te-button--secondary" href={href(lang, "/trust/")} data-reveal style="--reveal-i:2">{h.trust.link}</a>
+  <section class="how" aria-labelledby="how-h">
+    <div class="te-page te-grid">
+      <h2 id="how-h" class="block-title how__title">{h.how.heading}</h2>
+      <div class="how__body">
+        <dl class="how__list">
+          {
+            h.how.steps.map((s) => (
+              <div>
+                <dt>{s.title}</dt>
+                <dd>{s.text}</dd>
+              </div>
+            ))
+          }
+        </dl>
+        <p class="how__note">{h.how.note}</p>
       </div>
-      <ol class="trust__list" role="list">
-        {
-          h.trust.items.map((i, n) => (
-            <li data-reveal style={`--reveal-i:${n}`}>
-              <span class="trust__n te-serif">0{n + 1}</span>
-              <h3>{i.title}</h3>
-              <p>{i.text}</p>
-            </li>
-          ))
-        }
-      </ol>
     </div>
   </section>
 
-  <!-- ============ GUIDES ============ -->
-  <section class="guides" aria-labelledby="guides-h">
-    <div class="te-page">
-      <div class="guides__head">
-        <div>
-          <p class="te-eyebrow" data-reveal>{h.guides.label}</p>
-          <h2 id="guides-h" class="te-section-title" data-reveal style="--reveal-i:1">{h.guides.heading}</h2>
-        </div>
-        <p class="guides__text" data-reveal style="--reveal-i:2">{h.guides.text}</p>
+  <section class="meaning" aria-labelledby="meaning-h">
+    <div class="te-page te-grid">
+      <h2 id="meaning-h" class="meaning__label">{h.meaning.heading}</h2>
+      <div class="meaning__body">
+        <p class="meaning__text">{h.meaning.text}</p>
+        <a class="route__link" href={href(lang, "/trust/")}>{h.meaning.link}</a>
       </div>
-      <ul class="guides__list" role="list">
-        {
-          h.guides.items.map((g, i) => (
-            <li data-reveal style={`--reveal-i:${i}`}>
-              <a href={href(lang, "/resources/")} class="guide">
-                <div class:list={["guide__cover", `guide__cover--${i}`]} aria-hidden="true">
-                  <span class="guide__country te-serif">{g.country}</span>
-                  <svg viewBox="0 0 100 100"><circle cx="50" cy="38" r="30" /><circle cx="50" cy="62" r="30" /></svg>
+    </div>
+  </section>
+
+  <section class="offers">
+    <div class="te-page offers__grid">
+      {
+        [
+          { c: h.seal, path: "/cv-seal/" },
+          { c: h.companies, path: "/platform/" },
+        ].map(({ c, path }) => (
+          <div class="offer">
+            <h2 class="block-title">{c.heading}</h2>
+            <p class="offer__text">{c.text}</p>
+            <dl class="offer__rows">
+              {c.rows.map(([k, v]) => (
+                <div>
+                  <dt>{k}</dt>
+                  <dd>{v}</dd>
                 </div>
-                <p class="guide__meta">{g.country} · {h.guides.soon}</p>
-                <h3 class="guide__title">{g.title}</h3>
-              </a>
-            </li>
-          ))
-        }
-      </ul>
-    </div>
-  </section>
-
-  <!-- ============ FINAL CTA ============ -->
-  <section class="final" data-surface="inverse" aria-labelledby="final-h">
-    <Rings class="final__rings" />
-    <div class="te-page final__inner">
-      <h2 id="final-h" class="te-hero-title" data-reveal>{h.final.heading}</h2>
-      <div class="final__ctas" data-reveal style="--reveal-i:1">
-        <a class="te-button te-button--large hero__primary" href={href(lang, "/cv-seal/")}>{h.final.primary}</a>
-        <a class="te-button te-button--large te-button--secondary" href={href(lang, "/platform/#start")}>{h.final.secondary}</a>
-      </div>
+              ))}
+            </dl>
+            <a class="route__link" href={href(lang, path)}>{c.link}</a>
+          </div>
+        ))
+      }
     </div>
   </section>
 </Base>
 
-<script>
-  // Scroll story: highlight the step nearest the middle of the viewport.
-  const panel = document.querySelector<HTMLElement>(".how__panel");
-  const steps = [...document.querySelectorAll<HTMLElement>(".how__step")];
-  if (panel && steps.length) {
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) {
-          if (e.isIntersecting) {
-            const i = (e.target as HTMLElement).dataset.step!;
-            panel.dataset.active = i;
-            steps.forEach((s) => s.classList.toggle("is-active", s.dataset.step === i));
-          }
-        }
-      },
-      { rootMargin: "-45% 0px -45% 0px" },
-    );
-    steps.forEach((s) => io.observe(s));
-    steps[0].classList.add("is-active");
-  }
-  // Statement rings draw in when visible.
-  const art = document.querySelector(".statement__art");
-  if (art) {
-    new IntersectionObserver(
-      ([e], o) => {
-        if (e.isIntersecting) {
-          art.classList.add("is-drawn");
-          o.disconnect();
-        }
-      },
-      { threshold: 0.35 },
-    ).observe(art);
-  }
-</script>
-
 <style>
-  /* ================= HERO ================= */
-  .hero {
-    position: relative;
-    min-height: 100svh;
-    display: flex;
-    align-items: center;
-    padding-block: calc(4.25rem + var(--te-space-8)) var(--te-space-9);
-    overflow: hidden;
-    background:
-      radial-gradient(120% 80% at 85% 0%, #2a3d58 0%, transparent 55%),
-      linear-gradient(180deg, #17243a 0%, var(--te-navy-900) 60%);
+  .intro {
+    padding-block: clamp(4rem, 2rem + 7vw, 9rem) clamp(4rem, 2rem + 6vw, 8rem);
   }
-  .hero__light {
-    position: absolute;
-    inset: -20% -10% auto auto;
-    width: 70vw;
-    height: 70vw;
-    background: radial-gradient(closest-side, rgb(247 245 240 / 0.07), transparent);
-    pointer-events: none;
-  }
-  .hero :global(.hero__rings) {
-    position: absolute;
-    right: -12vw;
-    top: 50%;
-    width: min(78vw, 1100px);
-    transform: translateY(-50%);
-    color: rgb(247 245 240 / 0.07);
-    pointer-events: none;
-  }
-  .hero__grid {
-    position: relative;
-    display: grid;
-    gap: var(--te-space-9);
-    align-items: center;
-    width: 100%;
-  }
-  .hero__text {
+  .intro__text {
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
-    gap: var(--te-space-5);
+    gap: var(--te-space-6);
   }
-  .hero__eyebrow {
-    color: var(--te-stone-300);
+  .intro__title {
+    font-size: var(--te-text-5xl);
+    font-weight: 400;
+    line-height: 1.04;
+    letter-spacing: -0.035em;
+    max-width: 12ch;
   }
-  .hero h1 {
-    color: var(--te-birch-50);
-  }
-  .hero__line {
-    display: block;
-  }
-  .hero__line--accent {
-    color: var(--te-moss-300);
-    font-weight: 300;
-  }
-  .hero__lead {
+  .intro__lead {
     font-size: var(--te-text-lg);
     line-height: 1.55;
-    color: var(--te-stone-300);
-    max-width: 40ch;
-  }
-  .hero__ctas,
-  .final__ctas {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--te-space-3);
-    margin-top: var(--te-space-3);
-  }
-  .hero__primary {
-    --_bg: var(--te-moss-300);
-    --_bd: var(--te-moss-300);
-    --_fg: var(--te-navy-900);
-  }
-  .hero__primary:hover {
-    --_bg: #9ad3b3;
-    --_bd: #9ad3b3;
-  }
-  .hero__code {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.6rem;
-    margin-top: var(--te-space-2);
-    color: var(--te-stone-300);
-    text-decoration: none;
-    font-size: var(--te-text-sm);
-  }
-  .hero__code .te-icon {
-    width: 1.1rem;
-    height: 1.1rem;
-  }
-  .hero__code:hover {
-    color: var(--te-birch-50);
-  }
-  .hero__fade {
-    position: absolute;
-    inset: auto 0 0 0;
-    height: 8rem;
-    background: linear-gradient(transparent, rgb(27 42 65 / 0.6));
-    pointer-events: none;
-  }
-
-  .stage {
-    position: relative;
-    perspective: 1600px;
-    max-width: 34rem;
-    margin-inline: auto;
-  }
-  .stage :global(.stage__sheet) {
-    transform: rotateY(-9deg) rotateX(5deg) rotateZ(1deg);
-    transform-origin: 60% 50%;
-    animation: sheet-in 1.4s var(--te-ease-reveal) both 0.2s;
-  }
-  @keyframes sheet-in {
-    from { opacity: 0; transform: rotateY(-18deg) rotateX(14deg) translateY(40px); }
-  }
-  .stage__note {
-    position: absolute;
-    display: flex;
-    gap: 0.75rem;
-    align-items: center;
-    padding: 0.85rem 1rem;
-    border-radius: 16px;
-    z-index: 3;
-    background: rgb(36 54 79 / 0.92);
-    border: 1px solid rgb(247 245 240 / 0.14);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    color: var(--te-birch-50);
-    font-size: 0.8125rem;
-    box-shadow: 0 20px 40px -12px rgb(0 0 0 / 0.4);
-    animation: note-in 1s var(--te-ease-reveal) both;
-  }
-  .stage__note strong {
-    display: block;
-    font-weight: 560;
-  }
-  .stage__note small {
-    color: var(--te-stone-300);
-    font-size: 0.75rem;
-  }
-  .stage__note--opened {
-    left: -2.5rem;
-    bottom: -2.75rem;
-    max-width: 17rem;
-    animation-delay: 5.6s;
-  }
-  .stage__icon {
-    display: grid;
-    place-items: center;
-    flex: none;
-    width: 2.25rem;
-    height: 2.25rem;
-    border-radius: 50%;
-    background: var(--te-moss-300);
-    color: var(--te-navy-900);
-  }
-  .stage__icon .te-icon {
-    width: 1.1rem;
-    height: 1.1rem;
-  }
-  .stage__note--phone {
-    display: none;
-  }
-  @keyframes note-in {
-    from { opacity: 0; transform: translateY(16px) scale(0.97); }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .stage :global(.stage__sheet),
-    .stage__note {
-      animation: none;
-    }
-  }
-  @media (min-width: 64rem) {
-    .hero__grid {
-      grid-template-columns: 1.1fr 0.9fr;
-      gap: var(--te-space-8);
-    }
-    .hero__stage {
-      padding-right: var(--te-space-5);
-    }
-  }
-  @media (max-width: 40rem) {
-    .stage__note--opened {
-      position: relative;
-      left: auto;
-      bottom: auto;
-      margin-top: var(--te-space-5);
-      max-width: none;
-    }
-  }
-
-  /* ================= FACTS ================= */
-  .facts {
-    padding-block: var(--te-space-9) var(--te-space-8);
-  }
-  .facts__list {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    margin-top: var(--te-space-6);
-    border-top: 1px solid var(--te-navy-900);
-  }
-  .facts__list > div {
-    padding: var(--te-space-6) var(--te-space-4) var(--te-space-5) 0;
-    border-bottom: 1px solid var(--te-border);
-  }
-  .facts__list dt {
-    display: flex;
-    align-items: baseline;
-    gap: 0.5rem;
-  }
-  .facts__value {
-    font-family: var(--te-font-display);
-    font-size: var(--te-text-5xl);
-    font-weight: 300;
-    line-height: 0.9;
-    letter-spacing: -0.04em;
-    font-variant-numeric: lining-nums;
-  }
-  .facts__unit {
-    font-size: var(--te-text-sm);
-    font-weight: var(--te-weight-medium);
-    color: var(--te-text-muted);
-  }
-  .facts__list dd {
-    margin: var(--te-space-3) 0 0;
-    color: var(--te-text-muted);
-    font-size: var(--te-text-sm);
-    max-width: 26ch;
-  }
-  @media (min-width: 64rem) {
-    .facts__list {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-    .facts__list > div {
-      border-bottom: 0;
-      padding-right: var(--te-space-6);
-    }
-    .facts__list > div + div {
-      border-left: 1px solid var(--te-border);
-      padding-left: var(--te-space-6);
-    }
-  }
-
-  /* ================= DOORS ================= */
-  .doors {
-    padding-block: var(--te-space-6) var(--te-section);
-  }
-  .bento {
-    display: grid;
-    gap: var(--te-space-4);
-  }
-  .tile {
-    display: grid;
-    gap: var(--te-space-6);
-    text-decoration: none;
-    color: inherit;
-    min-height: 30rem;
-    transition: transform var(--te-duration-slow) var(--te-ease-reveal), box-shadow var(--te-duration-slow) var(--te-ease-reveal);
-  }
-  a.tile:hover {
-    transform: translateY(-4px);
-    box-shadow: var(--te-shadow-3);
-  }
-  .tile__text {
-    display: flex;
-    flex-direction: column;
-    gap: var(--te-space-3);
-    align-items: flex-start;
-    position: relative;
-    z-index: 1;
-  }
-  .tile__title {
-    font-size: var(--te-text-2xl);
-    line-height: 1.05;
-    max-width: 16ch;
-  }
-  .tile__body {
-    color: var(--te-text-muted);
-    max-width: 34ch;
-  }
-  .tile__cta {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    margin-top: var(--te-space-2);
-    font-weight: var(--te-weight-medium);
-    font-size: var(--te-text-sm);
-  }
-  .tile__cta .te-icon {
-    width: 1rem;
-    height: 1rem;
-    transition: transform var(--te-duration) var(--te-ease);
-  }
-  a.tile:hover .tile__cta .te-icon {
-    transform: translateX(4px);
-  }
-  .tile--seeker {
-    background: linear-gradient(160deg, #efece4 0%, #e6e2d7 100%);
-  }
-  .tile--employer {
-    background: linear-gradient(160deg, #23354f 0%, var(--te-navy-900) 100%);
-    color: var(--te-birch-50);
-  }
-  .tile--code {
-    background: var(--te-moss-50);
-    min-height: 0;
-    align-items: center;
-  }
-
-  /* Phone render */
-  .phone {
-    justify-self: center;
-    align-self: end;
-    width: 15rem;
-    margin-bottom: calc(-1 * clamp(1.5rem, 1rem + 2vw, 3rem) - 2rem);
-    padding: 0.6rem 0.6rem 0;
-    border-radius: 2.6rem 2.6rem 0 0;
-    background: #10192a;
-    box-shadow: 0 30px 60px -20px rgb(27 42 65 / 0.45);
-  }
-  .phone__screen {
-    display: grid;
-    gap: 0.65rem;
-    padding: 0.75rem 0.9rem 2.5rem;
-    border-radius: 2.1rem 2.1rem 0 0;
-    background: var(--te-birch-50);
-    color: var(--te-navy-900);
-    font-size: 0.75rem;
-  }
-  .phone__bar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 0.6875rem;
-    font-weight: 600;
-    padding: 0 0.4rem;
-  }
-  .phone__notch {
-    width: 4.5rem;
-    height: 1.2rem;
-    border-radius: 999px;
-    background: #10192a;
-  }
-  .phone__title {
-    font-size: 1.35rem;
-    margin-top: 0.3rem;
-  }
-  .phone__card {
-    display: grid;
-    gap: 0.35rem;
-    padding: 0.9rem;
-    border-radius: 1rem;
-    background: var(--te-navy-900);
-    color: var(--te-birch-50);
-  }
-  .phone__card .phone__status,
-  .stage__note--phone .phone__status {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
-    color: var(--te-moss-300);
-    font-weight: 600;
-  }
-  .phone__status .te-icon {
-    width: 0.9rem;
-    height: 0.9rem;
-    stroke-width: 2;
-  }
-  .phone__big {
-    font-family: var(--te-font-mono);
-    font-size: 1.05rem;
-    letter-spacing: 0.12em;
-  }
-  .phone__valid {
-    color: var(--te-stone-300);
-    font-size: 0.6875rem;
-  }
-  .phone__row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 0.65rem 0.2rem;
-    border-bottom: 1px solid var(--te-border);
-  }
-  .phone__row .te-icon {
-    width: 0.85rem;
-    height: 0.85rem;
-    color: var(--te-stone-600);
-  }
-  .phone__btn {
-    display: grid;
-    place-items: center;
-    height: 2.4rem;
-    margin-top: 0.3rem;
-    border-radius: 999px;
-    background: var(--te-moss-600);
-    color: #fff;
-    font-weight: 600;
-  }
-
-  /* Mini pipeline art */
-  .mini-pipe {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 0.6rem;
-    align-self: end;
-  }
-  .mini-pipe__col {
-    display: grid;
-    gap: 0.45rem;
-    align-content: end;
-    padding: 0.6rem;
-    border-radius: 0.9rem;
-    background: rgb(247 245 240 / 0.05);
-    border: 1px solid rgb(247 245 240 / 0.08);
-    min-height: 11rem;
-  }
-  .mini-pipe__col span {
-    font-size: 0.6875rem;
-    color: var(--te-stone-300);
-    margin-bottom: auto;
-  }
-  .mini-pipe__col i {
-    height: 1.9rem;
-    border-radius: 0.5rem;
-    background: rgb(247 245 240 / 0.1);
-    position: relative;
-  }
-  .mini-pipe__col i.ok::after {
-    content: "";
-    position: absolute;
-    right: 0.5rem;
-    top: 50%;
-    width: 0.5rem;
-    height: 0.5rem;
-    margin-top: -0.25rem;
-    border-radius: 50%;
-    background: var(--te-moss-300);
-  }
-
-  /* Code tile */
-  .code-form {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--te-space-3);
-  }
-  .code-form__input {
-    flex: 1 1 14rem;
-    min-height: 3.5rem;
-    padding: 0 1.4rem;
-    border: 1px solid rgb(27 42 65 / 0.18);
-    border-radius: var(--te-radius-full);
-    background: #fff;
-    font-family: var(--te-font-mono);
-    font-size: 1.125rem;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    color: var(--te-navy-900);
-  }
-  .code-form__input::placeholder {
-    color: var(--te-stone-400);
-  }
-  .code-form__input:focus-visible {
-    outline: none;
-    border-color: var(--te-fjord-600);
-    box-shadow: 0 0 0 3px rgb(47 93 138 / 0.2);
-  }
-
-  @media (min-width: 64rem) {
-    .bento {
-      grid-template-columns: repeat(12, minmax(0, 1fr));
-    }
-    .tile--seeker {
-      grid-column: span 7;
-      grid-template-columns: 1fr auto;
-    }
-    .tile--seeker .phone {
-      grid-row: 1;
-      grid-column: 2;
-      margin-right: var(--te-space-4);
-    }
-    .tile--employer {
-      grid-column: span 5;
-    }
-    .tile--code {
-      grid-column: span 12;
-      grid-template-columns: 5fr 7fr;
-    }
-  }
-
-  /* ================= HOW ================= */
-  .how {
-    padding-block: var(--te-section);
-    background: var(--te-surface-sunken);
-  }
-  .how__head {
-    display: grid;
-    gap: var(--te-space-4);
-    max-width: 52rem;
-  }
-  .how__grid {
-    display: grid;
-    gap: var(--te-space-7);
-    margin-top: var(--te-space-8);
-  }
-  .how__steps {
-    list-style: none;
-    padding: 0;
-    display: grid;
-    gap: var(--te-space-7);
-  }
-  .how__step {
-    display: grid;
-    gap: var(--te-space-2);
-    padding-left: var(--te-space-5);
-    border-left: 2px solid var(--te-border);
-    transition: border-color var(--te-duration-slow) var(--te-ease), opacity var(--te-duration-slow);
-  }
-  .how__num {
-    font-size: var(--te-text-sm);
-    font-weight: var(--te-weight-semibold);
-    color: var(--te-text-muted);
-    font-variant-numeric: tabular-nums;
-  }
-  .how__tag {
-    font-size: var(--te-text-xs);
-    font-weight: var(--te-weight-semibold);
-    letter-spacing: var(--te-tracking-label);
-    text-transform: uppercase;
-    color: var(--te-accent-text);
-  }
-  .how__title {
-    font-size: var(--te-text-2xl);
-    line-height: 1.1;
-    max-width: 18ch;
-  }
-  .how__text {
-    color: var(--te-text-muted);
-    max-width: 42ch;
-    font-size: var(--te-text-lg);
-  }
-  .how__visual {
-    display: none;
-  }
-  @media (min-width: 64rem) {
-    .how__grid {
-      grid-template-columns: 5fr 6fr;
-      gap: var(--te-space-9);
-    }
-    .how__step {
-      min-height: 56vh;
-      align-content: center;
-      opacity: 0.35;
-    }
-    .how__step.is-active {
-      opacity: 1;
-      border-left-color: var(--te-moss-600);
-    }
-    .how__link {
-      padding-left: var(--te-space-5);
-    }
-    .how__visual {
-      display: block;
-      position: sticky;
-      top: calc(50vh - 15rem);
-      align-self: start;
-    }
-  }
-  .how__panel {
-    border-radius: var(--te-radius-2xl);
-    padding: var(--te-space-6);
-    background: var(--te-navy-900);
-    box-shadow: var(--te-shadow-3);
-    color: var(--te-birch-50);
-    min-height: 30rem;
-    display: grid;
-    gap: var(--te-space-6);
-    align-content: start;
-  }
-  .how__track {
-    position: relative;
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 0.5rem;
-    padding-bottom: 1rem;
-  }
-  .how__stage {
-    font-size: 0.75rem;
-    color: var(--te-stone-400);
-    transition: color var(--te-duration-slow);
-  }
-  .how__bar {
-    position: absolute;
-    inset: auto 0 0 0;
-    height: 2px;
-    background: rgb(247 245 240 / 0.12);
-    border-radius: 2px;
-  }
-  .how__bar i {
-    position: absolute;
-    inset: 0 auto 0 0;
-    width: 33.33%;
-    background: var(--te-moss-300);
-    border-radius: 2px;
-    transition: width 0.8s var(--te-ease-reveal);
-  }
-  .how__panel[data-active="1"] .how__bar i { width: 66.66%; }
-  .how__panel[data-active="2"] .how__bar i { width: 100%; }
-  .how__panel[data-active="0"] .how__stage[data-i="0"],
-  .how__panel[data-active="1"] .how__stage:is([data-i="0"], [data-i="1"]),
-  .how__panel[data-active="2"] .how__stage {
-    color: var(--te-birch-50);
-  }
-  .how__line {
-    display: grid;
-    gap: var(--te-space-4);
-    padding: var(--te-space-5);
-    border-radius: var(--te-radius-xl);
-    background: #fffdf9;
-    color: var(--te-navy-900);
-  }
-  .how__linelabel {
-    font-size: 0.75rem;
-    color: var(--te-stone-600);
-  }
-  .how__linetext {
-    font-size: 1.5rem;
-    line-height: 1.15;
-  }
-  .how__evidence {
-    display: grid;
-    gap: 0.5rem;
-  }
-  .how__ev {
-    display: grid;
-    grid-template-columns: auto 1fr auto;
-    gap: 0.8rem;
-    align-items: center;
-    padding: 0.75rem;
-    border-radius: 14px;
-    background: var(--te-birch-50);
-    border: 1px solid var(--te-border);
-    font-size: 0.8125rem;
-    opacity: 0.25;
-    transform: translateY(6px);
-    transition: opacity 0.6s var(--te-ease-reveal), transform 0.6s var(--te-ease-reveal);
-  }
-  .how__ev strong {
-    display: block;
-    font-weight: 600;
-  }
-  .how__ev small {
-    color: var(--te-stone-600);
-  }
-  .how__ev > .te-icon {
-    color: var(--te-moss-700);
-    width: 1.1rem;
-    height: 1.1rem;
-    stroke-width: 2;
-  }
-  .how__evicon {
-    display: grid;
-    place-items: center;
-    width: 2rem;
-    height: 2rem;
-    border-radius: 50%;
-    background: var(--te-navy-900);
-    color: var(--te-birch-50);
-  }
-  .how__evicon .te-icon {
-    width: 1rem;
-    height: 1rem;
-  }
-  .how__panel[data-active="0"] .how__ev[data-i="0"],
-  .how__panel[data-active="1"] .how__ev:is([data-i="0"], [data-i="1"]),
-  .how__panel[data-active="2"] .how__ev {
-    opacity: 1;
-    transform: none;
-  }
-  .how__result {
-    display: grid;
-    justify-items: start;
-  }
-  .how__result > * {
-    grid-area: 1 / 1;
-    transition: opacity 0.5s var(--te-ease-reveal), transform 0.5s var(--te-ease-reveal);
-  }
-  .sheet-checking {
-    color: var(--te-stone-600);
-    background: var(--te-birch-100);
-  }
-  .spin {
-    width: 0.55rem;
-    height: 0.55rem;
-    border-radius: 50%;
-    border: 1.5px solid currentColor;
-    border-right-color: transparent;
-    animation: spin 0.9s linear infinite;
-  }
-  @keyframes spin {
-    to { transform: rotate(360deg); }
-  }
-  .how__verified {
-    opacity: 0;
-    transform: scale(0.85);
-  }
-  .how__panel[data-active="2"] .how__verified {
-    opacity: 1;
-    transform: none;
-  }
-  .how__panel[data-active="2"] .sheet-checking {
-    opacity: 0;
-  }
-
-  /* ================= STATEMENT ================= */
-  .statement {
-    padding-block: var(--te-section);
-    overflow: hidden;
-  }
-  .statement__grid {
-    display: grid;
-    gap: var(--te-space-8);
-    align-items: center;
-  }
-  .statement__art {
-    position: relative;
-    max-width: 22rem;
-    width: 100%;
-    justify-self: center;
-  }
-  .statement__svg {
-    width: 100%;
-    overflow: visible;
-  }
-  .ring {
-    fill: none;
-    stroke: var(--te-navy-900);
-    stroke-width: 1.2;
-    stroke-dasharray: 704;
-    stroke-dashoffset: 704;
-    transition: stroke-dashoffset 2.2s var(--te-ease-reveal);
-  }
-  .ring--2 {
-    transition-delay: 0.35s;
-  }
-  .lens {
-    fill: var(--te-moss-600);
-    opacity: 0;
-    transform-origin: 150px 190px;
-    transform: scaleY(0.2);
-    transition: opacity 1s var(--te-ease-reveal) 1.6s, transform 1.2s var(--te-ease-reveal) 1.6s;
-  }
-  .pupil {
-    fill: var(--te-birch-50);
-    opacity: 0;
-    transition: opacity 0.8s ease 2.4s;
-  }
-  .statement__art.is-drawn .ring { stroke-dashoffset: 0; }
-  .statement__art.is-drawn .lens { opacity: 1; transform: none; }
-  .statement__art.is-drawn .pupil { opacity: 1; }
-  :global(html:not(.te-js)) .ring { stroke-dashoffset: 0; }
-  :global(html:not(.te-js)) .lens, :global(html:not(.te-js)) .pupil { opacity: 1; transform: none; }
-  @media (prefers-reduced-motion: reduce) {
-    .ring { stroke-dashoffset: 0; transition: none; }
-    .lens, .pupil { opacity: 1; transform: none; transition: none; }
-  }
-  .statement__role {
-    position: absolute;
-    font-size: var(--te-text-xs);
-    font-weight: var(--te-weight-semibold);
-    letter-spacing: var(--te-tracking-label);
-    text-transform: uppercase;
-    color: var(--te-text-muted);
-    white-space: nowrap;
-  }
-  .statement__role--1 { top: 2%; left: 50%; transform: translateX(-50%); }
-  .statement__role--2 { bottom: 0; left: 50%; transform: translateX(-50%); }
-  .statement__role--3 { top: 50%; left: 100%; transform: translate(1rem, -50%); color: var(--te-accent-text); }
-  .statement__text {
-    display: flex;
-    flex-direction: column;
-    gap: var(--te-space-6);
-    align-items: flex-start;
-  }
-  .statement__text em {
-    color: var(--te-moss-600);
-  }
-  .statement__body {
-    font-size: var(--te-text-lg);
     color: var(--te-text-muted);
     max-width: 44ch;
   }
-  @media (min-width: 64rem) {
-    .statement__grid {
-      grid-template-columns: 4fr 8fr;
-      gap: var(--te-space-9);
-    }
-  }
-  @media (max-width: 40rem) {
-    .statement__art { max-width: 14rem; }
-    .statement__role--3 { left: auto; right: -0.5rem; top: 102%; transform: none; }
-  }
-
-  /* ================= EMPLOYERS ================= */
-  .employers {
-    position: relative;
-    padding-block: var(--te-section);
-    overflow: hidden;
-  }
-  .employers :global(.employers__rings) {
-    position: absolute;
-    left: -20vw;
-    top: -10%;
-    width: 60vw;
-    color: rgb(247 245 240 / 0.05);
-  }
-  .employers__head {
-    position: relative;
-    display: grid;
-    gap: var(--te-space-6);
-  }
-  .employers__intro {
-    display: grid;
-    gap: var(--te-space-5);
-    color: var(--te-stone-300);
-    font-size: var(--te-text-lg);
-    align-content: end;
-  }
-  .employers__ctas {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--te-space-3);
-  }
-  .employers__note {
-    font-size: var(--te-text-sm);
-  }
-  .employers__board {
-    position: relative;
-    margin-top: var(--te-space-8);
-    overflow-x: auto;
-    padding-bottom: var(--te-space-4);
-  }
-  .employers__board > :global(*) {
-    min-width: 44rem;
-  }
-  .employers__points {
-    position: relative;
-    display: grid;
-    gap: var(--te-space-5);
-    margin-top: var(--te-space-8);
-  }
-  .employers__points > div {
-    padding-top: var(--te-space-4);
-    border-top: 1px solid rgb(247 245 240 / 0.2);
-  }
-  .employers__points dt {
-    font-weight: var(--te-weight-medium);
-  }
-  .employers__points dd {
-    margin: var(--te-space-2) 0 0;
-    color: var(--te-stone-300);
-    font-size: var(--te-text-sm);
-  }
-  @media (min-width: 64rem) {
-    .employers__head {
-      grid-template-columns: 6fr 5fr;
-      gap: var(--te-space-9);
-    }
-    .employers__points {
-      grid-template-columns: repeat(4, 1fr);
-    }
-  }
-
-  /* ================= TRUST ================= */
-  .trust {
-    padding-block: var(--te-section);
-  }
-  .trust__grid {
-    display: grid;
-    gap: var(--te-space-8);
-  }
-  .trust__head {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--te-space-5);
-  }
-  .trust__list {
+  .intro__links {
     list-style: none;
     padding: 0;
-    display: grid;
-    gap: 0 var(--te-space-7);
-  }
-  .trust__list li {
-    display: grid;
-    gap: var(--te-space-2);
-    padding-block: var(--te-space-6);
+    max-width: 30rem;
     border-top: 1px solid var(--te-border);
   }
-  .trust__n {
-    font-size: var(--te-text-2xl);
-    color: var(--te-moss-600);
-    line-height: 1;
-    margin-bottom: var(--te-space-3);
+  .intro__links a {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--te-space-4);
+    padding-block: var(--te-space-4);
+    border-bottom: 1px solid var(--te-border);
+    color: var(--te-text);
+    text-decoration: none;
   }
-  .trust__list h3 {
-    font-size: var(--te-text-lg);
-    font-weight: var(--te-weight-medium);
+  .intro__links .te-icon {
+    width: 1.1rem;
+    height: 1.1rem;
+    transition: transform var(--te-duration) var(--te-ease);
   }
-  .trust__list p {
+  .intro__links a:hover .te-icon {
+    transform: translateX(3px);
+  }
+  .intro__doc {
+    max-width: 26rem;
+  }
+  @media (min-width: 64rem) {
+    .intro__text {
+      grid-column: 1 / span 7;
+    }
+    .intro__doc {
+      grid-column: 9 / span 4;
+      align-self: end;
+      justify-self: end;
+      width: 100%;
+    }
+  }
+
+  .routes {
+    padding-bottom: var(--te-section);
+  }
+  .routes__grid {
+    display: grid;
+    border-top: 1px solid var(--te-text);
+  }
+  .route {
+    display: flex;
+    flex-direction: column;
+    gap: var(--te-space-3);
+    padding-block: var(--te-space-6);
+    border-bottom: 1px solid var(--te-border);
+  }
+  .route__title {
+    font-size: var(--te-text-md);
+    font-weight: var(--te-weight-semibold);
+    letter-spacing: 0;
+  }
+  .route__text {
     color: var(--te-text-muted);
     max-width: 36ch;
   }
+  .route__link {
+    margin-top: auto;
+    padding-top: var(--te-space-3);
+    align-self: flex-start;
+    color: var(--te-text);
+    font-weight: var(--te-weight-medium);
+    text-decoration: underline;
+    text-decoration-color: var(--te-border-strong);
+    text-underline-offset: 0.3em;
+  }
+  .route__link:hover {
+    text-decoration-color: currentColor;
+  }
   @media (min-width: 64rem) {
-    .trust__grid {
-      grid-template-columns: 5fr 7fr;
-      gap: var(--te-space-9);
+    .routes__grid {
+      grid-template-columns: repeat(3, 1fr);
+      column-gap: var(--te-column-gap);
     }
-    .trust__head {
-      position: sticky;
-      top: var(--te-space-10);
-      align-self: start;
-    }
-    .trust__list {
-      grid-template-columns: 1fr 1fr;
+    .route {
+      border-bottom: 0;
+      padding-right: var(--te-space-6);
     }
   }
 
-  /* ================= GUIDES ================= */
-  .guides {
-    padding-block: 0 var(--te-section);
+  .block-title {
+    font-size: var(--te-text-2xl);
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
   }
-  .guides__head {
+
+  .how {
+    padding-block: var(--te-section);
+    border-top: 1px solid var(--te-border);
+  }
+  .how__list > div {
     display: grid;
-    gap: var(--te-space-5);
-    align-items: end;
-    padding-bottom: var(--te-space-7);
+    gap: var(--te-space-2);
+    padding-block: var(--te-space-5);
+    border-top: 1px solid var(--te-border);
   }
-  .guides__text {
+  .how__list > div:first-child {
+    border-top: 0;
+    padding-top: 0;
+  }
+  .how__list dt {
+    font-weight: var(--te-weight-medium);
+  }
+  .how__list dd {
+    margin: 0;
     color: var(--te-text-muted);
-    max-width: 38ch;
+    max-width: 48ch;
   }
-  .guides__list {
-    list-style: none;
-    padding: 0;
-    display: grid;
-    gap: var(--te-space-6);
-  }
-  .guide {
-    display: grid;
-    gap: var(--te-space-3);
-    text-decoration: none;
-    color: inherit;
-  }
-  .guide__cover {
-    position: relative;
-    aspect-ratio: 4 / 3;
-    border-radius: var(--te-radius-xl);
-    overflow: hidden;
-    display: flex;
-    align-items: flex-end;
-    padding: var(--te-space-5);
-    transition: transform var(--te-duration-slow) var(--te-ease-reveal);
-  }
-  .guide:hover .guide__cover {
-    transform: scale(0.985);
-  }
-  .guide__cover--0 { background: #dfe7e1; color: var(--te-moss-700); }
-  .guide__cover--1 { background: var(--te-navy-900); color: var(--te-birch-50); }
-  .guide__cover--2 { background: #e9e4d8; color: var(--te-navy-900); }
-  .guide__cover svg {
-    position: absolute;
-    right: -12%;
-    top: -18%;
-    width: 75%;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 0.5;
-    opacity: 0.5;
-    transition: transform 1.2s var(--te-ease-reveal);
-  }
-  .guide:hover .guide__cover svg {
-    transform: rotate(12deg);
-  }
-  .guide__country {
-    position: relative;
-    font-size: var(--te-text-3xl);
-    line-height: 1;
-  }
-  .guide__meta {
+  .how__note {
+    margin-top: var(--te-space-5);
+    padding-top: var(--te-space-5);
+    border-top: 1px solid var(--te-border);
     font-size: var(--te-text-sm);
     color: var(--te-text-muted);
-    margin-top: var(--te-space-2);
-  }
-  .guide__title {
-    font-size: var(--te-text-lg);
-    font-weight: var(--te-weight-medium);
-    line-height: 1.3;
-  }
-  .guide:hover .guide__title {
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
-    text-decoration-thickness: 1px;
   }
   @media (min-width: 64rem) {
-    .guides__head {
-      grid-template-columns: 7fr 5fr;
+    .how__title {
+      grid-column: 1 / span 4;
     }
-    .guides__list {
-      grid-template-columns: repeat(3, 1fr);
+    .how__body {
+      grid-column: 6 / span 7;
+    }
+    .how__list > div {
+      grid-template-columns: 2fr 3fr;
+      gap: var(--te-space-6);
     }
   }
 
-  /* ================= FINAL ================= */
-  .final {
-    position: relative;
-    overflow: hidden;
+  .meaning {
     padding-block: var(--te-section);
-    background: radial-gradient(90% 120% at 100% 100%, #2a3d58 0%, var(--te-navy-900) 60%);
+    background: var(--te-surface-sunken);
   }
-  .final :global(.final__rings) {
-    position: absolute;
-    right: -10vw;
-    bottom: -40%;
-    width: 60vw;
-    color: rgb(123 194 154 / 0.12);
+  .meaning__label {
+    font-size: var(--te-text-sm);
+    font-weight: var(--te-weight-medium);
+    color: var(--te-text-muted);
+    letter-spacing: 0;
   }
-  .final__inner {
-    position: relative;
+  .meaning__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--te-space-6);
+    align-items: flex-start;
+  }
+  .meaning__text {
+    font-size: var(--te-text-2xl);
+    line-height: 1.3;
+    letter-spacing: -0.015em;
+    max-width: 30ch;
+  }
+  @media (min-width: 64rem) {
+    .meaning__label {
+      grid-column: 1 / span 4;
+      padding-top: 0.6em;
+    }
+    .meaning__body {
+      grid-column: 6 / span 7;
+    }
+  }
+
+  .offers {
+    padding-block: var(--te-section);
+  }
+  .offers__grid {
     display: grid;
-    gap: var(--te-space-7);
+    gap: var(--te-space-9);
   }
-  .final h2 {
-    max-width: 16ch;
+  .offer {
+    display: flex;
+    flex-direction: column;
+    gap: var(--te-space-4);
+  }
+  .offer__text {
+    color: var(--te-text-muted);
+    max-width: 40ch;
+  }
+  .offer__rows {
+    margin-top: var(--te-space-3);
+    border-top: 1px solid var(--te-text);
+  }
+  .offer__rows > div {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--te-space-5);
+    padding-block: var(--te-space-3);
+    border-bottom: 1px solid var(--te-border);
+    font-size: var(--te-text-sm);
+  }
+  .offer__rows dd {
+    margin: 0;
+    color: var(--te-text-muted);
+    text-align: right;
+  }
+  @media (min-width: 64rem) {
+    .offers__grid {
+      grid-template-columns: 1fr 1fr;
+      column-gap: calc(var(--te-column-gap) * 3);
+    }
   }
 </style>

@@ -178,10 +178,8 @@
 @layer te-utilities {
   /* Editorial serif display. Light weight, optical sizing on. */
   .te-serif {
-    font-family: var(--te-font-display);
-    font-weight: 330;
-    font-optical-sizing: auto;
-    letter-spacing: -0.018em;
+    font-weight: 400;
+    letter-spacing: -0.02em;
   }
   .te-serif em,
   em.te-serif {

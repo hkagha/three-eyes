@@ -46,10 +46,8 @@ const canonical = new URL(`/${isFallback ? "en" : lang}${path}`, site).href;
     <Header lang={lang} path={path} t={t} theme={headerTheme} />
     {
       isFallback && (
-        <div class="fallback-note" role="note" data-fallback-note>
-          <Icon name="globe" />
-          <span>{t.common.draftLanguageNotice}</span>
-          <button type="button" aria-label={t.common.close} data-dismiss><Icon name="close" /></button>
+        <div class="fallback-note" role="note">
+          <p class="te-page">{t.common.draftLanguageNotice}</p>
         </div>
       )
     }
@@ -80,30 +78,10 @@ const canonical = new URL(`/${isFallback ? "en" : lang}${path}`, site).href;
 
 <style>
   .fallback-note {
-    position: fixed;
-    left: var(--te-space-4);
-    bottom: var(--te-space-4);
-    z-index: 50;
-    max-width: min(26rem, calc(100vw - 2rem));
-    display: grid;
-    grid-template-columns: auto 1fr auto;
-    gap: var(--te-space-3);
-    align-items: start;
-    padding: var(--te-space-4);
-    border-radius: var(--te-radius-lg);
-    background: var(--te-navy-900);
-    color: var(--te-birch-50);
+    border-bottom: 1px solid var(--te-border);
+    padding-block: var(--te-space-3);
     font-size: var(--te-text-sm);
-    box-shadow: var(--te-shadow-3);
-  }
-  .fallback-note .te-icon {
-    width: 1.125rem;
-    height: 1.125rem;
-    margin-top: 0.15em;
-  }
-  .fallback-note button {
-    color: inherit;
-    opacity: 0.7;
+    color: var(--te-text-muted);
   }
   main:focus {
     outline: none;

@@ -39,8 +39,8 @@
 
   /* ---------- Typography ---------- */
   --te-font-sans: "Albert Sans Variable", "Albert Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  /* Display serif for headlines (editorial, as used by GS, BCG and J.P. Morgan); sans for UI and body. */
-  --te-font-display: "Newsreader Variable", "Newsreader", "Iowan Old Style", Georgia, serif;
+  /* One typeface for everything. Hierarchy comes from size and space, not from a second family. */
+  --te-font-display: var(--te-font-sans);
   --te-font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, monospace;
 
   /* Fluid scale, 360px to 1440px viewport. Ratio ~1.2 on mobile, ~1.28 on desktop. */
@@ -52,8 +52,8 @@
   --te-text-2xl: clamp(1.75rem, 1.5rem + 1.1vw, 2.5rem);
   --te-text-3xl: clamp(2.25rem, 1.8rem + 2vw, 3.5rem);
   --te-text-4xl: clamp(2.75rem, 2rem + 3.4vw, 5rem);
-  --te-text-5xl: clamp(3rem, 1.7rem + 4.6vw, 6.25rem);
-  --te-text-6xl: clamp(3.5rem, 1.8rem + 7.8vw, 9.5rem);
+  --te-text-5xl: clamp(2.5rem, 1.6rem + 3.4vw, 4.75rem);
+  --te-text-6xl: clamp(2.75rem, 1.6rem + 4.4vw, 5.75rem);
 
   --te-weight-regular: 400;
   --te-weight-medium: 520;
@@ -89,8 +89,8 @@
   --te-column-gap: clamp(1rem, 0.6rem + 1.6vw, 2rem);
 
   /* ---------- Shape ---------- */
-  --te-radius-sm: 4px; /* Inputs, tags */
-  --te-radius-md: 8px; /* Buttons, cards */
+  --te-radius-sm: 2px; /* Tags */
+  --te-radius-md: 2px; /* Buttons, inputs, cards */
   --te-radius-lg: 16px; /* Media, panels */
   --te-radius-xl: 28px; /* Tiles */
   --te-radius-2xl: 40px; /* Hero media */

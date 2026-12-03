@@ -8,7 +8,7 @@ const banned = [
   /\bunlock/i, /\belevat/i, /\bseamless/i, /\brevolutioni[sz]/i, /\bempower/i, /game[- ]changer/i,
   /cutting[- ]edge/i, /\bleverag/i, /\bsupercharg/i, /\bharness/i, /\bdelve/i, /\brobust/i,
   /\beffortless/i, /next[- ]level/i, /fast[- ]paced world/i, /best[- ]in[- ]class/i, /world[- ]class/i,
-  /not just .{1,40} but /i, /!(?!=)/, /—/, /\bguarantee[ds]?\b(?! about)/i, /\bcertified\b/i,
+  /not just .{1,40} but /i, /!(?!=)/, /—/, /(?<!not a )\bguarantee[ds]?\b(?! about)/i, /\bcertified\b/i,
   /we take (full )?responsibility/i,
   /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u,
 ];

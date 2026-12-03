@@ -9,13 +9,15 @@ type Faq = { q: string; a: string };
 
 export const enPages = {
   cvSeal: {
-    subnav: {
-      name: "CV seal",
+    toc: {
+      label: "On this page",
       links: [
-        ["Overview", "#top"],
+        ["Who it is for", "#for"],
         ["What we check", "#checked"],
         ["How it works", "#process"],
         ["Price", "#price"],
+        ["Your control", "#control"],
+        ["If a line cannot be confirmed", "#not-confirmed"],
         ["Questions", "#faq"],
       ],
     },
@@ -25,7 +27,7 @@ export const enPages = {
       { label: "Languages", example: "Swedish, professional level", method: "Certificate checked with the issuer", evidence: "Certificate copy on file", time: "Fast when you upload the certificate" },
       { label: "Certificates", example: "PRINCE2 Practitioner", method: "Checked in the issuer's public register", evidence: "Register entry on file", time: "Usually confirmed online" },
     ],
-    tabsLabels: { method: "How we check it", evidence: "Evidence we keep", time: "Timing" },
+    tabsLabels: { item: "On your CV", method: "How we check it", evidence: "Evidence we keep", time: "Timing" },
     illustration: "Illustration. A real anonymised report replaces it before launch.",
     activity: {
       title: "Who opened your report",
@@ -45,35 +47,35 @@ export const enPages = {
     description:
       "Get every line of your CV checked by Three Eyes and share the result with employers through one code. SEK 1,490 incl. VAT, valid 36 months.",
     hero: {
-      label: "CV seal for jobseekers",
-      heading: "Your CV, checked line by line.",
+      label: "For jobseekers",
+      heading: "CV seal",
       lead: "We confirm your education, jobs, languages and certificates with the people and records behind them. Employers enter your code and see what was confirmed, how and when.",
       cta: { label: "Verify my CV", path: "/login/?next=seal" } as Cta,
       secondary: { label: "See a sample report", path: "/cv-seal/#sample" } as Cta,
     },
     audiences: {
-      label: "Made for where you are",
+      label: "Who it is for",
       items: [
         {
           title: "Experienced professionals",
-          text: "For roles where trust matters. Let employers check your record in minutes instead of weeks.",
+          text: "For senior and trusted roles, where employers check references closely.",
           path: "/cv-seal/professionals/",
         },
         {
           title: "International talent",
-          text: "Make degrees and employers from abroad easy to trust for employers in the Nordics, the Baltics and Poland.",
+          text: "For people whose degrees or employers are outside the country where they apply.",
           path: "/cv-seal/international/",
         },
         {
           title: "Graduates",
-          text: "Your first job, with your degree, internships and languages already confirmed.",
+          text: "For a first job, with degree, internships and languages confirmed.",
           path: "/cv-seal/graduates/",
         },
       ],
     },
     checked: {
       label: "What we check",
-      heading: "Every line, with the evidence we keep for it.",
+      heading: "What we check",
       intro: "Each line on your report is marked Verified or Not verified. There is nothing in between, and every Verified line has evidence on file.",
       rows: [
         ["Degrees and diplomas", "Confirmed with the school or the national register"],
@@ -93,7 +95,7 @@ export const enPages = {
     },
     process: {
       label: "How it works",
-      heading: "From payment to report in four steps",
+      heading: "How it works",
       steps: [
         { title: "Create your account and upload your CV", text: "PDF, Word or a photo. You check what we read and correct anything we got wrong." },
         { title: "Pay once", text: "Card or your local payment method. The check starts straight away." },
@@ -113,8 +115,8 @@ export const enPages = {
       ],
     },
     control: {
-      label: "You stay in control",
-      heading: "You choose who sees your report.",
+      label: "Your control",
+      heading: "Your control",
       points: [
         "Employers need your code and must sign in to open the report.",
         "You can see which companies opened it, and when.",
@@ -124,8 +126,8 @@ export const enPages = {
       ],
     },
     notConfirmed: {
-      label: "If something can't be confirmed",
-      heading: "You see it first.",
+      label: "If a line cannot be confirmed",
+      heading: "If a line cannot be confirmed",
       text: "If a source doesn't answer or says something different from your CV, we ask you about it before anything is published. You can correct the line or remove it from the report. Lines we couldn't confirm are marked Not verified, never hidden.",
     },
     faq: {
@@ -154,8 +156,8 @@ export const enPages = {
       ] as Faq[],
     },
     cta: {
-      heading: "Ready when you are.",
-      text: "Upload your CV, check what we read, and pay. We start straight away.",
+      heading: "Start with your CV",
+      text: "Create an account, upload your CV and pay. The check starts straight away.",
       button: { label: "Verify my CV", path: "/login/?next=seal" } as Cta,
     },
   },

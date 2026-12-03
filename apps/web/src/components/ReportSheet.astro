@@ -1,225 +1,154 @@
 ---
-/**
- * The CV seal report, drawn as a sheet of paper. With `animate`, each line
- * moves from "Checking" to its final status in turn (final state shown at once
- * when the user prefers reduced motion).
- */
+/** A CV seal report excerpt, drawn flat as a document. Sample data. */
 import type { Copy } from "../content/copy/en";
 import Icon from "./Icon.astro";
 interface Props {
   t: Copy;
-  animate?: boolean;
   class?: string;
 }
-const { t, animate = false, class: cls } = Astro.props;
+const { t, class: cls } = Astro.props;
 const r = t.home.report;
 ---
-<div class:list={["sheet", cls, { "sheet--animate": animate }]} role="img" aria-label={`${r.caption}: ${r.summary}`}>
-  <div class="sheet__top">
-    <svg viewBox="0 0 48 64" aria-hidden="true" class="sheet__mark">
-      <g fill="none" stroke="#1B2A41" stroke-width="2.6"><circle cx="24" cy="23" r="18"></circle><circle cx="24" cy="41" r="18"></circle></g>
-      <path fill="#3D7A57" d="M8.41 32A18 18 0 0 0 39.59 32A18 18 0 0 0 8.41 32z"></path>
-      <circle cx="24" cy="32" r="4.5" fill="#fff"></circle>
-    </svg>
-    <span class="sheet__brand">Three Eyes · CV seal</span>
-    <span class="sheet__sample">{t.common.sample}</span>
+<figure class:list={["doc", cls]}>
+  <div class="doc__page">
+    <div class="doc__top">
+      <svg viewBox="0 0 48 64" aria-hidden="true" class="doc__mark">
+        <g fill="none" stroke="#1B2A41" stroke-width="2.6"><circle cx="24" cy="23" r="18"></circle><circle cx="24" cy="41" r="18"></circle></g>
+        <path fill="#3D7A57" d="M8.41 32A18 18 0 0 0 39.59 32A18 18 0 0 0 8.41 32z"></path>
+        <circle cx="24" cy="32" r="4.5" fill="#fff"></circle>
+      </svg>
+      <span>Three Eyes · CV seal report</span>
+    </div>
+    <div class="doc__who">
+      <p class="doc__name">{r.candidate}</p>
+      <p class="doc__meta">{r.issued}</p>
+      <p class="doc__meta doc__code">{r.code}</p>
+    </div>
+    <table class="doc__table">
+      <caption class="te-visually-hidden">{r.caption}</caption>
+      <tbody>
+        {
+          r.lines.map((l) => (
+            <tr>
+              <th scope="row">
+                <span class="doc__item">{l.item}</span>
+                <span class="doc__detail">{l.detail}</span>
+              </th>
+              <td>
+                {l.verified ? (
+                  <span class="doc__status doc__status--ok"><Icon name="verified" />{t.common.verified}</span>
+                ) : (
+                  <span class="doc__status"><Icon name="unverified" />{t.common.notVerified}</span>
+                )}
+              </td>
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+    <div class="doc__foot">
+      <span>{r.summary}</span>
+      <span>{r.signed}</span>
+    </div>
   </div>
-  <div class="sheet__who">
-    <p class="sheet__name">{r.candidate}</p>
-    <p class="sheet__meta">{r.issued}</p>
-    <p class="sheet__code">{r.code}</p>
-  </div>
-  <ul class="sheet__lines" role="list" aria-hidden="true">
-    {
-      r.lines.map((l, i) => (
-        <li style={`--i:${i}`}>
-          <div>
-            <p class="sheet__item">{l.item}</p>
-            <p class="sheet__detail">{l.detail}</p>
-          </div>
-          <span class="sheet__status">
-            <span class="te-status sheet__checking">
-              <span class="dot" />
-              {t.common.checking}
-            </span>
-            {l.verified ? (
-              <span class="te-status te-status--verified sheet__final">
-                <Icon name="verified" />
-                {t.common.verified}
-              </span>
-            ) : (
-              <span class="te-status te-status--unverified sheet__final">
-                <Icon name="unverified" />
-                {t.common.notVerified}
-              </span>
-            )}
-          </span>
-        </li>
-      ))
-    }
-  </ul>
-  <div class="sheet__foot">
-    <span class="sheet__summary">{r.summary}</span>
-    <span class="sheet__sign">{r.signed}</span>
-  </div>
-</div>
-
+  <figcaption>{r.caption}</figcaption>
+</figure>
 <style>
-  .sheet {
-    --paper: #fffdf9;
-    position: relative;
-    background: var(--paper);
+  .doc {
+    display: grid;
+    gap: var(--te-space-3);
+  }
+  .doc__page {
+    background: #fff;
+    border: 1px solid var(--te-border);
+    padding: clamp(1.25rem, 0.8rem + 1.6vw, 2.25rem);
     color: var(--te-navy-900);
-    border-radius: 18px;
-    padding: clamp(1.25rem, 0.9rem + 1.4vw, 2rem);
-    box-shadow: var(--te-shadow-paper);
     font-size: 0.875rem;
-    width: 100%;
   }
-  .sheet::after {
-    /* paper grain */
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    pointer-events: none;
-    opacity: 0.35;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.1 0 0 0 0 0.15 0 0 0 0 0.25 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  .doc figcaption {
+    font-size: var(--te-text-xs);
+    color: var(--te-text-muted);
   }
-  .sheet__top {
+  .doc__top {
     display: flex;
     align-items: center;
     gap: 0.6rem;
     padding-bottom: 1rem;
-    border-bottom: 1px solid #ebe7de;
-  }
-  .sheet__mark {
-    height: 1.6rem;
-    width: auto;
-  }
-  .sheet__brand {
+    border-bottom: 1px solid var(--te-border);
     font-size: 0.75rem;
-    font-weight: 600;
     letter-spacing: 0.02em;
   }
-  .sheet__sample {
-    margin-left: auto;
-    font-size: 0.6875rem;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--te-stone-600);
-    border: 1px solid #e4e0d5;
-    border-radius: 999px;
-    padding: 0.2em 0.7em;
+  .doc__mark {
+    height: 1.4rem;
+    width: auto;
   }
-  .sheet__who {
-    padding-block: 1.1rem 0.4rem;
+  .doc__who {
+    padding-block: 1.25rem 1rem;
   }
-  .sheet__name {
-    font-family: var(--te-font-display);
-    font-size: 1.5rem;
-    font-weight: 380;
-    letter-spacing: -0.015em;
-    line-height: 1.1;
+  .doc__name {
+    font-size: 1.25rem;
+    font-weight: 500;
+    letter-spacing: -0.01em;
   }
-  .sheet__meta,
-  .sheet__code {
+  .doc__meta {
     font-size: 0.75rem;
     color: var(--te-stone-600);
-    margin-top: 0.3rem;
+    margin-top: 0.25rem;
   }
-  .sheet__code {
+  .doc__code {
     font-family: var(--te-font-mono);
     letter-spacing: 0.06em;
   }
-  .sheet__lines {
-    list-style: none;
-    padding: 0;
+  .doc__table {
+    width: 100%;
+    border-collapse: collapse;
   }
-  .sheet__lines li {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 1rem;
+  .doc__table th,
+  .doc__table td {
     padding-block: 0.85rem;
-    border-bottom: 1px solid #efebe3;
+    border-top: 1px solid var(--te-border);
+    vertical-align: top;
   }
-  .sheet__item {
-    font-weight: 560;
-    line-height: 1.3;
+  .doc__table th {
+    text-align: left;
+    font-weight: inherit;
   }
-  .sheet__detail {
+  .doc__table td {
+    text-align: right;
+    white-space: nowrap;
+    padding-left: 1rem;
+  }
+  .doc__item {
+    display: block;
+    font-weight: 500;
+  }
+  .doc__detail {
+    display: block;
     font-size: 0.75rem;
     color: var(--te-stone-600);
     margin-top: 2px;
   }
-  .sheet__status {
-    display: grid;
-    flex: none;
-    justify-items: end;
-  }
-  .sheet__status > * {
-    grid-area: 1 / 1;
+  .doc__status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
     font-size: 0.75rem;
-  }
-  .sheet__checking {
     color: var(--te-stone-600);
-    background: transparent;
-    opacity: 0;
   }
-  .dot {
-    width: 0.5rem;
-    height: 0.5rem;
-    border-radius: 50%;
-    border: 1.5px solid currentColor;
-    border-right-color: transparent;
-    animation: spin 0.9s linear infinite;
+  .doc__status--ok {
+    color: var(--te-moss-700);
   }
-  @keyframes spin {
-    to { transform: rotate(360deg); }
+  .doc__status .te-icon {
+    width: 0.95rem;
+    height: 0.95rem;
+    stroke-width: 1.75;
   }
-  .sheet__foot {
+  .doc__foot {
     display: flex;
     justify-content: space-between;
-    align-items: center;
     gap: 1rem;
-    padding-top: 1rem;
-  }
-  .sheet__summary {
-    font-weight: 600;
-  }
-  .sheet__sign {
-    font-family: var(--te-font-display);
-    font-style: italic;
-    color: var(--te-stone-600);
-  }
-
-  /* Animated sequence */
-  @media (prefers-reduced-motion: no-preference) {
-    .sheet--animate .sheet__checking {
-      animation: show-checking 1.1s steps(1, end) both;
-      animation-delay: calc(0.9s + var(--i) * 0.75s);
-    }
-    .sheet--animate .sheet__final {
-      animation: stamp 0.55s var(--te-ease-reveal) both;
-      animation-delay: calc(2s + var(--i) * 0.75s);
-    }
-    .sheet--animate .sheet__summary,
-    .sheet--animate .sheet__sign {
-      animation: fade 0.8s ease both;
-      animation-delay: 5.2s;
-    }
-  }
-  @keyframes show-checking {
-    0% { opacity: 1; }
-    100% { opacity: 0; }
-  }
-  @keyframes stamp {
-    from { opacity: 0; transform: scale(0.85); }
-    to { opacity: 1; transform: none; }
-  }
-  @keyframes fade {
-    from { opacity: 0; }
+    padding-top: 0.85rem;
+    border-top: 1px solid var(--te-navy-900);
+    font-size: 0.75rem;
   }
 </style>

@@ -1,8 +1,6 @@
 /* Entry point: fonts, tokens, base and components in the right order. */
 @import "@fontsource-variable/albert-sans/index.css";
 @import "@fontsource-variable/albert-sans/wght-italic.css";
-@import "@fontsource-variable/newsreader/opsz.css";
-@import "@fontsource-variable/newsreader/opsz-italic.css";
 @import "./tokens.css";
 @import "./base.css";
 @import "./components.css";

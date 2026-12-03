@@ -7,24 +7,50 @@ interface Props {
   labelledBy?: string;
 }
 const { lang, t } = Astro.props;
-const c = t.home.doors.code;
+const c = t.common.codeForm;
 const id = "code-" + Math.random().toString(36).slice(2, 7);
 ---
-<form class="te-stack" style="--te-stack-gap: var(--te-space-2)" action={href(lang, "/verify/")} method="get">
-  <label class="te-field__label" for={id}>{c.inputLabel}</label>
-  <div class="te-inline-form">
-    <input
-      class="te-input te-code-input"
-      id={id}
-      name="code"
-      type="text"
-      inputmode="text"
-      autocomplete="off"
-      autocapitalize="characters"
-      spellcheck="false"
-      placeholder={c.placeholder}
-      required
-    />
+<form class="code-form" action={href(lang, "/verify/")} method="get">
+  <label class="code-form__label" for={id}>{c.label}</label>
+  <div class="code-form__row">
+    <input class="code-form__input" id={id} name="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder={c.placeholder} required />
     <button class="te-button" type="submit">{c.submit}</button>
   </div>
 </form>
+<style>
+  .code-form {
+    display: grid;
+    gap: var(--te-space-2);
+  }
+  .code-form__label {
+    font-size: var(--te-text-sm);
+    color: var(--te-text-muted);
+  }
+  .code-form__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--te-space-3);
+    align-items: end;
+  }
+  .code-form__input {
+    flex: 1 1 10rem;
+    min-height: 3rem;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid var(--te-text);
+    border-radius: 0;
+    background: transparent;
+    font-family: var(--te-font-mono);
+    font-size: 1.0625rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--te-text);
+  }
+  .code-form__input::placeholder {
+    color: var(--te-stone-400);
+  }
+  .code-form__input:focus-visible {
+    outline: none;
+    border-bottom: 2px solid var(--te-focus);
+  }
+</style>
