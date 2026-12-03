@@ -45,6 +45,8 @@ const wsName = area === "staff" ? "Verification desk" : s.companyName;
           ))}
         </ul>
       </nav>
+      {area === "company" && s.staffRole && <a class="side__switch" href="/staff/">Go to the verification desk</a>}
+      {area === "staff" && s.companyId && <a class="side__switch" href="/app/">Go to {s.companyName}</a>}
       <div class="side__foot">
         {area === "company" && days !== null && <p class="side__trial">Trial · {days} {days === 1 ? "day" : "days"} left</p>}
         {area === "company" && s.companyStatus === "expired" && <p class="side__trial">Trial ended · read-only</p>}
@@ -74,6 +76,8 @@ const wsName = area === "staff" ? "Verification desk" : s.companyName;
       .crumbs a:hover { color: var(--ink); }
       .side__ws { cursor: default; }
       .top__end { margin-left: auto; }
+      .side__switch { display: block; margin-top: 1.25rem; padding: 0.5rem 0.75rem; font-size: 0.8125rem; color: var(--muted); text-decoration: none; border-top: 1px solid var(--line); }
+      .side__switch:hover { color: var(--ink); }
       .empty { padding: 3rem 2rem; text-align: center; border: 1px dashed var(--te-stone-300); border-radius: 6px; color: var(--muted); display: grid; gap: 0.75rem; justify-items: center; }
       .empty b { color: var(--ink); font-size: 1rem; font-weight: 500; }
       .flash { padding: 0.75rem 1rem; border-radius: 4px; background: var(--te-moss-50); color: var(--te-moss-700); margin-bottom: 1.25rem; }
