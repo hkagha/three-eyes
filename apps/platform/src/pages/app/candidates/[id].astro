@@ -1,24 +1,39 @@
 ---
 import App from "../../../layouts/App.astro";
-import { db } from "../../../lib/env";
+import { db, files } from "../../../lib/env";
 import { getCandidate, addLines } from "../../../lib/repo/candidates";
+import { uploadCv, listCvDocuments, fileTypeLabel, CV_ACCEPT } from "../../../lib/repo/documents";
 import { scopeOf, str } from "../../../lib/scope-from";
 import { canManageJobs } from "../../../lib/scope";
 import { labels, fmtDate } from "../../../lib/job-form";
+import CvViewer from "../../../components/CvViewer.astro";
 const s = scopeOf(Astro.locals.session)!;
 const id = Astro.params.id!;
 let lineError = "";
+let uploadError = "";
 if (Astro.request.method === "POST" && canManageJobs(s)) {
   const f = await Astro.request.formData();
+  if (str(f.get("intent")) === "upload") {
+    const file = f.get("cv");
+    const r = file instanceof File
+      ? await uploadCv(db(), files(), s, id, { name: file.name, type: file.type, bytes: new Uint8Array(await file.arrayBuffer()) })
+      : { error: "Choose a file to upload." };
+    if ("id" in r) return Astro.redirect(`/app/candidates/${id}/`, 303);
+    uploadError = r.error;
+  } else {
   const title = str(f.get("title")).trim();
   if (title.length < 2) lineError = "Enter what the CV says, for example a job title or a degree.";
   else {
     await addLines(db(), s, id, [{ kind: str(f.get("kind")), title, organisation: str(f.get("organisation")).trim(), period: str(f.get("period")).trim() }]);
     return Astro.redirect(`/app/candidates/${id}/`, 303);
   }
+  }
 }
 const d = await getCandidate(db(), s, id);
 if (!d) return new Response("Not found", { status: 404 });
+const docs = await listCvDocuments(db(), s, id);
+const current = docs[0];
+const kb = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
 const { candidate: c, applications, lines } = d;
 const verified = lines.filter((l) => l.status === "verified").length;
 const groups = [["experience", "Experience"], ["education", "Education"], ["language", "Languages"], ["certificate", "Certificates"], ["other", "Other"]] as const;
@@ -68,12 +83,39 @@ const initials = c.name.split(/\s+/).slice(0, 2).map((x) => x[0]?.toUpperCase())
           </form>
         </details>
       )}
-    </section>
-    <aside aria-labelledby="apps-h">
-      <h2 id="apps-h" class="h">Applications</h2>
+      <h2 id="apps-h" class="h apps-h">Applications</h2>
       <ul class="apps" role="list">
         {applications.map((a) => <li><a href={`/app/jobs/${a.job_id}/`}>{a.job_title}</a><span>{labels.stage[a.stage]} · {fmtDate(a.created_at)}</span></li>)}
       </ul>
+    </section>
+    <aside class="orig" aria-labelledby="cv-h">
+      <div class="orig__head">
+        <h2 id="cv-h" class="h">Original CV</h2>
+        {current && <a class="orig__open" href={`/app/documents/${current.id}/`} target="_blank" rel="noopener">Open in new tab</a>}
+      </div>
+      {current && current.mime_type === "application/pdf" && (
+        <CvViewer src={`/app/documents/${current.id}/`} filename={current.filename} />
+      )}
+      {current && current.mime_type !== "application/pdf" && (
+        <p class="orig__note">Word files can't be shown here. <a href={`/app/documents/${current.id}/?download`}>Download {current.filename}</a></p>
+      )}
+      {!current && <p class="orig__empty">No CV on file. Upload the candidate's CV to read it next to the lines you check.</p>}
+      {docs.length > 0 && (
+        <ul class="docs" role="list">
+          {docs.map((doc, i) => (
+            <li><a href={`/app/documents/${doc.id}/`} target="_blank" rel="noopener">{doc.filename}</a><span>{fileTypeLabel(doc.mime_type)} · {kb(doc.size_bytes)} · {fmtDate(doc.created_at)}{i === 0 && docs.length > 1 && " · current"}</span></li>
+          ))}
+        </ul>
+      )}
+      {canManageJobs(s) && (
+        <form method="post" enctype="multipart/form-data" class="upload">
+          <input type="hidden" name="intent" value="upload" />
+          <label class="f"><span>{current ? "Upload a newer version" : "Upload CV"}</span><input type="file" name="cv" accept={CV_ACCEPT} required aria-describedby="cv-hint" /></label>
+          <p id="cv-hint" class="hint">PDF or Word (.docx), up to 10 MB. Stored in the EU.</p>
+          {uploadError && <em role="alert">{uploadError}</em>}
+          <button class="btn" type="submit">Upload</button>
+        </form>
+      )}
     </aside>
   </div>
 </App>
@@ -87,7 +129,7 @@ const initials = c.name.split(/\s+/).slice(0, 2).map((x) => x[0]?.toUpperCase())
   .summary > div:first-child { padding-left: 0; }
   .summary > div + div { border-left: 1px solid var(--line); }
   .summary b { display: flex; align-items: center; gap: 0.5rem; font-weight: 500; }
-  .split { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 3rem; align-items: start; }
+  .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 3rem; align-items: start; }
   .h { font-size: 1rem; font-weight: 500; margin-bottom: 0.5rem; }
   .group { margin-top: 1rem; }
   .group__h { font-size: 0.75rem; color: var(--muted); padding-bottom: 0.4rem; border-bottom: 1px solid var(--ink); }
@@ -104,9 +146,22 @@ const initials = c.name.split(/\s+/).slice(0, 2).map((x) => x[0]?.toUpperCase())
   .f span { font-size: 0.75rem; color: var(--muted); }
   .f input, .f select { height: 2.125rem; padding: 0 0.6rem; border: 1px solid var(--te-stone-300); border-radius: 4px; background: var(--paper); }
   em { font-style: normal; color: var(--te-clay-600); font-size: 0.75rem; }
+  .apps-h { margin-top: 2.5rem; }
+  .orig { position: sticky; top: 1.25rem; display: grid; gap: 0.75rem; }
+  .orig__head { display: flex; justify-content: space-between; align-items: baseline; }
+  .orig__head .h { margin: 0; }
+  .orig__open { font-size: 0.8125rem; color: var(--muted); }
+  .orig__empty, .orig__note { padding: 1.25rem; border: 1px dashed var(--te-stone-300); border-radius: 6px; color: var(--muted); font-size: 0.875rem; }
+  .docs { list-style: none; padding: 0; border-top: 1px solid var(--line); }
+  .docs li { display: grid; gap: 0.1rem; padding: 0.55rem 0; border-bottom: 1px solid var(--line); font-size: 0.8125rem; }
+  .docs a { color: var(--ink); overflow-wrap: anywhere; }
+  .docs span { color: var(--muted); font-size: 0.75rem; }
+  .upload { display: grid; gap: 0.4rem; justify-items: start; }
+  .upload input[type=file] { font-size: 0.8125rem; max-width: 100%; }
+  .hint { font-size: 0.75rem; color: var(--muted); }
   .apps { list-style: none; padding: 0; border-top: 1px solid var(--ink); }
   .apps li { display: grid; gap: 0.1rem; padding: 0.75rem 0; border-bottom: 1px solid var(--line); }
   .apps a { color: var(--ink); font-weight: 500; text-decoration: none; }
   .apps span { font-size: 0.8125rem; color: var(--muted); }
-  @media (max-width: 62rem) { .split { grid-template-columns: 1fr; } .summary { grid-template-columns: 1fr; } .summary > div + div { border-left: 0; padding-left: 0; } }
+  @media (max-width: 62rem) { .split { grid-template-columns: 1fr; } .orig { position: static; } .summary { grid-template-columns: 1fr; } .summary > div + div { border-left: 0; padding-left: 0; } }
 </style>

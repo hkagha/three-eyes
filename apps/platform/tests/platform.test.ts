@@ -144,3 +144,50 @@ describe("company isolation", () => {
     expect(actions).toEqual(expect.arrayContaining(["company_created", "job_created", "job_published"]));
   });
 });
+
+describe("CV documents", () => {
+  const pdf = new TextEncoder().encode("%PDF-1.7\n1 0 obj<<>>endobj\n%%EOF");
+  it("stores a PDF under the company's prefix, lists it, and logs every opening", async () => {
+    const { testFiles } = await import("./files-shim");
+    const { uploadCv, listCvDocuments, openCvDocument } = await import("../src/lib/repo/documents");
+    const files = testFiles();
+    const s = await companyFor(db, "hr@example.se", "556100-0001");
+    const j = (await createJob(db, s, job)) as { id: string };
+    const a = (await addCandidateToJob(db, s, j.id, { name: "Ida Berg", email: "ida@example.se" })) as { candidateId: string };
+    const r = await uploadCv(db, files, s, a.candidateId, { name: "../../Ida CV.pdf", type: "text/plain", bytes: pdf });
+    expect("id" in r).toBe(true);
+    const [key] = [...files.store.keys()];
+    expect(key.startsWith(`companies/${s.companyId}/candidates/${a.candidateId}/cv/`)).toBe(true);
+    const docs = await listCvDocuments(db, s, a.candidateId);
+    expect(docs[0].filename).toBe("Ida CV.pdf");
+    expect(docs[0].mime_type).toBe("application/pdf");
+    const o = await openCvDocument(db, files, s, docs[0].id);
+    expect(o?.size).toBe(pdf.byteLength);
+    const logged = db.raw.prepare("SELECT COUNT(*) AS n FROM audit_log WHERE action = 'cv_opened'").get() as { n: number };
+    expect(logged.n).toBe(1);
+  });
+  it("refuses files that are not PDF or Word, whatever their name says", async () => {
+    const { testFiles } = await import("./files-shim");
+    const { uploadCv } = await import("../src/lib/repo/documents");
+    const files = testFiles();
+    const s = await companyFor(db, "hr@example.se", "556100-0002");
+    const j = (await createJob(db, s, job)) as { id: string };
+    const a = (await addCandidateToJob(db, s, j.id, { name: "Ida Berg", email: "ida@example.se" })) as { candidateId: string };
+    const r = await uploadCv(db, files, s, a.candidateId, { name: "cv.pdf", type: "application/pdf", bytes: new TextEncoder().encode("<html>") });
+    expect(r).toEqual({ error: expect.stringContaining("PDF") });
+    expect(files.store.size).toBe(0);
+  });
+  it("keeps one company's CVs away from another company", async () => {
+    const { testFiles } = await import("./files-shim");
+    const { uploadCv, openCvDocument, listCvDocuments } = await import("../src/lib/repo/documents");
+    const files = testFiles();
+    const a = await companyFor(db, "a@example.se", "556100-0003");
+    const b = await companyFor(db, "b@example.se", "556100-0004");
+    const j = (await createJob(db, a, job)) as { id: string };
+    const c = (await addCandidateToJob(db, a, j.id, { name: "Ida Berg", email: "ida@example.se" })) as { candidateId: string };
+    const r = (await uploadCv(db, files, a, c.candidateId, { name: "cv.pdf", type: "", bytes: pdf })) as { id: string };
+    expect(await openCvDocument(db, files, b, r.id)).toBeNull();
+    expect(await listCvDocuments(db, b, c.candidateId)).toEqual([]);
+    expect(await uploadCv(db, files, b, c.candidateId, { name: "cv.pdf", type: "", bytes: pdf })).toEqual({ error: "Candidate not found." });
+  });
+});

@@ -1,0 +1,48 @@
+---
+/**
+ * Shows a stored PDF CV as pages on the page itself, the same in every browser and on phones,
+ * instead of relying on each browser's own PDF plugin.
+ */
+interface Props { src: string; filename: string }
+const { src, filename } = Astro.props;
+---
+<div class="cvv" data-src={src} role="region" aria-label={`Original CV: ${filename}`} tabindex="0">
+  <p class="cvv__status">Loading the CV…</p>
+</div>
+<script>
+  import * as pdfjs from "pdfjs-dist";
+  import worker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
+  pdfjs.GlobalWorkerOptions.workerSrc = worker;
+
+  async function render(el: HTMLElement) {
+    const status = el.querySelector(".cvv__status")!;
+    try {
+      const pdf = await pdfjs.getDocument({ url: el.dataset.src!, isEvalSupported: false }).promise;
+      const width = el.clientWidth - 32;
+      const ratio = window.devicePixelRatio || 1;
+      for (let n = 1; n <= pdf.numPages; n++) {
+        const page = await pdf.getPage(n);
+        const base = page.getViewport({ scale: 1 });
+        const vp = page.getViewport({ scale: (width / base.width) * ratio });
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.floor(vp.width);
+        canvas.height = Math.floor(vp.height);
+        canvas.style.width = `${width}px`;
+        canvas.setAttribute("aria-label", `Page ${n} of ${pdf.numPages}`);
+        canvas.setAttribute("role", "img");
+        el.append(canvas);
+        await page.render({ canvas, viewport: vp }).promise;
+      }
+      status.remove();
+    } catch {
+      status.textContent = "This CV could not be shown here. Use “Open in new tab” instead.";
+    }
+  }
+  document.querySelectorAll<HTMLElement>(".cvv").forEach(render);
+</script>
+<style>
+  .cvv { display: grid; justify-items: center; gap: 1rem; padding: 1rem; max-height: min(76vh, 56rem); overflow: auto; background: var(--te-birch-100, #efece6); border: 1px solid var(--line); border-radius: 6px; }
+  .cvv:focus-visible { outline: 2px solid var(--te-navy-700, #1d2a3a); outline-offset: 2px; }
+  .cvv canvas { display: block; background: #fff; box-shadow: 0 1px 2px rgb(20 24 30 / 0.08), 0 4px 16px rgb(20 24 30 / 0.06); }
+  .cvv__status { font-size: 0.875rem; color: var(--muted); padding: 2rem 0; }
+</style>

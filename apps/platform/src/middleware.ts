@@ -14,7 +14,7 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
   }
   if (path.startsWith("/app/") && !ctx.locals.session?.companyId) return ctx.redirect("/signup/");
   const res = await next();
-  res.headers.set("X-Frame-Options", "DENY");
+  if (!res.headers.has("X-Frame-Options")) res.headers.set("X-Frame-Options", "DENY");
   res.headers.set("Referrer-Policy", "same-origin");
   res.headers.set("X-Content-Type-Options", "nosniff");
   res.headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
