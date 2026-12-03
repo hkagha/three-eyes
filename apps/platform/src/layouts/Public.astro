@@ -1,0 +1,42 @@
+---
+import "@three-eyes/design-system/styles.css";
+import "@three-eyes/design-system/app.css";
+import Logo from "../components/Logo.astro";
+interface Props { title: string }
+const { title } = Astro.props;
+---
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>{title} · Three Eyes</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body class="app pub">
+    <header class="pub__top"><a href="/"><Logo /></a></header>
+    <main id="main" class="pub__main"><slot /></main>
+    <footer class="pub__foot">Your data is stored in the EU.</footer>
+    <style is:global>
+      .pub { display: flex; flex-direction: column; min-height: 100vh; }
+      .pub__top { padding: 1.5rem 2rem; }
+      .pub__top a { color: var(--ink); text-decoration: none; }
+      .pub__main { flex: 1; display: grid; place-items: start center; padding: clamp(2rem, 1rem + 6vh, 6rem) 1.25rem 3rem; }
+      .pub__foot { padding: 1.5rem 2rem; font-size: 0.75rem; color: var(--muted); }
+      .form { width: min(26rem, 100%); display: grid; gap: 1.25rem; }
+      .form h1 { font-size: 1.75rem; font-weight: 450; letter-spacing: -0.03em; line-height: 1.15; }
+      .form > p { color: var(--muted); }
+      .field { display: grid; gap: 0.4rem; }
+      .field > span { font-weight: 500; }
+      .field input, .field select, .field textarea { width: 100%; min-height: 2.75rem; padding: 0.55rem 0.75rem; border: 1px solid var(--te-stone-300); border-radius: 4px; background: var(--paper); font: inherit; font-size: 0.9375rem; }
+      .field textarea { min-height: 9rem; line-height: 1.5; }
+      .field input:focus-visible, .field select:focus-visible, .field textarea:focus-visible { outline: 2px solid var(--te-moss-600); outline-offset: 1px; border-color: var(--te-navy-900); }
+      .field small { color: var(--muted); font-size: 0.75rem; }
+      .err { color: var(--te-clay-600); font-size: 0.8125rem; }
+      .field:has(.err) input, .field:has(.err) select { border-color: var(--te-clay-600); }
+      .btn--wide { width: 100%; justify-content: center; height: 2.75rem; font-size: 0.9375rem; }
+      .devbox { padding: 0.9rem 1rem; border: 1px dashed var(--te-ochre-600); border-radius: 4px; background: var(--te-ochre-50); font-size: 0.8125rem; word-break: break-all; }
+    </style>
+  </body>
+</html>

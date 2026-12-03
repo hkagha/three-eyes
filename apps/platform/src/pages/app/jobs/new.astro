@@ -1,0 +1,25 @@
+---
+import App from "../../../layouts/App.astro";
+import JobForm from "../../../components/JobForm.astro";
+import { db } from "../../../lib/env";
+import { createJob } from "../../../lib/repo/jobs";
+import { scopeOf } from "../../../lib/scope-from";
+import { readJobForm, blankJob } from "../../../lib/job-form";
+import { canManageJobs } from "../../../lib/scope";
+const s = scopeOf(Astro.locals.session)!;
+if (!canManageJobs(s)) return Astro.redirect("/app/jobs/");
+let v = blankJob;
+let errors: Record<string, string> = {};
+if (Astro.request.method === "POST") {
+  v = readJobForm(await Astro.request.formData());
+  try {
+    const r = await createJob(db(), s, v);
+    if ("id" in r) return Astro.redirect(`/app/jobs/${r.id}/`, 303);
+    errors = r.errors;
+  } catch (e) { errors = { _: (e as Error).message }; }
+}
+---
+<App title="New job" active="Jobs" crumbs={[["Jobs", "/app/jobs/"], ["New job"]]}>
+  <div class="page-head"><div><h1>New job</h1><p>Saved as a draft. You can publish it when it's ready.</p></div></div>
+  <JobForm v={v} errors={errors} submit="Save draft" />
+</App>

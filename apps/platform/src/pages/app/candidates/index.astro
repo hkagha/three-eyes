@@ -1,0 +1,37 @@
+---
+import App from "../../../layouts/App.astro";
+import { db } from "../../../lib/env";
+import { listCandidates } from "../../../lib/repo/candidates";
+import { scopeOf } from "../../../lib/scope-from";
+import { fmtDate } from "../../../lib/job-form";
+const s = scopeOf(Astro.locals.session)!;
+const rows = await listCandidates(db(), s);
+---
+<App title="Candidates" active="Candidates" crumbs={[["Candidates"]]}>
+  <div class="page-head"><div><h1>Candidates</h1><p>{rows.length} {rows.length === 1 ? "person" : "people"} across all jobs</p></div></div>
+  {rows.length === 0 ? (
+    <div class="empty"><b>No candidates yet</b><span>People who apply, or whom you add to a job, appear here.</span></div>
+  ) : (
+    <table class="tbl paper">
+      <thead><tr><th scope="col">Name</th><th scope="col">Lines verified</th><th scope="col">Applications</th><th scope="col">Added</th></tr></thead>
+      <tbody>
+        {rows.map((r) => (
+          <tr>
+            <th scope="row"><a href={`/app/candidates/${r.id}/`}>{r.name}</a><span>{r.headline || r.email}</span></th>
+            <td>{r.lines_total ? `${r.lines_verified} of ${r.lines_total}` : "None yet"}</td>
+            <td>{r.app_count}</td>
+            <td>{fmtDate(r.created_at)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )}
+</App>
+<style>
+  .tbl { width: 100%; border-collapse: separate; border-spacing: 0; overflow: hidden; }
+  .tbl th, .tbl td { text-align: left; padding: 0.85rem 1rem; border-bottom: 1px solid var(--line); font-weight: 400; vertical-align: top; }
+  .tbl thead th { font-size: 0.75rem; color: var(--muted); padding-block: 0.6rem; background: var(--te-birch-50); }
+  .tbl tbody tr:last-child > * { border-bottom: 0; }
+  .tbl tbody th a { display: block; font-weight: 500; color: var(--ink); text-decoration: none; }
+  .tbl tbody th span { font-size: 0.8125rem; color: var(--muted); }
+</style>

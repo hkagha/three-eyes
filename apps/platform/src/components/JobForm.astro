@@ -1,0 +1,46 @@
+---
+import type { JobInput } from "../lib/repo/jobs";
+interface Props { v: JobInput; errors: Record<string, string>; submit: string }
+const { v, errors, submit } = Astro.props;
+const types = [["full_time", "Full-time"], ["part_time", "Part-time"], ["temporary", "Temporary"], ["internship", "Internship"]];
+const modes = [["on_site", "On site"], ["hybrid", "Hybrid"], ["remote", "Remote"]];
+---
+<form class="jf" method="post" novalidate>
+  {errors._ && <p class="flash flash--err">{errors._}</p>}
+  <div class="jf__grid">
+    <label class="field wide"><span>Job title</span><input name="title" value={v.title} required maxlength="120" />{errors.title && <span class="err">{errors.title}</span>}</label>
+    <label class="field"><span>Location</span><input name="location" value={v.location} placeholder="City, or several cities" /></label>
+    <label class="field"><span>Employment</span><select name="employmentType">{types.map(([k, l]) => <option value={k} selected={k === v.employmentType}>{l}</option>)}</select>{errors.employmentType && <span class="err">{errors.employmentType}</span>}</label>
+    <label class="field"><span>Where the work happens</span><select name="workMode">{modes.map(([k, l]) => <option value={k} selected={k === v.workMode}>{l}</option>)}</select></label>
+    <label class="field"><span>Applications close</span><input type="date" name="closesOn" value={v.closesOn ?? ""} />{errors.closesOn && <span class="err">{errors.closesOn}</span>}</label>
+    <fieldset class="field wide salary">
+      <legend>Salary range</legend>
+      <small>Required in some countries by pay transparency rules. Shown to applicants.</small>
+      <div class="salary__row">
+        <input name="salaryMin" inputmode="numeric" value={v.salaryMin ?? ""} aria-label="Lowest" placeholder="Lowest" />
+        <span aria-hidden="true">to</span>
+        <input name="salaryMax" inputmode="numeric" value={v.salaryMax ?? ""} aria-label="Highest" placeholder="Highest" />
+        <select name="salaryCurrency" aria-label="Currency">{["", "SEK", "NOK", "DKK", "EUR", "PLN"].map((c) => <option value={c} selected={c === (v.salaryCurrency ?? "")}>{c || "Currency"}</option>)}</select>
+        <select name="salaryPeriod" aria-label="Per">{[["month", "a month"], ["year", "a year"], ["hour", "an hour"]].map(([k, l]) => <option value={k} selected={k === (v.salaryPeriod ?? "month")}>{l}</option>)}</select>
+      </div>
+      {(errors.salaryMax || errors.salaryCurrency) && <span class="err">{errors.salaryMax ?? errors.salaryCurrency}</span>}
+    </fieldset>
+    <label class="field wide"><span>Job description</span><textarea name="description" rows="10">{v.description}</textarea><small>What the role is, what you're looking for, and what you offer.</small></label>
+  </div>
+  <div class="jf__act"><button class="btn btn--primary" type="submit">{submit}</button><a class="btn btn--ghost" href="/app/jobs/">Cancel</a></div>
+</form>
+<style>
+  .jf { max-width: 46rem; }
+  .jf__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem 1.5rem; }
+  .wide { grid-column: 1 / -1; }
+  .field { display: grid; gap: 0.4rem; align-content: start; }
+  .field > span, .field legend { font-weight: 500; }
+  fieldset { border: 0; padding: 0; margin: 0; }
+  .field input, .field select, .field textarea { width: 100%; min-height: 2.5rem; padding: 0.5rem 0.7rem; border: 1px solid var(--te-stone-300); border-radius: 4px; background: var(--paper); font: inherit; }
+  .field textarea { line-height: 1.55; }
+  .field small { color: var(--muted); font-size: 0.75rem; }
+  .err { color: var(--te-clay-600); font-size: 0.8125rem; }
+  .salary__row { display: grid; grid-template-columns: 1fr auto 1fr 7rem 7rem; gap: 0.5rem; align-items: center; color: var(--muted); }
+  .jf__act { display: flex; gap: 0.5rem; margin-top: 2rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }
+  @media (max-width: 40rem) { .jf__grid { grid-template-columns: 1fr; } .salary__row { grid-template-columns: 1fr 1fr; } .salary__row > span { display: none; } }
+</style>

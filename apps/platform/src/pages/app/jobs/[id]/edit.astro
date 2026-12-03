@@ -1,0 +1,25 @@
+---
+import App from "../../../../layouts/App.astro";
+import JobForm from "../../../../components/JobForm.astro";
+import { db } from "../../../../lib/env";
+import { getJob, updateJob, type JobInput } from "../../../../lib/repo/jobs";
+import { scopeOf } from "../../../../lib/scope-from";
+import { readJobForm } from "../../../../lib/job-form";
+const s = scopeOf(Astro.locals.session)!;
+const job = await getJob(db(), s, Astro.params.id!);
+if (!job) return new Response(null, { status: 404 });
+let v: JobInput = { title: job.title, location: job.location, employmentType: job.employment_type, workMode: job.work_mode, description: job.description, salaryMin: job.salary_min, salaryMax: job.salary_max, salaryCurrency: job.salary_currency, salaryPeriod: job.salary_period, closesOn: job.closes_on };
+let errors: Record<string, string> = {};
+if (Astro.request.method === "POST") {
+  v = readJobForm(await Astro.request.formData());
+  try {
+    const r = await updateJob(db(), s, job.id, v);
+    if ("id" in r) return Astro.redirect(`/app/jobs/${job.id}/?saved=1`, 303);
+    errors = r.errors;
+  } catch (e) { errors = { _: (e as Error).message }; }
+}
+---
+<App title={`Edit ${job.title}`} active="Jobs" crumbs={[["Jobs", "/app/jobs/"], [job.title, `/app/jobs/${job.id}/`], ["Edit"]]}>
+  <div class="page-head"><div><h1>Edit job</h1></div></div>
+  <JobForm v={v} errors={errors} submit="Save changes" />
+</App>

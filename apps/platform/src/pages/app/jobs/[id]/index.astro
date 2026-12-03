@@ -1,0 +1,223 @@
+---
+import App from "../../../../layouts/App.astro";
+import { db } from "../../../../lib/env";
+import { getJob, setJobStatus } from "../../../../lib/repo/jobs";
+import { pipeline, addCandidateToJob, STAGES } from "../../../../lib/repo/candidates";
+import { scopeOf, str } from "../../../../lib/scope-from";
+import { canManageJobs } from "../../../../lib/scope";
+import { labels, fmtDate, ago } from "../../../../lib/job-form";
+const s = scopeOf(Astro.locals.session)!;
+const id = Astro.params.id!;
+let job = await getJob(db(), s, id);
+if (!job) return new Response("Not found", { status: 404 });
+const manage = canManageJobs(s);
+let addErrors: Record<string, string> = {};
+let addValues = { name: "", email: "", headline: "" };
+let flash = Astro.url.searchParams.get("error") ?? "";
+if (Astro.request.method === "POST" && manage) {
+  const f = await Astro.request.formData();
+  const action = str(f.get("_action"));
+  try {
+    if (action === "publish" || action === "close" || action === "reopen") {
+      await setJobStatus(db(), s, id, action === "close" ? "closed" : "published");
+      return Astro.redirect(`/app/jobs/${id}/`, 303);
+    }
+    if (action === "add") {
+      addValues = { name: str(f.get("name")), email: str(f.get("email")), headline: str(f.get("headline")) };
+      const r = await addCandidateToJob(db(), s, id, addValues);
+      if ("id" in r) return Astro.redirect(`/app/jobs/${id}/`, 303);
+      addErrors = r.errors;
+    }
+  } catch (e) { flash = (e as Error).message; }
+  job = (await getJob(db(), s, id))!;
+}
+const cards = await pipeline(db(), s, id);
+const cols = STAGES.map((st) => ({ stage: st, cards: cards.filter((c) => c.stage === st) }));
+const out = cards.filter((c) => c.stage === "rejected" || c.stage === "withdrawn").length;
+const back = `/app/jobs/${id}/`;
+const salary = job.salary_min || job.salary_max ? `${job.salary_currency ?? ""} ${[job.salary_min, job.salary_max].filter((x) => x != null).map((x) => x!.toLocaleString("en-GB")).join("–")} a ${job.salary_period ?? "month"}` : "";
+---
+<App title={job.title} active="Jobs" crumbs={[["Jobs", "/app/jobs/"], [job.title]]}>
+  {flash && <p class="flash flash--err" role="alert">{flash}</p>}
+  <div class="page-head">
+    <div>
+      <h1>{job.title}</h1>
+      <p>{[job.location, labels.employment[job.employment_type], labels.mode[job.work_mode], salary, job.closes_on && `closes ${fmtDate(job.closes_on)}`].filter(Boolean).join(" · ")}</p>
+    </div>
+    {manage && (
+      <form class="page-head__end" method="post">
+        <span class:list={["st", { "st--ok": job.status === "published", "st--no": job.status === "closed" }]}>{labels.status[job.status]}</span>
+        <a class="btn" href={`/app/jobs/${id}/edit/`}>Edit</a>
+        {job.status === "draft" && <button class="btn btn--primary" name="_action" value="publish">Publish</button>}
+        {job.status === "published" && <button class="btn" name="_action" value="close">Close job</button>}
+        {job.status === "closed" && <button class="btn" name="_action" value="reopen">Reopen</button>}
+      </form>
+    )}
+  </div>
+
+  {manage && (
+    <details class="add" open={Object.keys(addErrors).length > 0}>
+      <summary class="btn"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>Add candidate</summary>
+      <form method="post" class="add__form" novalidate>
+        <input type="hidden" name="_action" value="add" />
+        <label class="f"><span>Name</span><input name="name" value={addValues.name} required />{addErrors.name && <em>{addErrors.name}</em>}</label>
+        <label class="f"><span>Email</span><input name="email" type="email" value={addValues.email} required />{addErrors.email && <em>{addErrors.email}</em>}</label>
+        <label class="f"><span>Current role</span><input name="headline" value={addValues.headline} placeholder="Optional" /></label>
+        <button class="btn btn--primary" type="submit">Add to Applied</button>
+        {addErrors._ && <em>{addErrors._}</em>}
+      </form>
+    </details>
+  )}
+
+  {cards.length === 0 ? (
+    <div class="empty">
+      <b>No candidates yet</b>
+      <span>{job.status === "draft" ? "Publish the job to start receiving applications, or add a candidate yourself." : "Applications appear here as they arrive."}</span>
+    </div>
+  ) : (
+    <div class="board" data-board>
+      {cols.map((c) => (
+        <section class="col" data-col={c.stage} aria-label={labels.stage[c.stage]}>
+          <header class="col__head"><span>{labels.stage[c.stage]}</span><span class="col__n" data-n>{c.cards.length}</span></header>
+          <ul class="col__list" role="list">
+            {c.cards.map((k) => (
+              <li class="card" draggable={manage ? "true" : "false"} data-app={k.application_id}>
+                <a class="card__name" href={`/app/candidates/${k.candidate_id}/`}>{k.name}</a>
+                {k.headline && <span class="card__role">{k.headline}</span>}
+                <span class="card__ver">
+                  {k.lines_total > 0 ? (
+                    <>
+                      <span class="meter" aria-hidden="true">{Array.from({ length: Math.min(k.lines_total, 8) }, (_, j) => <i class:list={{ on: j < k.lines_verified }} />)}</span>
+                      <span class:list={["card__count", { full: k.lines_verified === k.lines_total }]}>{k.lines_verified} of {k.lines_total} lines verified</span>
+                    </>
+                  ) : <span class="card__count">No CV lines yet</span>}
+                </span>
+                <span class="card__foot">
+                  {manage ? (
+                    <form method="post" action={`/app/applications/${k.application_id}/stage/`} class="card__move">
+                      <input type="hidden" name="back" value={back} />
+                      <label class="te-visually-hidden" for={`st-${k.application_id}`}>Stage for {k.name}</label>
+                      <select id={`st-${k.application_id}`} name="stage">
+                        {[...STAGES, "rejected"].map((st) => <option value={st} selected={st === k.stage}>{labels.stage[st]}</option>)}
+                      </select>
+                      <button class="mv" type="submit">Move</button>
+                    </form>
+                  ) : <span />}
+                  <span class="mono">{ago(k.stage_changed_at)}</span>
+                </span>
+              </li>
+            ))}
+            {c.cards.length === 0 && <li class="col__empty">{c.stage === "hired" ? "A start date is needed to mark someone as hired." : "None"}</li>}
+          </ul>
+        </section>
+      ))}
+    </div>
+  )}
+  {out > 0 && <p class="sample-note">{out} rejected or withdrawn, not shown.</p>}
+
+  <dialog class="dlg" data-hire>
+    <form method="dialog" class="dlg__f">
+      <h2>Mark as hired</h2>
+      <p>The start date is needed for the hire and for billing after the trial.</p>
+      <label class="f"><span>Start date</span><input type="date" name="startDate" required /></label>
+      <div class="dlg__act"><button class="btn btn--primary" value="ok">Confirm hire</button><button class="btn btn--ghost" value="cancel" formnovalidate>Cancel</button></div>
+    </form>
+  </dialog>
+</App>
+
+<script>
+  // Drag a card to another stage. The server is the source of truth; on failure the card returns.
+  const board = document.querySelector<HTMLElement>("[data-board]");
+  const dlg = document.querySelector<HTMLDialogElement>("[data-hire]")!;
+  let dragged: HTMLElement | null = null;
+  const recount = () => board?.querySelectorAll<HTMLElement>("[data-col]").forEach((c) => (c.querySelector("[data-n]")!.textContent = String(c.querySelectorAll(".card").length)));
+  const askStart = () => new Promise<string | null>((res) => {
+    dlg.showModal();
+    dlg.addEventListener("close", () => res(dlg.returnValue === "ok" ? (dlg.querySelector<HTMLInputElement>("input[name=startDate]")!.value || null) : null), { once: true });
+  });
+  async function move(card: HTMLElement, stage: string, from: HTMLElement) {
+    let startDate: string | null = null;
+    if (stage === "hired") { startDate = await askStart(); if (!startDate) return false; }
+    const fd = new FormData(); fd.set("stage", stage); if (startDate) fd.set("startDate", startDate);
+    const r = await fetch(`/app/applications/${card.dataset.app}/stage/`, { method: "POST", body: fd, headers: { accept: "application/json" } });
+    if (!r.ok) { from.prepend(card); recount(); const j = await r.json().catch(() => ({})); alertBar(j.error ?? "Could not move the candidate."); return false; }
+    card.querySelector<HTMLSelectElement>("select")!.value = stage;
+    return true;
+  }
+  function alertBar(msg: string) {
+    let p = document.querySelector<HTMLElement>(".flash--live");
+    if (!p) { p = document.createElement("p"); p.className = "flash flash--err flash--live"; p.setAttribute("role", "alert"); document.querySelector("#main")!.prepend(p); }
+    p.textContent = msg;
+  }
+  board?.querySelectorAll<HTMLElement>(".card[draggable=true]").forEach((c) => {
+    c.addEventListener("dragstart", (e) => { dragged = c; c.classList.add("is-drag"); e.dataTransfer?.setData("text/plain", c.dataset.app!); });
+    c.addEventListener("dragend", () => { c.classList.remove("is-drag"); });
+  });
+  board?.querySelectorAll<HTMLElement>("[data-col]").forEach((col) => {
+    const list = col.querySelector("ul")!;
+    col.addEventListener("dragover", (e) => { if (dragged) { e.preventDefault(); col.classList.add("is-over"); } });
+    col.addEventListener("dragleave", () => col.classList.remove("is-over"));
+    col.addEventListener("drop", async (e) => {
+      e.preventDefault(); col.classList.remove("is-over");
+      const card = dragged; dragged = null;
+      if (!card || card.closest("[data-col]") === col) return;
+      const from = card.closest("ul") as HTMLElement;
+      const place = () => { list.querySelector(".col__empty")?.remove(); list.prepend(card); recount(); };
+      (document as any).startViewTransition ? (document as any).startViewTransition(place) : place();
+      await move(card, col.dataset.col!, from);
+    });
+  });
+  // With JavaScript, the per-card stage menu moves instantly instead of needing the Move button.
+  board?.querySelectorAll<HTMLFormElement>(".card__move").forEach((f) => {
+    f.querySelector<HTMLButtonElement>(".mv")!.hidden = true;
+    f.querySelector("select")!.addEventListener("change", async (e) => {
+      const stage = (e.target as HTMLSelectElement).value;
+      const card = f.closest<HTMLElement>(".card")!;
+      const from = card.closest("ul") as HTMLElement;
+      const target = board.querySelector(`[data-col="${stage}"] ul`);
+      const ok = await move(card, stage, from);
+      if (ok) { if (target) { target.querySelector(".col__empty")?.remove(); target.prepend(card); } else card.remove(); recount(); }
+    });
+  });
+</script>
+
+<style>
+  .page-head__end { align-items: center; }
+  .page-head__end .st { margin-right: 0.5rem; }
+  .add { margin-bottom: 1.25rem; }
+  .add summary { list-style: none; display: inline-flex; }
+  .add summary::-webkit-details-marker { display: none; }
+  .add__form { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem; margin-top: 0.75rem; padding: 1rem; background: var(--paper); border: 1px solid var(--line); border-radius: 6px; }
+  .f { display: grid; gap: 0.3rem; }
+  .f span { font-size: 0.75rem; color: var(--muted); }
+  .f input { height: 2.125rem; padding: 0 0.6rem; border: 1px solid var(--te-stone-300); border-radius: 4px; background: var(--paper); min-width: 13rem; }
+  em { font-style: normal; color: var(--te-clay-600); font-size: 0.75rem; }
+  .board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(13.5rem, 1fr); gap: 0.75rem; overflow-x: auto; padding-bottom: 0.5rem; }
+  .col { background: var(--soft); border-radius: 6px; padding: 0.5rem; min-height: 22rem; transition: box-shadow 0.2s; }
+  .col.is-over { box-shadow: inset 0 0 0 1.5px var(--te-navy-900); }
+  .col__head { display: flex; justify-content: space-between; padding: 0.4rem 0.5rem 0.7rem; font-weight: 500; }
+  .col__n { color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
+  .col__list { list-style: none; padding: 0; display: grid; gap: 0.5rem; }
+  .col__empty { padding: 0.9rem 0.6rem; font-size: 0.75rem; color: var(--muted); border: 1px dashed var(--te-stone-300); border-radius: 4px; }
+  .card { display: grid; gap: 0.3rem; padding: 0.8rem 0.85rem 0.6rem; background: var(--paper); border-radius: 4px; box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgb(27 42 65 / 0.04); }
+  .card[draggable=true] { cursor: grab; }
+  .card:hover { box-shadow: 0 0 0 1px var(--te-stone-300), 0 8px 20px -12px rgb(27 42 65 / 0.35); }
+  .card.is-drag { opacity: 0.4; }
+  .card__name { font-weight: 500; color: var(--ink); text-decoration: none; }
+  .card__name:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+  .card__role { font-size: 0.8125rem; color: var(--muted); }
+  .card__ver { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.3rem; }
+  .card__count { font-size: 0.75rem; color: var(--muted); }
+  .card__count.full { color: var(--te-moss-700); }
+  .card__foot { display: flex; justify-content: space-between; align-items: center; margin-top: 0.3rem; padding-top: 0.45rem; border-top: 1px solid var(--line); font-size: 0.75rem; color: var(--muted); }
+  .card__move { display: flex; gap: 0.3rem; }
+  .card__move select { height: 1.6rem; border: 1px solid transparent; border-radius: 3px; background: none; color: var(--muted); font-size: 0.75rem; padding: 0 0.2rem; }
+  .card__move select:hover, .card__move select:focus-visible { border-color: var(--line); color: var(--ink); }
+  .mv { height: 1.6rem; border: 1px solid var(--line); border-radius: 3px; background: var(--paper); font-size: 0.75rem; }
+  .dlg { border: 0; border-radius: 8px; padding: 0; box-shadow: 0 30px 60px -20px rgb(27 42 65 / 0.4); max-width: 24rem; width: calc(100% - 2rem); }
+  .dlg::backdrop { background: rgb(27 42 65 / 0.25); }
+  .dlg__f { display: grid; gap: 0.9rem; padding: 1.5rem; }
+  .dlg h2 { font-size: 1.125rem; font-weight: 500; }
+  .dlg p { color: var(--muted); }
+  .dlg__act { display: flex; gap: 0.5rem; }
+</style>

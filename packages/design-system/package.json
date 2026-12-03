@@ -8,6 +8,7 @@
     "./base.css": "./src/base.css",
     "./components.css": "./src/components.css",
     "./styles.css": "./src/styles.css",
+    "./app.css": "./src/app.css",
     "./icons": "./src/icons.js",
     "./logo/*": "./src/logo/*"
   },

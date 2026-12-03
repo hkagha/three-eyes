@@ -1,0 +1,39 @@
+---
+/* The link opens a confirm page, and only the button press signs in.
+   This stops email security scanners from using up the link. */
+import Public from "../../layouts/Public.astro";
+import { db } from "../../lib/env";
+import { verifyLoginLink, SESSION_DAYS } from "../../lib/repo/auth";
+import { SESSION_COOKIE } from "../../middleware";
+const token = Astro.url.searchParams.get("token") ?? "";
+const next = Astro.url.searchParams.get("next") ?? "";
+let failed = false;
+if (Astro.request.method === "POST") {
+  const f = await Astro.request.formData();
+  const r = await verifyLoginLink(db(), String(f.get("token") ?? ""));
+  if (r) {
+    Astro.cookies.set(SESSION_COOKIE, r.sessionId, { httpOnly: true, secure: !import.meta.env.DEV, sameSite: "lax", path: "/", maxAge: SESSION_DAYS * 86400 });
+    const safeNext = next.startsWith("/") && !next.startsWith("//") ? next : "/app/";
+    return Astro.redirect(safeNext, 303);
+  }
+  failed = true;
+}
+---
+<Public title="Sign in">
+  <form class="form" method="post">
+    {failed || !token ? (
+      <>
+        <h1>This link no longer works</h1>
+        <p>Sign-in links work once and expire after 15 minutes.</p>
+        <a class="btn btn--primary btn--wide" href="/login/">Send a new link</a>
+      </>
+    ) : (
+      <>
+        <h1>Sign in to Three Eyes</h1>
+        <p>Press the button to finish signing in on this device.</p>
+        <input type="hidden" name="token" value={token} />
+        <button class="btn btn--primary btn--wide" type="submit">Sign in</button>
+      </>
+    )}
+  </form>
+</Public>

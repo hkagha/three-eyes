@@ -1,0 +1,32 @@
+---
+import Public from "../../layouts/Public.astro";
+import { db } from "../../lib/env";
+import { requestLoginLink, isEmail, normaliseEmail } from "../../lib/repo/auth";
+let error = "";
+let email = "";
+const next = Astro.url.searchParams.get("next") ?? "";
+if (Astro.request.method === "POST") {
+  const f = await Astro.request.formData();
+  email = String(f.get("email") ?? "");
+  if (!isEmail(normaliseEmail(email))) error = "Enter a valid email address, like name@company.se.";
+  else {
+    const { url } = await requestLoginLink(db(), email, Astro.url.origin);
+    const safeNext = next.startsWith("/") && !next.startsWith("//") ? next : "";
+    const dev = import.meta.env.DEV ? `&dev=${encodeURIComponent(url + (safeNext ? `&next=${encodeURIComponent(safeNext)}` : ""))}` : "";
+    return Astro.redirect(`/login/sent/?email=${encodeURIComponent(normaliseEmail(email))}${dev}`, 303);
+  }
+}
+---
+<Public title="Sign in">
+  <form class="form" method="post" novalidate>
+    <h1>Sign in to Three Eyes</h1>
+    <p>One account for applications, your CV seal and your company workspace. We'll email you a sign-in link.</p>
+    <label class="field">
+      <span>Email</span>
+      <input type="email" name="email" autocomplete="email" required value={email} aria-describedby={error ? "email-err" : undefined} aria-invalid={error ? "true" : undefined} autofocus />
+      {error && <span class="err" id="email-err">{error}</span>}
+    </label>
+    <button class="btn btn--primary btn--wide" type="submit">Email me a sign-in link</button>
+    <p class="label">New company? Sign in first, then you'll set up your workspace.</p>
+  </form>
+</Public>

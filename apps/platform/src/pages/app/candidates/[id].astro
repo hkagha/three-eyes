@@ -1,0 +1,112 @@
+---
+import App from "../../../layouts/App.astro";
+import { db } from "../../../lib/env";
+import { getCandidate, addLines } from "../../../lib/repo/candidates";
+import { scopeOf, str } from "../../../lib/scope-from";
+import { canManageJobs } from "../../../lib/scope";
+import { labels, fmtDate } from "../../../lib/job-form";
+const s = scopeOf(Astro.locals.session)!;
+const id = Astro.params.id!;
+let lineError = "";
+if (Astro.request.method === "POST" && canManageJobs(s)) {
+  const f = await Astro.request.formData();
+  const title = str(f.get("title")).trim();
+  if (title.length < 2) lineError = "Enter what the CV says, for example a job title or a degree.";
+  else {
+    await addLines(db(), s, id, [{ kind: str(f.get("kind")), title, organisation: str(f.get("organisation")).trim(), period: str(f.get("period")).trim() }]);
+    return Astro.redirect(`/app/candidates/${id}/`, 303);
+  }
+}
+const d = await getCandidate(db(), s, id);
+if (!d) return new Response("Not found", { status: 404 });
+const { candidate: c, applications, lines } = d;
+const verified = lines.filter((l) => l.status === "verified").length;
+const groups = [["experience", "Experience"], ["education", "Education"], ["language", "Languages"], ["certificate", "Certificates"], ["other", "Other"]] as const;
+const stLabel: Record<string, string> = { unchecked: "Not checked yet", checking: "Checking", waiting: "Waiting for answer", verified: "Verified", not_verified: "Not verified" };
+const initials = c.name.split(/\s+/).slice(0, 2).map((x) => x[0]?.toUpperCase()).join("");
+---
+<App title={c.name} active="Candidates" crumbs={[["Candidates", "/app/candidates/"], [c.name]]}>
+  <div class="head">
+    <span class="avatar big" aria-hidden="true">{initials}</span>
+    <div><h1>{c.name}</h1><p>{[c.headline, c.location, c.email].filter(Boolean).join(" · ")}</p></div>
+  </div>
+
+  <div class="summary">
+    <div><span class="label">Verification</span><b>{lines.length ? <><span class="meter" aria-hidden="true">{lines.slice(0, 8).map((_, i) => <i class:list={{ on: i < verified }} />)}</span>{verified} of {lines.length} lines verified</> : "No CV lines yet"}</b></div>
+    <div><span class="label">Applications</span><b>{applications.length}</b></div>
+    <div><span class="label">Added</span><b>{fmtDate(c.created_at)}</b></div>
+  </div>
+
+  <div class="split">
+    <section aria-labelledby="lines-h">
+      <h2 id="lines-h" class="h">CV lines</h2>
+      {lines.length === 0 && <p class="muted">Lines appear here when the CV is read. You can also add them by hand.</p>}
+      {groups.map(([k, label]) => {
+        const g = lines.filter((l) => l.kind === k);
+        return g.length > 0 && (
+          <div class="group">
+            <p class="group__h">{label}</p>
+            {g.map((l) => (
+              <div class="item">
+                <span class="item__main"><b>{l.title}</b>{(l.organisation || l.period) && <span>{[l.organisation, l.period].filter(Boolean).join(" · ")}</span>}</span>
+                <span class:list={["st", { "st--ok": l.status === "verified", "st--no": l.status === "not_verified", "st--wait": l.status === "checking" || l.status === "waiting" }]}>{stLabel[l.status]}</span>
+                {l.method && <span class="item__how">{l.method}{l.checked_at && <span class="mono"> · {fmtDate(l.checked_at)}</span>}</span>}
+              </div>
+            ))}
+          </div>
+        );
+      })}
+      {canManageJobs(s) && (
+        <details class="addline" open={!!lineError}>
+          <summary class="btn btn--ghost"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>Add a line by hand</summary>
+          <form method="post" class="addline__f" novalidate>
+            <label class="f"><span>Type</span><select name="kind">{groups.map(([k, l]) => <option value={k}>{l}</option>)}</select></label>
+            <label class="f wide"><span>What the CV says</span><input name="title" required />{lineError && <em>{lineError}</em>}</label>
+            <label class="f"><span>Organisation</span><input name="organisation" /></label>
+            <label class="f"><span>Period</span><input name="period" placeholder="2019–2023" /></label>
+            <button class="btn btn--primary" type="submit">Add line</button>
+          </form>
+        </details>
+      )}
+    </section>
+    <aside aria-labelledby="apps-h">
+      <h2 id="apps-h" class="h">Applications</h2>
+      <ul class="apps" role="list">
+        {applications.map((a) => <li><a href={`/app/jobs/${a.job_id}/`}>{a.job_title}</a><span>{labels.stage[a.stage]} · {fmtDate(a.created_at)}</span></li>)}
+      </ul>
+    </aside>
+  </div>
+</App>
+<style>
+  .head { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
+  .avatar.big { width: 3rem; height: 3rem; font-size: 0.875rem; }
+  .head h1 { font-size: 1.75rem; font-weight: 450; letter-spacing: -0.03em; line-height: 1.15; }
+  .head p, .muted { color: var(--muted); }
+  .summary { display: grid; grid-template-columns: repeat(3, 1fr); border-block: 1px solid var(--line); margin-bottom: 2rem; }
+  .summary > div { display: grid; gap: 0.25rem; padding: 0.85rem 1rem; }
+  .summary > div:first-child { padding-left: 0; }
+  .summary > div + div { border-left: 1px solid var(--line); }
+  .summary b { display: flex; align-items: center; gap: 0.5rem; font-weight: 500; }
+  .split { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 3rem; align-items: start; }
+  .h { font-size: 1rem; font-weight: 500; margin-bottom: 0.5rem; }
+  .group { margin-top: 1rem; }
+  .group__h { font-size: 0.75rem; color: var(--muted); padding-bottom: 0.4rem; border-bottom: 1px solid var(--ink); }
+  .item { display: grid; grid-template-columns: 1fr auto; gap: 0.25rem 1rem; padding: 0.8rem 0; border-bottom: 1px solid var(--line); }
+  .item__main { display: grid; gap: 0.1rem; }
+  .item__main b { font-weight: 500; }
+  .item__main span { color: var(--muted); font-size: 0.8125rem; }
+  .item__how { grid-column: 1 / -1; font-size: 0.75rem; color: var(--muted); }
+  .addline { margin-top: 1.25rem; }
+  .addline summary { list-style: none; display: inline-flex; }
+  .addline summary::-webkit-details-marker { display: none; }
+  .addline__f { display: grid; grid-template-columns: 10rem 1fr; gap: 0.75rem; margin-top: 0.75rem; padding: 1rem; background: var(--paper); border: 1px solid var(--line); border-radius: 6px; align-items: end; }
+  .f { display: grid; gap: 0.3rem; }
+  .f span { font-size: 0.75rem; color: var(--muted); }
+  .f input, .f select { height: 2.125rem; padding: 0 0.6rem; border: 1px solid var(--te-stone-300); border-radius: 4px; background: var(--paper); }
+  em { font-style: normal; color: var(--te-clay-600); font-size: 0.75rem; }
+  .apps { list-style: none; padding: 0; border-top: 1px solid var(--ink); }
+  .apps li { display: grid; gap: 0.1rem; padding: 0.75rem 0; border-bottom: 1px solid var(--line); }
+  .apps a { color: var(--ink); font-weight: 500; text-decoration: none; }
+  .apps span { font-size: 0.8125rem; color: var(--muted); }
+  @media (max-width: 62rem) { .split { grid-template-columns: 1fr; } .summary { grid-template-columns: 1fr; } .summary > div + div { border-left: 0; padding-left: 0; } }
+</style>

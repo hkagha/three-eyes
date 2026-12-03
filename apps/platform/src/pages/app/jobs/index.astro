@@ -1,0 +1,43 @@
+---
+import App from "../../../layouts/App.astro";
+import { db } from "../../../lib/env";
+import { listJobs } from "../../../lib/repo/jobs";
+import { scopeOf } from "../../../lib/scope-from";
+import { labels, fmtDate } from "../../../lib/job-form";
+import { canManageJobs } from "../../../lib/scope";
+const s = scopeOf(Astro.locals.session)!;
+const jobs = await listJobs(db(), s);
+---
+<App title="Jobs" active="Jobs" crumbs={[["Jobs"]]}>
+  <div class="page-head">
+    <div><h1>Jobs</h1><p>{jobs.filter((j) => j.status === "published").length} published · {jobs.filter((j) => j.status === "draft").length} drafts</p></div>
+    {canManageJobs(s) && <div class="page-head__end"><a class="btn btn--primary" href="/app/jobs/new/"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>New job</a></div>}
+  </div>
+  {jobs.length === 0 ? (
+    <div class="empty"><b>No jobs yet</b><span>Create a job, publish it, and applications arrive in its pipeline.</span>{canManageJobs(s) && <a class="btn btn--primary" href="/app/jobs/new/">Create the first job</a>}</div>
+  ) : (
+    <table class="tbl paper">
+      <thead><tr><th scope="col">Job</th><th scope="col">Status</th><th scope="col">Active candidates</th><th scope="col">Closes</th></tr></thead>
+      <tbody>
+        {jobs.map((j) => (
+          <tr>
+            <th scope="row"><a href={`/app/jobs/${j.id}/`}>{j.title}</a><span>{[j.location, labels.employment[j.employment_type], labels.mode[j.work_mode]].filter(Boolean).join(" · ")}</span></th>
+            <td><span class:list={["st", { "st--ok": j.status === "published", "st--no": j.status === "closed" }]}>{labels.status[j.status]}</span></td>
+            <td class="num">{j.active_count}</td>
+            <td>{j.closes_on ? fmtDate(j.closes_on) : "Open"}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )}
+</App>
+<style>
+  .tbl { width: 100%; border-collapse: separate; border-spacing: 0; overflow: hidden; }
+  .tbl th, .tbl td { text-align: left; padding: 0.85rem 1rem; border-bottom: 1px solid var(--line); font-weight: 400; vertical-align: top; }
+  .tbl thead th { font-size: 0.75rem; color: var(--muted); padding-block: 0.6rem; background: var(--te-birch-50); }
+  .tbl tbody tr:last-child > * { border-bottom: 0; }
+  .tbl tbody th a { display: block; font-weight: 500; color: var(--ink); text-decoration: none; }
+  .tbl tbody th a:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+  .tbl tbody th span { font-size: 0.8125rem; color: var(--muted); }
+  .num { font-variant-numeric: tabular-nums; }
+</style>

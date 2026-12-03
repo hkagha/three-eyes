@@ -1,0 +1,20 @@
+{
+  // Three Eyes hiring platform. Database and file storage are created with EU jurisdiction.
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "three-eyes-platform",
+  "main": "@astrojs/cloudflare/entrypoints/server",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": { "directory": "./dist", "binding": "ASSETS" },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "three-eyes-platform",
+      // Replace with the id of the D1 database created with jurisdiction EU.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "three-eyes-files", "jurisdiction": "eu" }],
+  "observability": { "enabled": true }
+}

@@ -1,0 +1,49 @@
+---
+import App from "../../layouts/App.astro";
+import { db } from "../../lib/env";
+import { listJobs } from "../../lib/repo/jobs";
+import { scopeOf } from "../../lib/scope-from";
+import { trialDaysLeft } from "../../lib/repo/companies";
+import { companyTotals } from "../../lib/repo/candidates";
+const sess = Astro.locals.session!;
+const s = scopeOf(sess)!;
+const jobs = await listJobs(db(), s);
+const welcome = Astro.url.searchParams.has("welcome");
+const open = jobs.filter((j) => j.status === "published");
+const totals = await companyTotals(db(), s);
+const days = trialDaysLeft(sess.trialEndsAt);
+const first = (sess.name ?? "").split(" ")[0];
+---
+<App title="Overview" active="Overview" crumbs={[["Overview"]]}>
+  {welcome && <p class="flash">Your workspace is ready. The trial runs for {days} days, with every feature.</p>}
+  <div class="page-head"><div><h1>{first ? `Good to see you, ${first}` : "Overview"}</h1><p>{sess.companyName}</p></div></div>
+  <dl class="kpi">
+    <div><dt>Published jobs</dt><dd>{open.length}</dd></div>
+    <div><dt>Active candidates</dt><dd>{totals.apps}</dd></div>
+    <div><dt>In interview</dt><dd>{totals.interviews}</dd></div>
+    <div><dt>Hired</dt><dd>{totals.hires}</dd></div>
+  </dl>
+  <section class="sec">
+    <h2>Your jobs</h2>
+    {jobs.length === 0 ? (
+      <div class="empty"><b>Start with your first job</b><span>Write the ad, publish it to your career page, and candidates arrive here with their CV lines ready to check.</span><a class="btn btn--primary" href="/app/jobs/new/">Create a job</a></div>
+    ) : (
+      <ul class="jl" role="list">
+        {jobs.slice(0, 6).map((j) => <li><a href={`/app/jobs/${j.id}/`}><b>{j.title}</b><span>{j.active_count} active · {j.status}</span></a></li>)}
+      </ul>
+    )}
+  </section>
+</App>
+<style>
+  .kpi { display: grid; grid-template-columns: repeat(4, 1fr); border-block: 1px solid var(--line); margin-bottom: 2.5rem; }
+  .kpi div { padding: 1rem 1.25rem; }
+  .kpi div:first-child { padding-left: 0; }
+  .kpi div + div { border-left: 1px solid var(--line); }
+  .kpi dt { font-size: 0.75rem; color: var(--muted); }
+  .kpi dd { margin: 0.2rem 0 0; font-size: 1.75rem; font-weight: 430; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+  .sec h2 { font-size: 1rem; font-weight: 500; margin-bottom: 0.75rem; }
+  .jl { list-style: none; padding: 0; border-top: 1px solid var(--ink); }
+  .jl a { display: flex; justify-content: space-between; padding: 0.85rem 0; border-bottom: 1px solid var(--line); color: var(--ink); text-decoration: none; }
+  .jl b { font-weight: 500; } .jl span { color: var(--muted); }
+  @media (max-width: 40rem) { .kpi { grid-template-columns: 1fr 1fr; } .kpi div:nth-child(3) { border-left: 0; padding-left: 0; } }
+</style>

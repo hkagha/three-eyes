@@ -1,6 +1,6 @@
 # Three Eyes
 
-Design system, website and (next) HR platform for Three Eyes, threeeyes.se.
+Design system, website and hiring platform for Three Eyes, threeeyes.se.
 
 Specs live in the project files (`third-eye/`): software requirements, website spec, brand brief, compliance register. They are the source of truth.
 
@@ -10,7 +10,7 @@ Specs live in the project files (`third-eye/`): software requirements, website s
 |---|---|
 | `packages/design-system` | Tokens, base styles, components, logo and icons. Shared by website, platform and PDF report. |
 | `apps/web` | Public website. Astro, static output, served from Cloudflare Workers static assets (config: root `wrangler.jsonc`). |
-| `apps/platform` | (next) HR platform on Cloudflare Workers with D1 and R2, both created with EU jurisdiction. |
+| `apps/platform` | Hiring platform. Astro server output on Cloudflare Workers with D1 (`DB`) and R2 (`FILES`), both created with EU jurisdiction. Schema in `migrations/`, local demo data in `seed/demo.sql`. |
 | `scripts/copy-lint.mjs` | Checks copy against the banned words and patterns list. |
 
 ## Commands
@@ -20,6 +20,12 @@ pnpm install
 pnpm dev          # website at http://localhost:4321
 pnpm build
 pnpm copy:lint
+
+# platform
+pnpm --filter @three-eyes/platform db:migrate:local
+pnpm --filter @three-eyes/platform db:seed:local
+pnpm dev:platform   # http://localhost:4322, sign in as demo.admin@example.com
+pnpm test:platform
 ```
 
 ## Rules that apply to every change
