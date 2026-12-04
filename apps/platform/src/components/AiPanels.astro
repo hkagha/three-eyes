@@ -1,0 +1,192 @@
+---
+/**
+ * What the company's AI made of a candidate: the analysis of the CV and the online due diligence.
+ * Everything here is a proposal for a person to check. Findings are accepted or dismissed one by one.
+ */
+import { TOPIC_LABEL, type candidateAi } from "../lib/repo/ai-work";
+import { fmtDate } from "../lib/job-form";
+import { AI_PROVIDERS, isProvider, regionOf } from "../lib/ai/providers";
+type Data = NonNullable<Awaited<ReturnType<typeof candidateAi>>>;
+interface Props { data: Data; candidateId: string; manage: boolean; ready: { analyse: boolean; research: boolean }; admin: boolean }
+const { data, candidateId, manage, ready, admin } = Astro.props;
+const { analysis: a, report, analyseJob, researchJob } = data;
+const busy = (j: typeof analyseJob) => !!j && (j.status === "queued" || j.status === "running");
+const working = busy(analyseJob) || busy(researchJob);
+const providerName = (p: string | null) => (p && isProvider(p) ? AI_PROVIDERS[p].label : p ?? "");
+const SEN: Record<string, string> = { entry: "Entry level", junior: "Junior", mid: "Mid-level", senior: "Senior", lead: "Lead", executive: "Executive", unknown: "Not clear" };
+const VERDICT: Record<string, [string, string]> = {
+  supported: ["Supported", "st--ok"], partly: ["Partly supported", "st--wait"], contradicted: ["Contradicted", "st--no"], not_found: ["Nothing found", ""],
+};
+const counts = report ? report.findings.reduce<Record<string, number>>((m, f) => ((m[f.verdict] = (m[f.verdict] ?? 0) + 1), m), {}) : {};
+const years = (n: number | null) => (n === null ? "Not stated" : `${Math.round(n * 10) / 10} years`);
+const host = (u: string) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return u; } };
+const jobNote = (j: typeof analyseJob, what: string) => {
+  if (!j) return "";
+  if (j.status === "queued") return `${what} is queued.`;
+  if (j.status === "running") return `${what} is running. This page updates when it's done.`;
+  if (j.status === "awaiting_approval") return "Waiting for the candidate's approval. They were sent an email with a link.";
+  if (j.status === "error") return `${what} didn't work: ${j.error ?? "unknown error"}`;
+  return "";
+};
+---
+<section class="ai" aria-labelledby="ai-h" data-ai-live={working ? candidateId : undefined}>
+  <div class="ai__head">
+    <h2 id="ai-h" class="h">AI analysis and online due diligence</h2>
+    {report && <a class="btn btn--ghost" href={`/app/candidates/${candidateId}/report/`}>Open report</a>}
+  </div>
+  {!ready.analyse && !ready.research && !a && !report && (
+    <p class="muted">Connect your company's AI to have CVs analysed and checked online. {admin ? <a href="/app/settings/#ai-h">Set it up in Settings.</a> : "An admin can set it up in Settings."}</p>
+  )}
+
+  <div class="ai__grid">
+    <div class="card">
+      <div class="card__head">
+        <h3>Analysis</h3>
+        {manage && ready.analyse && !busy(analyseJob) && <form method="post"><input type="hidden" name="intent" value="ai-analyse" /><button class="btn" type="submit">{a ? "Analyse again" : "Analyse CV"}</button></form>}
+      </div>
+      {jobNote(analyseJob, "The analysis") && <p class:list={["note", { "note--err": analyseJob?.status === "error" }]} role="status">{jobNote(analyseJob, "The analysis")}</p>}
+      {a ? (
+        <>
+          <p class="sum">{a.summary}</p>
+          <dl class="facts">
+            <div><dt>Experience</dt><dd>{years(a.years_experience)}</dd></div>
+            <div><dt>Seniority</dt><dd>{SEN[a.seniority] ?? a.seniority}</dd></div>
+            <div><dt>Highest education</dt><dd>{a.highest_education || "Not stated"}</dd></div>
+            <div><dt>Average time per job</dt><dd>{a.average_tenure_months === null ? "Not stated" : `${Math.round(a.average_tenure_months)} months`}</dd></div>
+          </dl>
+          {a.gaps.length > 0 && <p class="small"><b>Gaps over six months:</b> {a.gaps.map((g) => `${g.start} to ${g.end} (${Math.round(g.months)} months)`).join("; ")}. Worth asking about, not a fault.</p>}
+          {a.industries.length > 0 && <p class="small"><b>Industries:</b> {a.industries.join(", ")}</p>}
+          {a.suggested_titles.length > 0 && <p class="small"><b>Matching titles:</b> {a.suggested_titles.join(", ")}</p>}
+          {a.flags.length > 0 && (
+            <div class="flags">
+              <p class="small"><b>To look at more closely</b></p>
+              <ul role="list">{a.flags.map((fl) => <li><span class:list={["sev", `sev--${fl.severity}`]}>{fl.severity}</span><span><b>{fl.reason}</b>{fl.question && <small>Question you could ask: "{fl.question}"</small>}</span></li>)}</ul>
+            </div>
+          )}
+          <p class="meta">By {providerName(a.provider)} {a.model && `(${a.model})`} · {fmtDate(a.created_at)} · A suggestion for you to check. It decides nothing.</p>
+        </>
+      ) : !jobNote(analyseJob, "x") && <p class="muted small">No analysis yet.</p>}
+    </div>
+
+    <div class="card">
+      <div class="card__head">
+        <h3>Online due diligence</h3>
+        {manage && ready.research && !busy(researchJob) && researchJob?.status !== "awaiting_approval" && <form method="post"><input type="hidden" name="intent" value="ai-research" /><button class="btn" type="submit">{report ? "Check again" : "Check online"}</button></form>}
+        {manage && (busy(researchJob) || researchJob?.status === "awaiting_approval") && <form method="post"><input type="hidden" name="intent" value="ai-cancel" /><button class="btn btn--ghost" type="submit">Cancel</button></form>}
+      </div>
+      {jobNote(researchJob, "The online check") && <p class:list={["note", { "note--err": researchJob?.status === "error" }]} role="status">{jobNote(researchJob, "The online check")}</p>}
+      {!ready.research && !report && <p class="muted small">Off for your company. {admin ? <a href="/app/settings/#ai-h">Turn it on in Settings</a> : "An admin can turn it on in Settings"}, with an AI provider that has web search.</p>}
+      {report && (
+        <>
+          <p class="counts">
+            {(["supported", "partly", "contradicted", "not_found"] as const).filter((k) => counts[k]).map((k) => <span class:list={["st", VERDICT[k][1]]}>{counts[k]} {VERDICT[k][0].toLowerCase()}</span>)}
+          </p>
+          {report.profile_summary && <p class="sum">{report.profile_summary}</p>}
+          {report.profile.length > 0 && (
+            <details class="prof" open>
+              <summary>360° profile, {report.profile.length} {report.profile.length === 1 ? "entry" : "entries"}{report.profile.some((p) => p.concern) && `, ${report.profile.filter((p) => p.concern).length} to look into`}</summary>
+              <ul role="list">{report.profile.map((p) => (
+                <li class:list={{ concern: p.concern }}>
+                  <span class="prof__t">{TOPIC_LABEL[p.topic] ?? p.topic}{p.concern && <span class="st st--no">Look into</span>}</span>
+                  <p>{p.finding}</p>
+                  {p.sources.length > 0 && <p class="srcs">{p.sources.map((src) => <a href={src.url} target="_blank" rel="noopener nofollow noreferrer" title={src.title}>{host(src.url)}</a>)}</p>}
+                </li>
+              ))}</ul>
+            </details>
+          )}
+          <p class="small"><b>CV statements</b></p>
+          <ol class="finds" role="list">
+            {report.findings.map((fd) => (
+              <li class:list={[`v--${fd.verdict}`, `r--${fd.review}`]}>
+                <div class="finds__top">
+                  <b>{fd.statement}</b>
+                  <span class:list={["st", VERDICT[fd.verdict][1]]}>{VERDICT[fd.verdict][0]}</span>
+                </div>
+                <p>{fd.explanation}</p>
+                {fd.sources.length > 0 && <p class="srcs">{fd.sources.map((src) => <a href={src.url} target="_blank" rel="noopener nofollow noreferrer" title={src.title}>{host(src.url)}</a>)}</p>}
+                <div class="finds__rev">
+                  {fd.review === "pending" ? (
+                    manage ? (
+                      <form method="post"><input type="hidden" name="intent" value="finding" /><input type="hidden" name="finding" value={fd.id} />
+                        <button class="btn btn--sm" type="submit" name="decision" value="accepted">Accept</button>
+                        <button class="btn btn--sm btn--ghost" type="submit" name="decision" value="dismissed">Dismiss</button>
+                      </form>
+                    ) : <span class="muted small">Not reviewed yet</span>
+                  ) : (
+                    <span class="small">{fd.review === "accepted" ? "Accepted" : "Dismissed"} by {fd.reviewer ?? "a colleague"} · {fmtDate(fd.reviewed_at!)}
+                      {manage && <form method="post" class="inline"><input type="hidden" name="intent" value="finding" /><input type="hidden" name="finding" value={fd.id} /><button class="linkbtn" type="submit" name="decision" value="pending">Undo</button></form>}
+                    </span>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ol>
+          <p class="meta">
+            By {providerName(report.provider)} {report.model && `(${report.model})`}{report.provider && report.region && isProvider(report.provider) && `, ${regionOf(report.provider, report.region)?.label ?? report.region}`} · {fmtDate(report.created_at)} ·
+            {report.notice_sent_at ? ` Notice sent to the candidate ${fmtDate(report.notice_sent_at)}.` : " No notice sent: no email address on file. Tell the candidate yourself."}
+          </p>
+        </>
+      )}
+    </div>
+  </div>
+</section>
+<script>
+  // While AI work is queued or running, do it now and refresh when it's done.
+  const live = document.querySelector<HTMLElement>("[data-ai-live]");
+  if (live) {
+    const id = live.dataset.aiLive!;
+    const tick = async () => {
+      try {
+        const r = await fetch(`/app/ai/run/?candidate=${encodeURIComponent(id)}`, { method: "POST" });
+        const j = (await r.json()) as { status: string };
+        if (j.status === "done" || j.status === "error" || j.status === "idle") { location.reload(); return; }
+      } catch { /* try again */ }
+      setTimeout(tick, 4000);
+    };
+    tick();
+  }
+</script>
+<style>
+  .ai { margin: 0 0 2rem; }
+  .ai__head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.75rem; }
+  .ai__grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 1rem; align-items: start; }
+  @media (max-width: 64rem) { .ai__grid { grid-template-columns: 1fr; } }
+  .card { padding: 1rem 1.15rem; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); display: grid; gap: 0.7rem; }
+  .card__head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+  .card h3 { font-size: 0.9375rem; font-weight: 600; }
+  .sum { font-size: 0.875rem; line-height: 1.55; }
+  .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem 1rem; margin: 0; }
+  .facts dt { font-size: 0.75rem; color: var(--muted); }
+  .facts dd { margin: 0; font-weight: 500; font-size: 0.875rem; }
+  .small { font-size: 0.8125rem; }
+  .muted { color: var(--muted); }
+  .meta { font-size: 0.75rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 0.6rem; }
+  .note { font-size: 0.8125rem; padding: 0.5rem 0.7rem; border-radius: 6px; background: var(--te-ochre-50); color: var(--te-ochre-700, #6b4510); }
+  .note--err { background: var(--te-clay-50); color: var(--te-clay-600); }
+  .flags ul { list-style: none; padding: 0; margin: 0.35rem 0 0; display: grid; gap: 0.5rem; }
+  .flags li { display: grid; grid-template-columns: auto 1fr; gap: 0.6rem; font-size: 0.8125rem; }
+  .flags li b { font-weight: 500; display: block; }
+  .flags small { color: var(--muted); }
+  .sev { font-size: 0.6875rem; padding: 0.1rem 0.45rem; border-radius: 99px; background: var(--soft); text-transform: capitalize; height: fit-content; }
+  .sev--high { background: var(--te-clay-50); color: var(--te-clay-600); }
+  .sev--medium { background: var(--te-ochre-50); color: var(--te-ochre-600); }
+  .counts { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+  .prof summary { cursor: pointer; font-size: 0.8125rem; font-weight: 600; }
+  .prof ul { list-style: none; padding: 0; margin: 0.5rem 0 0; display: grid; gap: 0.6rem; }
+  .prof li { padding: 0.55rem 0.7rem; border-radius: 8px; background: var(--te-birch-50); display: grid; gap: 0.25rem; }
+  .prof li.concern { background: var(--te-clay-50); }
+  .prof__t { display: flex; gap: 0.5rem; align-items: center; font-size: 0.75rem; font-weight: 600; color: var(--muted); }
+  .prof p { font-size: 0.8125rem; }
+  .finds { list-style: none; padding: 0; margin: 0; display: grid; }
+  .finds li { padding: 0.7rem 0; border-top: 1px solid var(--line); display: grid; gap: 0.3rem; }
+  .finds li.r--dismissed { opacity: 0.6; }
+  .finds__top { display: flex; justify-content: space-between; gap: 0.75rem; align-items: start; }
+  .finds__top b { font-weight: 500; font-size: 0.875rem; }
+  .finds p { font-size: 0.8125rem; color: var(--ink); }
+  .srcs { display: flex; flex-wrap: wrap; gap: 0.3rem 0.75rem; }
+  .srcs a { font-size: 0.75rem; color: var(--muted); }
+  .finds__rev form { display: inline-flex; gap: 0.35rem; }
+  .finds__rev .inline { margin-left: 0.5rem; }
+  .btn--sm { height: 1.75rem; padding-inline: 0.65rem; font-size: 0.75rem; }
+  .linkbtn { border: 0; background: none; padding: 0; color: var(--muted); text-decoration: underline; cursor: pointer; font-size: 0.75rem; }
+</style>

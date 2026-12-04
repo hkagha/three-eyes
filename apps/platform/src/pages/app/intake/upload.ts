@@ -4,7 +4,7 @@ import { scopeOf } from "../../../lib/scope-from";
 import { Forbidden } from "../../../lib/scope";
 import { addToIntake } from "../../../lib/repo/intake";
 import { aiConfig } from "../../../lib/repo/settings";
-import { readCvWithAi } from "../../../lib/ai";
+import { loggedReader } from "../../../lib/repo/ai-work";
 
 /** One CV per request: the browser sends the file and the text it extracted. */
 export const POST: APIRoute = async ({ request, locals }) => {
@@ -18,7 +18,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const r = await addToIntake(db(), files(), s, {
       batchId: String(f.get("batch") ?? ""), jobId: String(f.get("job") ?? "") || null, channel,
       name: file.name, bytes: new Uint8Array(await file.arrayBuffer()), text: String(f.get("text") ?? ""),
-    }, { cfg: await aiConfig(db(), s.companyId, appKey()), read: readCvWithAi });
+    }, { cfg: await aiConfig(db(), s.companyId, appKey()), read: loggedReader(db(), s.companyId, s.userId) });
     return Response.json(r, { status: "error" in r ? 400 : 200 });
   } catch (e) {
     return Response.json({ error: e instanceof Forbidden ? e.message : "Something went wrong." }, { status: e instanceof Forbidden ? 403 : 500 });

@@ -10,6 +10,10 @@ import CvViewer from "../../../components/CvViewer.astro";
 import * as bank from "../../../lib/repo/bank";
 import { listJobs } from "../../../lib/repo/jobs";
 import { SOURCES } from "../../../lib/repo/search";
+import AiPanels from "../../../components/AiPanels.astro";
+import * as aiWork from "../../../lib/repo/ai-work";
+import { aiConfig } from "../../../lib/repo/settings";
+import { appKey } from "../../../lib/env";
 const s = scopeOf(Astro.locals.session)!;
 const id = Astro.params.id!;
 let lineError = "";
@@ -26,11 +30,19 @@ if (f && (canManageJobs(s) || intent === "note" || intent === "note-delete")) {
     note: () => bank.addNote(db(), s, id, str(f.get("body"))),
     "note-delete": () => bank.deleteNote(db(), s, str(f.get("note"))),
     "add-to-job": () => bank.addManyToJob(db(), s, str(f.get("job")), [id]),
+    "ai-analyse": async () => { const r = await aiWork.queueWork(db(), s, [id], "analyse", Astro.url.origin, appKey()); return "error" in r ? { error: r.error } : { ok: true }; },
+    "ai-research": async () => { const r = await aiWork.queueWork(db(), s, [id], "research", Astro.url.origin, appKey()); return "error" in r ? { error: r.error } : { ok: true }; },
+    "ai-cancel": async () => { await aiWork.cancelWaiting(db(), s, id); return { ok: true }; },
+    finding: async () => {
+      const d = str(f.get("decision"));
+      if (d !== "accepted" && d !== "dismissed" && d !== "pending") return { error: "Choose accept or dismiss." };
+      return (await aiWork.reviewFinding(db(), s, str(f.get("finding")), d)) ? { ok: true } : { error: "That finding is no longer there." };
+    },
   };
   if (tools[intent]) {
     const r = await tools[intent]().catch((e: Error) => ({ error: e.message || "Something went wrong." }));
     if (r.error) toolError = r.error;
-    else return Astro.redirect(`/app/candidates/${id}/${intent.startsWith("note") ? "#notes" : ""}`, 303);
+    else return Astro.redirect(`/app/candidates/${id}/${intent.startsWith("note") ? "#notes" : intent.startsWith("ai-") || intent === "finding" ? "#ai-h" : ""}`, 303);
   } else if (intent === "upload") {
     const file = f.get("cv");
     const r = file instanceof File
@@ -49,6 +61,9 @@ if (f && (canManageJobs(s) || intent === "note" || intent === "note-delete")) {
 }
 const d = await getCandidate(db(), s, id);
 if (!d) return new Response("Not found", { status: 404 });
+const [aiData, cfgA, cfgR] = await Promise.all([aiWork.candidateAi(db(), s, id), aiConfig(db(), s.companyId, appKey(), "analyse"), aiConfig(db(), s.companyId, appKey(), "research")]);
+const lineFinding = new Map((aiData?.report?.findings ?? []).filter((x) => x.line_id).map((x) => [x.line_id!, x]));
+const VERD: Record<string, string> = { supported: "Supported online", partly: "Partly supported online", contradicted: "Contradicted online", not_found: "Nothing found online" };
 const [docs, tags, notes, rec, jobs] = await Promise.all([
   listCvDocuments(db(), s, id), bank.getTags(db(), s, id), bank.listNotes(db(), s, id),
   db().prepare("SELECT rating, source, links FROM candidates WHERE id = ? AND company_id = ?").bind(id, s.companyId).first<{ rating: number | null; source: string; links: string }>(),
@@ -106,6 +121,8 @@ const initials = c.name.split(/\s+/).slice(0, 2).map((x) => x[0]?.toUpperCase())
   </div>
   {rec?.links && <p class="links">{rec.links.split("\n").filter(Boolean).map((l) => <a href={`https://${l.replace(/^https?:\/\//, "")}`} target="_blank" rel="noopener nofollow">{l}</a>)}</p>}
 
+  {aiData && <AiPanels data={aiData} candidateId={id} manage={canManageJobs(s)} ready={{ analyse: !!cfgA, research: !!cfgR }} admin={s.role === "admin"} />}
+
   <div class="split">
     <section aria-labelledby="lines-h">
       <h2 id="lines-h" class="h">CV lines</h2>
@@ -120,6 +137,7 @@ const initials = c.name.split(/\s+/).slice(0, 2).map((x) => x[0]?.toUpperCase())
                 <span class="item__main"><b>{l.title}</b>{(l.organisation || l.period) && <span>{[l.organisation, l.period].filter(Boolean).join(" · ")}</span>}</span>
                 <span class:list={["st", { "st--ok": l.status === "verified", "st--no": l.status === "not_verified", "st--wait": l.status === "checking" || l.status === "waiting" }]}>{stLabel[l.status]}</span>
                 {l.method && <span class="item__how">{l.method}{l.checked_at && <span class="mono"> · {fmtDate(l.checked_at)}</span>}</span>}
+                {lineFinding.get(l.id) && lineFinding.get(l.id)!.review !== "dismissed" && <span class:list={["item__how", "online", `online--${lineFinding.get(l.id)!.verdict}`]}>{VERD[lineFinding.get(l.id)!.verdict]}{lineFinding.get(l.id)!.review === "accepted" ? ", accepted" : ", not reviewed"}</span>}
               </div>
             ))}
           </div>
@@ -204,6 +222,9 @@ const initials = c.name.split(/\s+/).slice(0, 2).map((x) => x[0]?.toUpperCase())
 </script>
 <style>
   .label { font-size: 0.75rem; color: var(--muted); }
+  .online { color: var(--muted); }
+  .item__how.online--supported { color: var(--te-moss-700); }
+  .item__how.online--contradicted { color: var(--te-clay-600); }
   .src { font-weight: 400; color: var(--muted); font-size: 0.75rem; margin-left: 0.4rem; }
   .tools { display: flex; flex-wrap: wrap; gap: 1rem 2.5rem; align-items: center; margin: -1rem 0 1.25rem; }
   .tools > div { display: flex; align-items: center; gap: 0.6rem; }

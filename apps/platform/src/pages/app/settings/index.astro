@@ -3,9 +3,10 @@ import App from "../../../layouts/App.astro";
 import { db, appKey } from "../../../lib/env";
 import { scopeOf, str } from "../../../lib/scope-from";
 import { canManagePeople } from "../../../lib/scope";
-import { getSettings, saveSettings, aiConfig, RETENTION_CHOICES } from "../../../lib/repo/settings";
+import { getSettings, saveSettings, aiConfig, needsAck, RETENTION_CHOICES } from "../../../lib/repo/settings";
+import { loggedReader, queueCounts } from "../../../lib/repo/ai-work";
 import { upcomingDeletions } from "../../../lib/repo/retention";
-import { AI_PROVIDERS, readCvWithAi, SAMPLE_CV } from "../../../lib/ai";
+import { AI_PROVIDERS, SAMPLE_CV, regionOf, defaultRegion, type AiProvider } from "../../../lib/ai";
 const s = scopeOf(Astro.locals.session)!;
 if (!canManagePeople(s)) return new Response("Not found", { status: 404 });
 let errors: Record<string, string> = {};
@@ -17,7 +18,7 @@ if (Astro.request.method === "POST") {
     if (!cfg) test = { ok: false, text: "Save a key and turn on AI reading first." };
     else {
       try {
-        const r = await readCvWithAi(cfg, SAMPLE_CV);
+        const r = await loggedReader(db(), s.companyId, s.userId, undefined, "test")(cfg, SAMPLE_CV);
         test = { ok: !!r.name, text: r.name ? `It works. ${AI_PROVIDERS[cfg.provider].label} read a sample CV and found ${r.name}, ${r.lines?.length ?? 0} lines.` : "The provider answered, but read nothing. Check the model name." };
       } catch (e) {
         test = { ok: false, text: `It didn't work: ${String((e as Error).message ?? e).slice(0, 240)}` };
@@ -28,6 +29,10 @@ if (Astro.request.method === "POST") {
       intake_bulk: f.get("intake_bulk") === "on", intake_bank: f.get("intake_bank") === "on", intake_email: f.get("intake_email") === "on",
       retention_months: Number(f.get("retention_months")), ai_reading: f.get("ai_reading") === "on", ai_provider: str(f.get("ai_provider")),
       ai_model: str(f.get("ai_model")), recruiters_see_bank: f.get("recruiters_see_bank") === "on", ai_key: str(f.get("ai_key")), remove_ai_key: f.get("remove_ai_key") === "on",
+      ai_region: str(f.get(`ai_region_${str(f.get("ai_provider"))}`)), ai_base_url: str(f.get("ai_base_url")), ai_model_analysis: str(f.get("ai_model_analysis")), ai_model_research: str(f.get("ai_model_research")),
+      ai_analysis: f.get("ai_analysis") === "on", ai_research: f.get("ai_research") === "on", ai_region_ack: f.get("ai_region_ack") === "on",
+      dd_scope: str(f.get("dd_scope")), dd_criminal: f.get("dd_criminal") === "on", dd_private: f.get("dd_private") === "on",
+      dd_skip_approval: f.get("dd_skip_approval") === "on", dd_skip_notice: f.get("dd_skip_notice") === "on",
     }, appKey());
     if ("errors" in r) errors = r.errors!;
     else return Astro.redirect("/app/settings/?saved=1", 303);
@@ -35,6 +40,11 @@ if (Astro.request.method === "POST") {
 }
 const v = await getSettings(db(), s.companyId);
 const soon = await upcomingDeletions(db(), s.companyId, 30);
+const queue = await queueCounts(db(), s.companyId);
+const providers = Object.entries(AI_PROVIDERS) as [AiProvider, (typeof AI_PROVIDERS)[AiProvider]][];
+const curProvider = v.ai_provider;
+const curRegion = curProvider ? (regionOf(curProvider, v.ai_region) ? v.ai_region : defaultRegion(curProvider)) : "";
+const ackOk = !!curProvider && v.ai_region_ack === `${curProvider}:${curRegion}`;
 ---
 <App title="Settings" active="Settings" crumbs={[["Settings"]]}>
   <div class="page-head"><div><h1>Settings</h1><p>How CVs come in, how long they're kept, and how they're read.</p></div></div>
@@ -65,25 +75,68 @@ const soon = await upcomingDeletions(db(), s.companyId, 30);
     </section>
 
     <section class="block" aria-labelledby="ai-h">
-      <div class="block__intro"><h2 id="ai-h" class="h">Reading CVs with AI</h2><p>Without AI, the platform reads contact details and makes the whole CV searchable. With your own AI key it also reads the work history, line by line.</p></div>
+      <div class="block__intro">
+        <h2 id="ai-h" class="h">Your company's AI</h2>
+        <p>Connect the AI provider your company already uses. It reads CVs, analyses them and checks them online. Your company pays the provider directly, under its own agreement with them. Without AI, the platform still reads contact details and makes every CV searchable.</p>
+        <p><a href="/app/settings/ai-log/">See every AI operation</a></p>
+        {queue.length > 0 && <p class="hint">{queue.map((q) => `${q.n} ${q.kind === "research" ? "online checks" : "analyses"} ${q.status === "awaiting_approval" ? "waiting for approval" : q.status}`).join(", ")}.</p>}
+      </div>
       <div class="block__body">
-        <label class="check"><input type="checkbox" name="ai_reading" checked={v.ai_reading} /><span><b>Use AI to read CVs</b><small>Only works once a key is saved below.</small></span></label>
         <div class="row">
           <label class="fld"><span>Provider</span>
-            <select name="ai_provider"><option value="">None</option>{Object.entries(AI_PROVIDERS).map(([k, p]) => <option value={k} selected={v.ai_provider === k}>{p.label}</option>)}</select>
+            <select name="ai_provider" data-provider><option value="">None</option>{providers.map(([k, p]) => <option value={k} selected={curProvider === k}>{p.label}</option>)}</select>
             {errors.ai_provider && <em class="err">{errors.ai_provider}</em>}
           </label>
-          <label class="fld"><span>Model (optional)</span>
-            <input name="ai_model" value={v.ai_model} placeholder={v.ai_provider ? AI_PROVIDERS[v.ai_provider].defaultModel : "Provider's default"} autocomplete="off" spellcheck="false" />
-            {errors.ai_model && <em class="err">{errors.ai_model}</em>}
-          </label>
+          {providers.map(([k, p]) => (
+            <label class="fld" data-for={k} hidden={curProvider !== k}><span>Where it runs</span>
+              <select name={`ai_region_${k}`} data-region>{Object.entries(p.regions).map(([rk, r]) => <option value={rk} selected={curProvider === k && curRegion === rk} data-eu={r.inEu ? "1" : "0"}>{r.label}{r.inEu ? "" : " · outside the EU/EEA"}</option>)}</select>
+              {Object.entries(p.regions).map(([rk, r]) => r.note && <small data-note={`${k}:${rk}`} hidden={!(curProvider === k && curRegion === rk)}>{r.note}</small>)}
+            </label>
+          ))}
+        </div>
+        <label class="fld" data-for="compatible" hidden={curProvider !== "compatible"}><span>Endpoint address</span>
+          <input name="ai_base_url" value={v.ai_base_url} placeholder="https://api.example.eu" autocomplete="off" spellcheck="false" />
+          <small>The address before /v1/chat/completions. It must accept OpenAI-style requests.</small>
+          {errors.ai_base_url && <em class="err">{errors.ai_base_url}</em>}
+        </label>
+        <div class="ack" data-ack hidden={!curProvider || !needsAck(curProvider, curRegion)}>
+          <p><b>CV data will be processed outside the EU/EEA.</b> Before you use this provider, make sure your company has a legal basis for the transfer, such as the EU–US Data Privacy Framework or standard contractual clauses, and name the provider in your privacy notice.</p>
+          {ackOk ? <p class="hint">Accepted by an admin on {v.ai_region_ack_at?.slice(0, 10)}. The acceptance is in the audit log.</p> : <label class="check"><input type="checkbox" name="ai_region_ack" /><span><b>I accept that CV data is sent outside the EU/EEA to this provider</b><small>Your name and the time are recorded.</small></span></label>}
+          {errors.ai_region_ack && <em class="err">{errors.ai_region_ack}</em>}
         </div>
         <label class="fld"><span>{v.has_ai_key ? "Replace the API key" : "API key"}</span>
           <input name="ai_key" type="password" autocomplete="off" spellcheck="false" placeholder={v.has_ai_key ? "A key is saved. Paste a new one to replace it." : "Paste your company's key"} />
           {errors.ai_key && <em class="err">{errors.ai_key}</em>}
-          <small>Stored encrypted and never shown again. CV text goes from our servers to the provider you choose, under your company's own agreement with them. Add the provider to your privacy notice and records of processing.</small>
+          <small>Stored encrypted and never shown again. Add the provider to your privacy notice and records of processing.</small>
         </label>
-        {v.has_ai_key && <label class="check"><input type="checkbox" name="remove_ai_key" /><span><b>Remove the saved key</b><small>CVs will be read without AI.</small></span></label>}
+        {v.has_ai_key && <label class="check"><input type="checkbox" name="remove_ai_key" /><span><b>Remove the saved key</b><small>Nothing will be read, analysed or checked with AI.</small></span></label>}
+
+        <p class="sub">What the AI does</p>
+        <label class="check"><input type="checkbox" name="ai_reading" checked={v.ai_reading} /><span><b>Read CVs</b><small>Reads the work history, education, languages and certificates into separate lines when CVs come in.</small></span></label>
+        <label class="check"><input type="checkbox" name="ai_analysis" checked={v.ai_analysis} /><span><b>Analyse CVs</b><small>A short summary, years of experience, seniority, gaps and statements to look at more closely, with a question you could ask. Suggestions only.</small></span></label>
+        <label class="check"><input type="checkbox" name="ai_research" checked={v.ai_research} /><span><b>Online due diligence</b><small>Your AI searches the web and reports what supports or contradicts the CV, with sources for every finding.</small></span></label>
+        {errors.ai_research && <em class="err">{errors.ai_research}</em>}
+
+        <fieldset class="dd">
+          <legend class="sub">Due diligence: what is searched</legend>
+          <label class="check"><input type="radio" name="dd_scope" value="full" checked={v.dd_scope === "full"} /><span><b>360° profile</b><small>Every CV statement, plus the person's whole public profile: identity, career online, company and board roles, publications, news, public social media and reputation.</small></span></label>
+          <label class="check"><input type="radio" name="dd_scope" value="cv" checked={v.dd_scope === "cv"} /><span><b>CV statements only</b><small>Each employer, degree, language and certificate in the CV, and a short summary of the person's professional presence.</small></span></label>
+
+          <p class="sub">Your company's choices on legal limits</p>
+          <p class="hint">Off by default. You decide. Each switch has our note on the law, and the audit log records who changed it and when.</p>
+          <label class="check"><input type="checkbox" name="dd_criminal" checked={v.dd_criminal} /><span><b>Include criminal records and court cases</b><small>Our note: under GDPR Art. 10, criminal-offence data needs a specific legal basis in national law, and in several countries only authorised bodies may process it.</small></span></label>
+          <label class="check"><input type="checkbox" name="dd_private" checked={v.dd_private} /><span><b>Include private life</b><small>Personal social media posts, hobbies, family and home area. Our note: data protection authorities usually expect checks on applicants to be limited to what is relevant for the job.</small></span></label>
+          <label class="check"><input type="checkbox" name="dd_skip_approval" checked={v.dd_skip_approval} /><span><b>Search without asking first in countries that require approval</b><small>Our note: in Finland, the Act on the Protection of Privacy in Working Life (759/2004, section 4) says data comes primarily from the person and other sources need their consent.</small></span></label>
+          <label class="check"><input type="checkbox" name="dd_skip_notice" checked={v.dd_skip_notice} /><span><b>Don't send the candidate a notice after the search</b><small>Our note: GDPR Art. 14 says people must be told when data about them is collected from other sources, usually within a month.</small></span></label>
+          <p class="hint">Always left out, whatever you choose: health and disability, ethnic origin, religion, political views, union membership, sexual orientation, and genetic or biometric data.</p>
+        </fieldset>
+
+        <p class="sub">Models <span class="hint">Leave empty for the provider's default</span></p>
+        <div class="row3">
+          <label class="fld"><span>Reading</span><input name="ai_model" value={v.ai_model} placeholder={curProvider ? AI_PROVIDERS[curProvider].models.read || "Model name" : "Default"} autocomplete="off" spellcheck="false" />{errors.ai_model && <em class="err">{errors.ai_model}</em>}</label>
+          <label class="fld"><span>Analysis</span><input name="ai_model_analysis" value={v.ai_model_analysis} placeholder={curProvider ? AI_PROVIDERS[curProvider].models.analyse || "Same as reading" : "Default"} autocomplete="off" spellcheck="false" />{errors.ai_model_analysis && <em class="err">{errors.ai_model_analysis}</em>}</label>
+          <label class="fld"><span>Online checks</span><input name="ai_model_research" value={v.ai_model_research} placeholder={curProvider ? AI_PROVIDERS[curProvider].models.research || "Not available" : "Default"} autocomplete="off" spellcheck="false" />{errors.ai_model_research && <em class="err">{errors.ai_model_research}</em>}</label>
+        </div>
       </div>
     </section>
 
@@ -93,6 +146,21 @@ const soon = await upcomingDeletions(db(), s.companyId, 30);
     </div>
   </form>
 </App>
+<script>
+  // Show the regions, notes and the outside-EU acceptance that belong to the chosen provider.
+  const prov = document.querySelector<HTMLSelectElement>("[data-provider]");
+  const sync = () => {
+    const p = prov?.value ?? "";
+    document.querySelectorAll<HTMLElement>("[data-for]").forEach((el) => (el.hidden = el.dataset.for !== p));
+    const reg = document.querySelector<HTMLSelectElement>(`select[name="ai_region_${p}"]`);
+    const opt = reg?.selectedOptions[0];
+    document.querySelectorAll<HTMLElement>("[data-note]").forEach((n) => (n.hidden = n.dataset.note !== `${p}:${reg?.value}`));
+    const ack = document.querySelector<HTMLElement>("[data-ack]");
+    if (ack) ack.hidden = !p || opt?.dataset.eu === "1";
+  };
+  prov?.addEventListener("change", sync);
+  document.querySelectorAll("[data-region]").forEach((r) => r.addEventListener("change", sync));
+</script>
 <style>
   .set { display: grid; gap: 0; max-width: 60rem; }
   .block { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 2.5rem; padding: 1.75rem 0; border-top: 1px solid var(--line); }
@@ -100,6 +168,15 @@ const soon = await upcomingDeletions(db(), s.companyId, 30);
   .block__body { display: grid; gap: 0.6rem; align-content: start; }
   .row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
   .narrow { max-width: 14rem; }
+  .dd { border: 0; padding: 0; margin: 0.5rem 0 0; display: grid; gap: 0.6rem; }
+  .dd legend { padding: 0; margin-bottom: 0.4rem; }
+  .row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; }
+  .sub { margin-top: 0.9rem; font-weight: 600; font-size: 0.875rem; }
+  .sub .hint { font-weight: 400; margin-left: 0.4rem; }
+  .hint { color: var(--muted); font-size: 0.8125rem; }
+  .ack { padding: 0.8rem 0.9rem; border-radius: 8px; background: var(--te-ochre-50); display: grid; gap: 0.5rem; font-size: 0.8125rem; }
+  .ack[hidden], .fld[hidden], small[hidden] { display: none; }
+  .block__intro p + p { margin-top: 0.5rem; }
   .actions { display: flex; gap: 0.5rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
-  @media (max-width: 52rem) { .block { grid-template-columns: 1fr; gap: 1rem; } .row { grid-template-columns: 1fr; } }
+  @media (max-width: 52rem) { .block { grid-template-columns: 1fr; gap: 1rem; } .row, .row3 { grid-template-columns: 1fr; } }
 </style>

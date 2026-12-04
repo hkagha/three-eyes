@@ -1,0 +1,153 @@
+---
+import App from "../../../../layouts/App.astro";
+import { db } from "../../../../lib/env";
+import { scopeOf } from "../../../../lib/scope-from";
+import { getCandidate } from "../../../../lib/repo/candidates";
+import { candidateAi, TOPIC_LABEL } from "../../../../lib/repo/ai-work";
+import { fmtDate } from "../../../../lib/job-form";
+import { AI_PROVIDERS, isProvider, regionOf } from "../../../../lib/ai/providers";
+import { ddChoices } from "../../../../lib/repo/settings";
+const s = scopeOf(Astro.locals.session)!;
+const id = Astro.params.id!;
+const [d, ai, co] = await Promise.all([
+  getCandidate(db(), s, id), candidateAi(db(), s, id),
+  db().prepare("SELECT name FROM companies WHERE id = ?").bind(s.companyId).first<{ name: string }>(),
+]);
+if (!d || !ai) return new Response("Not found", { status: 404 });
+const { candidate: c } = d;
+const choices = await ddChoices(db(), s.companyId);
+const { analysis: a, report: r } = ai;
+const VERDICT: Record<string, string> = { supported: "Supported", partly: "Partly supported", contradicted: "Contradicted", not_found: "Nothing found" };
+const REVIEW: Record<string, string> = { pending: "Not reviewed", accepted: "Accepted", dismissed: "Dismissed" };
+const counts = (r?.findings ?? []).reduce<Record<string, number>>((m, f) => ((m[f.verdict] = (m[f.verdict] ?? 0) + 1), m), {});
+const reviewed = (r?.findings ?? []).filter((f) => f.review !== "pending").length;
+const prov = (p: string | null) => (p && isProvider(p) ? AI_PROVIDERS[p].label : p ?? "");
+const SEN: Record<string, string> = { entry: "Entry level", junior: "Junior", mid: "Mid-level", senior: "Senior", lead: "Lead", executive: "Executive", unknown: "Not clear" };
+---
+<App title={`Due diligence: ${c.name}`} active="Candidates" crumbs={[["Candidates", "/app/candidates/"], [c.name, `/app/candidates/${id}/`], ["Report"]]}>
+  <article class="rep">
+    <header class="rep__head">
+      <div>
+        <p class="eyebrow">{co?.name} · Due diligence report</p>
+        <h1>{c.name}</h1>
+        <p class="muted">{[c.headline, c.location, c.email].filter(Boolean).join(" · ")}</p>
+      </div>
+      <button class="btn noprint" type="button" onclick="print()">Print or save as PDF</button>
+    </header>
+
+    {!r && !a && <p class="muted">No analysis or online check yet. Run them from the candidate's page.</p>}
+
+    {r && (
+      <section>
+        <h2>Overview</h2>
+        <dl class="kv">
+          <div><dt>Checked</dt><dd>{fmtDate(r.created_at)}</dd></div>
+          <div><dt>Statements</dt><dd>{r.findings.length}</dd></div>
+          <div><dt>Supported</dt><dd>{counts.supported ?? 0}</dd></div>
+          <div><dt>Partly supported</dt><dd>{counts.partly ?? 0}</dd></div>
+          <div><dt>Contradicted</dt><dd>{counts.contradicted ?? 0}</dd></div>
+          <div><dt>Nothing found</dt><dd>{counts.not_found ?? 0}</dd></div>
+          <div><dt>Reviewed by your team</dt><dd>{reviewed} of {r.findings.length}</dd></div>
+          <div><dt>Notice to candidate</dt><dd>{r.notice_sent_at ? `Sent ${fmtDate(r.notice_sent_at)}` : "Not sent: no email address"}</dd></div>
+        </dl>
+      </section>
+    )}
+
+    {a && (
+      <section>
+        <h2>CV analysis</h2>
+        <p>{a.summary}</p>
+        <dl class="kv">
+          <div><dt>Experience</dt><dd>{a.years_experience === null ? "Not stated" : `${Math.round(a.years_experience * 10) / 10} years`}</dd></div>
+          <div><dt>Seniority</dt><dd>{SEN[a.seniority] ?? a.seniority}</dd></div>
+          <div><dt>Highest education</dt><dd>{a.highest_education || "Not stated"}</dd></div>
+          <div><dt>Average time per job</dt><dd>{a.average_tenure_months === null ? "Not stated" : `${Math.round(a.average_tenure_months)} months`}</dd></div>
+        </dl>
+        {a.gaps.length > 0 && <p><b>Gaps over six months:</b> {a.gaps.map((g) => `${g.start} to ${g.end} (${Math.round(g.months)} months)`).join("; ")}</p>}
+        {a.flags.length > 0 && (
+          <>
+            <h3>Statements to look at more closely</h3>
+            <table class="t"><thead><tr><th>Reason</th><th>Severity</th><th>Question you could ask</th></tr></thead>
+              <tbody>{a.flags.map((f) => <tr><td>{f.reason}</td><td>{f.severity}</td><td>{f.question}</td></tr>)}</tbody></table>
+          </>
+        )}
+        <p class="small muted">By {prov(a.provider)} ({a.model}), {fmtDate(a.created_at)}.</p>
+      </section>
+    )}
+
+    {r && r.profile.length > 0 && (
+      <section>
+        <h2>360° profile</h2>
+        <table class="t">
+          <thead><tr><th>Topic</th><th>What was found</th><th>Sources</th></tr></thead>
+          <tbody>{r.profile.map((p) => (
+            <tr><td><b>{TOPIC_LABEL[p.topic] ?? p.topic}</b>{p.concern && <span class="v v--contradicted"> · Look into</span>}</td><td>{p.finding}</td>
+              <td class="srcs">{p.sources.length ? p.sources.map((src) => <a href={src.url} target="_blank" rel="noopener nofollow noreferrer">{src.title || src.url}<span class="url">{src.url}</span></a>) : "None"}</td></tr>
+          ))}</tbody>
+        </table>
+      </section>
+    )}
+
+    {r && (
+      <section>
+        <h2>Statements checked online</h2>
+        <table class="t">
+          <thead><tr><th>Statement in the CV</th><th>Finding</th><th>What was found</th><th>Sources</th><th>Review</th></tr></thead>
+          <tbody>
+            {r.findings.map((f) => (
+              <tr>
+                <td>{f.statement}</td>
+                <td class:list={["v", `v--${f.verdict}`]}>{VERDICT[f.verdict]}</td>
+                <td>{f.explanation}</td>
+                <td class="srcs">{f.sources.length ? f.sources.map((src) => <a href={src.url} target="_blank" rel="noopener nofollow noreferrer">{src.title || src.url}<span class="url">{src.url}</span></a>) : "None"}</td>
+                <td>{REVIEW[f.review]}{f.reviewer && <span class="small muted"> by {f.reviewer}, {fmtDate(f.reviewed_at!)}</span>}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <h3>{r.scope === "full" ? "Summary" : "Public professional presence"}</h3>
+        <p>{r.profile_summary || "Nothing was summarised."}</p>
+        {r.searched.length > 0 && (<><h3>Searches run</h3><ul class="searched">{r.searched.map((q) => <li>{q}</li>)}</ul></>)}
+      </section>
+    )}
+
+    {(r || a) && (
+      <section class="how">
+        <h2>How this report was made</h2>
+        <p>{co?.name}'s own AI provider{r?.provider ? `, ${prov(r.provider)} (${r.model}${r.region && isProvider(r.provider) ? `; ${regionOf(r.provider, r.region)?.label.replace(/\s*\(.*\)$/, "") ?? r.region}` : ""})` : ""}, searched public sources for each statement in the CV{r?.scope === "full" ? " and for the person's wider public profile" : ""}. "Supported" means a source confirmed the statement. "Nothing found" is not evidence that a statement is false. The AI was told never to collect health, ethnic origin, beliefs, political opinions, union membership, sexual orientation, or genetic and biometric data.{!choices.criminal || !choices.privateLife ? ` It was also told to leave out ${[!choices.criminal && "criminal records and court cases", !choices.privateLife && "private life"].filter(Boolean).join(" and ")}, as ${co?.name} chose.` : ""}</p>
+        <p>The findings are suggestions for {co?.name}'s team to check. The AI makes no decision about the candidate, and a person reviews each finding before it is relied on. This report is not a Three Eyes CV seal: Three Eyes verifiers did not check these statements.</p>
+      </section>
+    )}
+  </article>
+</App>
+<style>
+  .rep { max-width: 62rem; display: grid; gap: 2rem; }
+  .rep__head { display: flex; justify-content: space-between; gap: 1rem; align-items: start; }
+  .eyebrow { font-size: 0.8125rem; color: var(--muted); }
+  .rep h1 { font-size: 1.75rem; font-weight: 450; letter-spacing: -0.03em; }
+  .rep h2 { font-size: 1.125rem; font-weight: 600; margin-bottom: 0.75rem; padding-bottom: 0.4rem; border-bottom: 1px solid var(--line); }
+  .rep h3 { font-size: 0.9375rem; font-weight: 600; margin: 1.25rem 0 0.5rem; }
+  .rep p { font-size: 0.875rem; line-height: 1.6; }
+  .muted { color: var(--muted); }
+  .small { font-size: 0.75rem; }
+  .kv { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.75rem 1.5rem; margin: 0.5rem 0 0.75rem; }
+  .kv dt { font-size: 0.75rem; color: var(--muted); }
+  .kv dd { margin: 0; font-weight: 500; }
+  .t { width: 100%; border-collapse: collapse; font-size: 0.8125rem; }
+  .t th { text-align: left; font-weight: 500; color: var(--muted); font-size: 0.75rem; padding: 0.4rem 0.5rem; border-bottom: 1px solid var(--line); }
+  .t td { vertical-align: top; padding: 0.55rem 0.5rem; border-bottom: 1px solid var(--line); }
+  .v--supported { color: var(--te-moss-700); font-weight: 500; }
+  .v--contradicted { color: var(--te-clay-600); font-weight: 500; }
+  .v--partly { color: var(--te-ochre-600); font-weight: 500; }
+  .srcs a { display: block; margin-bottom: 0.3rem; color: var(--ink); }
+  .srcs .url { display: block; font-size: 0.6875rem; color: var(--muted); word-break: break-all; }
+  .searched { font-size: 0.8125rem; color: var(--muted); padding-left: 1.1rem; }
+  .how p + p { margin-top: 0.5rem; }
+  @media print {
+    :global(.side), :global(.top), .noprint, :global(.te-art) { display: none !important; }
+    :global(.main) { margin: 0 !important; }
+    :global(body) { background: #fff; }
+    .rep { max-width: none; }
+    .t tr { break-inside: avoid; }
+  }
+</style>

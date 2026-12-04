@@ -1,0 +1,35 @@
+---
+import Public from "../../layouts/Public.astro";
+import { db } from "../../lib/env";
+import { approvalByToken, approveSearch, consentText } from "../../lib/repo/ai-work";
+const token = Astro.url.searchParams.get("t") ?? "";
+let k = await approvalByToken(db(), token);
+let error = "";
+if (Astro.request.method === "POST" && k) {
+  const f = await Astro.request.formData();
+  if (f.get("approve") !== "on") error = "Tick the box to approve, or close this page if you don't.";
+  else k = await approveSearch(db(), token, Astro.request.headers.get("cf-connecting-ip") ?? "");
+}
+const first = k?.candidate.split(" ")[0] ?? "";
+---
+<Public art="birches" artSeed={21} title="Approve an online check">
+  <div class="form">
+    {!k && (<><h1>This link doesn't work</h1><p>It may be mistyped, or the request was withdrawn. If you think this is wrong, contact the company that asked you.</p></>)}
+    {k?.approved_at && (<><h1>Thank you, {first}</h1><p>You approved that {k.company} checks the information in your CV against public online sources. You'll get a notice when it's done, and you can ask {k.company} to see what was found.</p></>)}
+    {k && !k.approved_at && (
+      <form method="post" class="form" novalidate>
+        <h1>{k.company} asks for your approval</h1>
+        <p>Hello {first}. {k.company} would like to check the statements in your CV, such as your employers, education and certificates, against public online sources: company registers, school websites and professional profiles. The check uses the AI service that {k.company} has chosen, and a person reviews what is found.</p>
+        <p>Information about your health, beliefs, politics, union membership, sexual orientation, family or criminal record is not collected. Your answer doesn't affect your application.</p>
+        <label class="check"><input type="checkbox" name="approve" /><span><b>{consentText(k.company)}</b></span></label>
+        {error && <p class="err" role="alert">{error}</p>}
+        <button class="btn btn--primary btn--wide" type="submit">Approve</button>
+        <p class="small">If you don't approve, nothing is searched. Close this page.</p>
+      </form>
+    )}
+  </div>
+</Public>
+<style>
+  .check { display: flex; gap: 0.6rem; align-items: flex-start; }
+  .small { font-size: 0.8125rem; color: var(--muted); }
+</style>

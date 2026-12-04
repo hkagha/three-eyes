@@ -1,0 +1,40 @@
+---
+import App from "../../../layouts/App.astro";
+import { db } from "../../../lib/env";
+import { scopeOf } from "../../../lib/scope-from";
+import { canManagePeople } from "../../../lib/scope";
+import { listOperations } from "../../../lib/repo/ai-work";
+import { AI_PROVIDERS, isProvider, regionOf } from "../../../lib/ai/providers";
+const s = scopeOf(Astro.locals.session)!;
+if (!canManagePeople(s)) return new Response("Not found", { status: 404 });
+const ops = await listOperations(db(), s, 200);
+const TASK: Record<string, string> = { read: "Read a CV", analyse: "Analysed a CV", research: "Checked a CV online", test: "Tested the key" };
+const when = (t: string) => t.replace("T", " ").slice(0, 16);
+const secs = (a: string, b: string) => Math.max(0, Math.round((Date.parse(b) - Date.parse(a)) / 1000));
+---
+<App title="AI log" active="Settings" crumbs={[["Settings", "/app/settings/"], ["AI log"]]}>
+  <div class="page-head"><div><h1>AI log</h1><p>Every call to your company's AI: what it was for, which model did it and whether it worked. Kept for record-keeping under the EU AI Act.</p></div></div>
+  {ops.length === 0 ? (
+    <div class="empty"><b>No AI operations yet</b><span>They appear here when your AI reads, analyses or checks a CV.</span></div>
+  ) : (
+    <table class="tbl paper">
+      <thead><tr><th scope="col">When (UTC)</th><th scope="col">What</th><th scope="col">Candidate</th><th scope="col">Provider and model</th><th scope="col">Where</th><th scope="col">Result</th><th scope="col">Asked by</th></tr></thead>
+      <tbody>
+        {ops.map((o) => (
+          <tr>
+            <td class="mono">{when(o.started_at)}</td>
+            <td>{TASK[o.task] ?? o.task}<small class="pv">{o.prompt_version}</small></td>
+            <td>{o.candidate ?? (o.task === "read" || o.task === "test" ? "" : "Deleted")}</td>
+            <td>{isProvider(o.provider) ? AI_PROVIDERS[o.provider].label : o.provider}<small class="pv">{o.model}</small></td>
+            <td>{isProvider(o.provider) ? regionOf(o.provider, o.region)?.label ?? o.region : o.region}</td>
+            <td>{o.status === "ok" ? <span class="tag tag--ok">Done in {secs(o.started_at, o.finished_at)} s</span> : <span class="tag tag--warn" title={o.error ?? ""}>Failed</span>}{o.error && <small class="pv">{o.error.slice(0, 120)}</small>}</td>
+            <td>{o.user_name ?? o.user_email ?? "Scheduled run"}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )}
+</App>
+<style>
+  .pv { display: block; font-size: 0.75rem; color: var(--muted); }
+</style>

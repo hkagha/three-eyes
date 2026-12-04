@@ -32,6 +32,9 @@ export async function deleteCandidate(db: Db, files: Files, companyId: string, c
   const del = (table: string): Stmt => db.prepare(`DELETE FROM ${table} WHERE candidate_id = ? AND company_id = ?`).bind(candidateId, companyId);
   await db.batch([
     db.prepare("DELETE FROM candidate_search WHERE candidate_id = ?").bind(candidateId),
+    del("dd_findings"), del("dd_reports"), del("candidate_analysis"), del("ai_jobs"), del("candidate_consents"),
+    // The AI log keeps that an operation happened, not its content about the person.
+    db.prepare("UPDATE ai_operations SET candidate_id = NULL, output = NULL WHERE candidate_id = ? AND company_id = ?").bind(candidateId, companyId),
     del("candidate_tags"), del("candidate_notes"), del("cv_lines"), del("cv_documents"), del("applications"),
     db.prepare("UPDATE cv_intake SET candidate_id = NULL WHERE candidate_id = ? AND company_id = ?").bind(candidateId, companyId),
     db.prepare("DELETE FROM candidates WHERE id = ? AND company_id = ?").bind(candidateId, companyId),

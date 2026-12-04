@@ -83,12 +83,12 @@ describe("bulk upload and review", () => {
     const batch = intake.newBatchId();
     const ai: AiReader = async () => ({ name: "Tomas Kivelä", headline: "Foreman", location: "Tampere, Finland", lines: [{ kind: "experience", title: "Foreman", organisation: "Fiktiv Rakennus Oy", period: "2019–2024" }] });
     const a = (await intake.addToIntake(db, files, admin, { batchId: batch, jobId, channel: "bulk", name: "elin.pdf", bytes: pdf(), text: "Elin Sandgren\nSite manager\nelin.sandgren@example.com" }, noAi)) as { id: string };
-    const b = (await intake.addToIntake(db, files, admin, { batchId: batch, jobId, channel: "bulk", name: "tomas.pdf", bytes: pdf(), text: "TOMAS KIVELÄ\ntomas.kivela@example.com\nConcrete formwork, tower cranes" }, { cfg: { provider: "anthropic", model: "x", apiKey: "k" }, read: ai })) as { id: string };
+    const b = (await intake.addToIntake(db, files, admin, { batchId: batch, jobId, channel: "bulk", name: "tomas.pdf", bytes: pdf(), text: "TOMAS KIVELÄ\ntomas.kivela@example.com\nConcrete formwork, tower cranes" }, { cfg: { provider: "anthropic", model: "x", apiKey: "k", region: "global", base: "https://api.anthropic.com", task: "read" }, read: ai })) as { id: string };
     const c = (await intake.addToIntake(db, files, admin, { batchId: batch, jobId, channel: "bulk", name: "junk.pdf", bytes: pdf(), text: "" }, noAi)) as { id: string; warning: string };
     expect(c.warning).toContain("scanned");
     expect(await intake.addToIntake(db, files, admin, { batchId: batch, jobId, channel: "bulk", name: "x.exe", bytes: new Uint8Array([77, 90, 0, 0]), text: "" }, noAi)).toMatchObject({ error: expect.stringContaining("PDF") });
     const failingAi: AiReader = async () => { throw new Error("401 invalid key"); };
-    const d = (await intake.addToIntake(db, files, admin, { batchId: batch, jobId, channel: "bulk", name: "d.pdf", bytes: pdf(), text: "Anna Berg\nanna.berg@example.com" }, { cfg: { provider: "openai", model: "", apiKey: "k" }, read: failingAi })) as { warning: string };
+    const d = (await intake.addToIntake(db, files, admin, { batchId: batch, jobId, channel: "bulk", name: "d.pdf", bytes: pdf(), text: "Anna Berg\nanna.berg@example.com" }, { cfg: { provider: "openai", model: "", apiKey: "k", region: "global", base: "https://api.openai.com", task: "read" }, read: failingAi })) as { warning: string };
     expect(d.warning).toContain("AI reading failed");
 
     const items = await intake.getBatch(db, admin, batch);

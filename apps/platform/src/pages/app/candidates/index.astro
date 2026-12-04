@@ -1,13 +1,14 @@
 ---
 import Art from "@three-eyes/design-system/art/Art.astro";
 import App from "../../../layouts/App.astro";
-import { db } from "../../../lib/env";
+import { db, appKey } from "../../../lib/env";
 import { scopeOf, str } from "../../../lib/scope-from";
 import { canManageJobs, seesAllJobs } from "../../../lib/scope";
 import { searchBank, parseBankQuery, PAGE_SIZE, SOURCES } from "../../../lib/repo/search";
 import * as bank from "../../../lib/repo/bank";
 import { listJobs } from "../../../lib/repo/jobs";
-import { getSettings } from "../../../lib/repo/settings";
+import { getSettings, aiConfig } from "../../../lib/repo/settings";
+import * as aiWork from "../../../lib/repo/ai-work";
 import { labels, fmtDate } from "../../../lib/job-form";
 const s = scopeOf(Astro.locals.session)!;
 const manage = canManageJobs(s);
@@ -18,15 +19,26 @@ if (Astro.request.method === "POST") {
   const intent = str(f.get("intent"));
   const back = Astro.url.search;
   const ids = f.getAll("c").map(String);
-  let r: { ok?: boolean; error?: string; added?: number; skipped?: number } = {};
+  let r: { ok?: boolean; error?: string; added?: number; skipped?: number; queued?: number; waiting?: number } = {};
+  const all = intent === "ai-analyse-all" || intent === "ai-research-all";
   if (intent === "save-search") r = await bank.saveSearch(db(), s, str(f.get("name")), str(f.get("query")));
   else if (intent === "delete-search") r = await bank.deleteSavedSearch(db(), s, str(f.get("search")));
+  else if (all) {
+    const kind = intent === "ai-analyse-all" ? "analyse" : "research";
+    const q = await aiWork.queueWork(db(), s, await aiWork.bankCandidates(db(), s, kind), kind, Astro.url.origin, appKey());
+    r = "error" in q ? { error: q.error } : { ...q };
+  }
   else if (!ids.length) r = { error: "Select candidates first." };
+  else if (intent === "ai-analyse" || intent === "ai-research") {
+    const q = await aiWork.queueWork(db(), s, ids, intent === "ai-analyse" ? "analyse" : "research", Astro.url.origin, appKey());
+    r = "error" in q ? { error: q.error } : { ...q };
+  }
   else if (intent === "add-to-job") r = await bank.addManyToJob(db(), s, str(f.get("job")), ids);
   else if (intent === "tag") r = await bank.tagMany(db(), s, ids, str(f.get("tags")));
   if (r.error) { flash = r.error; flashErr = true; }
   else {
-    const msg = intent === "add-to-job" ? `${r.added} added to the job${r.skipped ? `, ${r.skipped} already on it` : ""}.` : intent === "tag" ? `Tagged ${ids.length} ${ids.length === 1 ? "candidate" : "candidates"}.` : intent === "save-search" ? "Search saved." : "Search deleted.";
+    const what = intent.includes("analyse") ? "analysis" : "online check";
+    const msg = intent.startsWith("ai-") ? `${r.queued} ${r.queued === 1 ? what : `${what === "analysis" ? "analyses" : "online checks"}`} started.${r.waiting ? ` ${r.waiting} waiting for the candidate's approval.` : ""}${r.skipped ? ` ${r.skipped} skipped: already running or recently done.` : ""} They run in the background.` : intent === "add-to-job" ? `${r.added} added to the job${r.skipped ? `, ${r.skipped} already on it` : ""}.` : intent === "tag" ? `Tagged ${ids.length} ${ids.length === 1 ? "candidate" : "candidates"}.` : intent === "save-search" ? "Search saved." : "Search deleted.";
     const u = new URLSearchParams(back); u.set("done", msg);
     return Astro.redirect(`/app/candidates/?${u}`, 303);
   }
@@ -34,7 +46,9 @@ if (Astro.request.method === "POST") {
 const params = new URLSearchParams(Astro.url.search);
 params.delete("done");
 const q = parseBankQuery(params);
-const [res, tags, jobs, saved, set] = await Promise.all([searchBank(db(), s, q), bank.companyTags(db(), s), listJobs(db(), s), bank.listSavedSearches(db(), s), getSettings(db(), s.companyId)]);
+const [res, tags, jobs, saved, set, cfgA, cfgR, queue] = await Promise.all([searchBank(db(), s, q), bank.companyTags(db(), s), listJobs(db(), s), bank.listSavedSearches(db(), s), getSettings(db(), s.companyId), aiConfig(db(), s.companyId, appKey(), "analyse"), aiConfig(db(), s.companyId, appKey(), "research"), aiWork.queueCounts(db(), s.companyId)]);
+const dd = await aiWork.ddStates(db(), s.companyId, res.rows.map((r) => r.id));
+const queued = queue.filter((x) => x.status !== "awaiting_approval").reduce((n, x) => n + x.n, 0);
 flash ||= Astro.url.searchParams.get("done") ?? "";
 const filtered = [...params.keys()].some((k) => !["page", "sort"].includes(k) && params.get(k));
 const pages = Math.max(1, Math.ceil(res.total / PAGE_SIZE));
@@ -50,9 +64,14 @@ const query = params.toString();
 <App title={title} active="Candidates" crumbs={[[title]]}>
   <div class="page-head">
     <div><h1>{title}</h1><p>{res.total} {res.total === 1 ? "person" : "people"}{filtered ? " match" : isBank ? " in your bank" : " on your jobs"}</p></div>
-    {manage && (set.intake_bulk || set.intake_bank) && <div class="page-head__end"><a class="btn btn--primary" href="/app/intake/new/?to=bank"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>Add CVs</a></div>}
+    {manage && <div class="page-head__end aibtns">
+      {cfgA && <form method="post"><button class="btn" type="submit" name="intent" value="ai-analyse-all" title="Every candidate without an analysis from the last 90 days">Analyse the whole bank</button></form>}
+      {cfgR && <form method="post"><button class="btn" type="submit" name="intent" value="ai-research-all" title="Every candidate without an online check from the last 90 days">Check the whole bank online</button></form>}
+      {(set.intake_bulk || set.intake_bank) && <a class="btn btn--primary" href="/app/intake/new/?to=bank"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>Add CVs</a>}
+    </div>}
   </div>
   {flash && <p class:list={["flash", { "flash--err": flashErr }]} role={flashErr ? "alert" : "status"}>{flash}</p>}
+  {queued > 0 && <p class="flash" role="status" data-ai-queue>Your AI is working through {queued} {queued === 1 ? "candidate" : "candidates"}. You can leave this page; the work continues in the background.</p>}
 
   <form method="get" class="search" role="search">
     <div class="search__bar">
@@ -108,12 +127,14 @@ const query = params.toString();
           <label class="sr" for="btags">Tags</label>
           <input id="btags" name="tags" placeholder="Tag…" />
           <button class="btn" type="submit" name="intent" value="tag">Tag</button>
+          {cfgA && <button class="btn" type="submit" name="intent" value="ai-analyse">Analyse</button>}
+          {cfgR && <button class="btn" type="submit" name="intent" value="ai-research">Check online</button>}
         </div>
       )}
       <table class="tbl paper res">
         <thead><tr>
           {manage && <th scope="col" class="cb"><input type="checkbox" aria-label="Select all on this page" data-all /></th>}
-          <th scope="col">Name</th><th scope="col">Tags</th><th scope="col">Rating</th><th scope="col" class="num">Jobs</th><th scope="col">Verified</th><th scope="col">Last activity</th>
+          <th scope="col">Name</th><th scope="col">Tags</th><th scope="col">Rating</th><th scope="col" class="num">Jobs</th><th scope="col">Verified</th><th scope="col">Online check</th><th scope="col">Last activity</th>
         </tr></thead>
         <tbody>
           {res.rows.map((r) => (
@@ -128,6 +149,15 @@ const query = params.toString();
               <td><span class="stars" aria-label={r.rating ? `${r.rating} of 5` : "Not rated"}>{stars(r.rating)}</span></td>
               <td class="num">{r.jobs}</td>
               <td>{r.lines_verified > 0 ? <span class="tag tag--ok">{r.lines_verified} {r.lines_verified === 1 ? "line" : "lines"}</span> : <span class="muted">None</span>}</td>
+              <td>{(() => {
+                const x = dd.get(r.id);
+                if (!x) return <span class="muted">Not checked</span>;
+                if (x.status === "queued" || x.status === "running") return <span class="tag">Checking</span>;
+                if (x.status === "awaiting_approval") return <span class="tag">Waiting for approval</span>;
+                const v = x.verdicts;
+                if (!Object.keys(v).length) return x.status === "error" ? <span class="tag tag--warn">Failed</span> : <span class="muted">Not checked</span>;
+                return <span class="ddv">{v.contradicted ? <span class="tag tag--warn">{v.contradicted} contradicted</span> : null}<span class="tag tag--ok">{v.supported ?? 0} of {(v.supported ?? 0) + (v.partly ?? 0) + (v.contradicted ?? 0) + (v.not_found ?? 0)} supported</span>{v.partly ? <span class="tag">{v.partly} partly</span> : null}</span>;
+              })()}</td>
               <td>{fmtDate(r.last_activity_at ?? r.created_at)}</td>
             </tr>
           ))}
@@ -143,6 +173,19 @@ const query = params.toString();
     </nav>
   )}
 </App>
+<script>
+  // While the company's AI has work queued, help it along from this page and refresh when done.
+  if (document.querySelector("[data-ai-queue]")) {
+    const tick = async () => {
+      try {
+        const j = (await (await fetch("/app/ai/run/", { method: "POST" })).json()) as { status: string };
+        if (j.status === "idle") { location.reload(); return; }
+      } catch { /* try again */ }
+      setTimeout(tick, 3000);
+    };
+    tick();
+  }
+</script>
 <script>
   const all = document.querySelector<HTMLInputElement>("[data-all]");
   const boxes = () => [...document.querySelectorAll<HTMLInputElement>("input[name=c]")];
@@ -171,6 +214,8 @@ const query = params.toString();
   .saveas summary::-webkit-details-marker { display: none; }
   .saveas__f { display: flex; gap: 0.4rem; margin-top: 0.4rem; }
   .saveas__f input { height: 2.125rem; padding: 0 0.6rem; border: 1px solid var(--te-stone-300); border-radius: 4px; min-width: 18rem; }
+  .aibtns { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  .ddv { display: inline-flex; gap: 0.25rem; flex-wrap: wrap; }
   .bulk { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.6rem 0.75rem; margin-bottom: 0.5rem; border: 1px solid var(--line); border-radius: 6px; background: var(--te-birch-50); font-size: 0.8125rem; color: var(--muted); }
   .bulk[data-on] { border-color: var(--ink); color: var(--ink); }
   .bulk span { margin-right: auto; }

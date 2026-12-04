@@ -20,6 +20,6 @@
   // Sender for sign-in and notification email (Brevo). The API key is a secret: BREVO_API_KEY.
   "vars": { "MAIL_FROM_EMAIL": "no-reply@threeeyes.work", "MAIL_FROM_NAME": "Three Eyes" },
   // Daily at 03:00 UTC: delete candidates past their company's retention period, send queued email.
-  "triggers": { "crons": ["0 3 * * *"] },
+  "triggers": { "crons": ["0 3 * * *", "*/10 * * * *"] },
   "observability": { "enabled": true }
 }
