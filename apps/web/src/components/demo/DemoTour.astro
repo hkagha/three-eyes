@@ -274,6 +274,36 @@ const c = t.platformDemo;
   .tour :global(.dm-tested li) { padding: 7px 10px; border-left: 3px solid #9cc3a8; background: #f7faf8; border-radius: 4px; }
   .tour :global(.dm-tested b) { font-weight: 500; }
   .tour :global(.dm-tested small) { display: block; color: #6b7280; font-size: 11.5px; }
+  .tour :global(.dm-scan) { list-style: none; padding: 0; margin: 18px 0 0; display: none; gap: 8px; }
+  .tour :global(.dm-scan.on) { display: grid; }
+  .tour :global(.dm-scan li) { padding: 9px 12px; border: 1px solid #ebe7de; border-radius: 8px; background: #fff; font-family: ui-monospace, Menlo, monospace; font-size: 12px; opacity: 0; animation: ddin 0.4s ease calc(var(--i) * 0.6s) forwards; }
+  @keyframes ddin { to { opacity: 1; } }
+  .tour :global(.dm-scan li span) { font-family: inherit; color: #2f6346; }
+  .tour :global(.dm-dd) { display: none; }
+  .tour :global(.dm-dd.on) { display: block; animation: fade 0.5s ease both; }
+  .tour :global(.dm-dd-pdf) { display: none; }
+  .tour :global(.dm-dd-pdf.on) { display: inline-flex; }
+  .tour :global(.dm-ddstats) { display: grid; grid-template-columns: repeat(5, 1fr); margin-top: 12px; border-block: 1px solid #ebe7de; }
+  .tour :global(.dm-ddstats div) { padding: 7px 12px; }
+  .tour :global(.dm-ddstats div + div) { border-left: 1px solid #ebe7de; }
+  .tour :global(.dm-ddstats small) { display: block; color: #6b7280; font-size: 11px; }
+  .tour :global(.dm-ddstats b) { font-size: 19px; font-weight: 400; }
+  .tour :global(.dm-ddstats b.ok) { color: #2f6346; }
+  .tour :global(.dm-ddstats b.warn) { color: #8a5a12; }
+  .tour :global(.dm-ddgrid) { display: grid; grid-template-columns: 1.45fr 1fr; gap: 18px; }
+  .tour :global(.dm-ddgrid h4) { margin: 12px 0 6px; }
+  .tour :global(.dm-ddf), .tour :global(.dm-ddp) { list-style: none; margin: 0; padding: 0; border: 1px solid #ebe7de; border-radius: 10px; background: #fff; }
+  .tour :global(.dm-ddf li) { display: flex; justify-content: space-between; gap: 10px; padding: 6px 12px; transition: background 0.5s; }
+  .tour :global(.dm-ddf li + li), .tour :global(.dm-ddp li + li) { border-top: 1px solid #f1eee7; }
+  .tour :global(.dm-ddf li.hl) { background: #f3f8f4; }
+  .tour :global(.dm-ddf b), .tour :global(.dm-ddp b) { display: block; font-weight: 500; font-size: 12px; line-height: 1.35; }
+  .tour :global(.dm-ddf small), .tour :global(.dm-ddp small) { display: block; color: #4a5160; font-size: 11px; line-height: 1.35; }
+  .tour :global(.dm-ddp li) { padding: 7px 12px; }
+  .tour :global(.dm-src) { display: block; margin-top: 1px; color: #1b2a41; font-size: 11px; text-decoration: underline; text-decoration-color: #c9c4b8; text-underline-offset: 2px; }
+  .tour :global(.dm-src i) { font-style: normal; color: #6b7280; margin-left: 6px; text-decoration: none; display: inline-block; }
+  .tour :global(.dm-ddv) { display: grid; gap: 4px; justify-items: end; align-content: start; flex: none; }
+  .tour :global(.dm-acc) { padding: 1px 8px; border: 1px solid #d9d5cc; border-radius: 6px; font-size: 11px; background: #fff; transition: background 0.3s, color 0.3s, transform 0.15s; }
+  .tour :global(.dm-acc.done) { background: #e3efe6; border-color: #e3efe6; color: #2f6346; }
   .tour :global(.dm-cursor) { position: absolute; left: 0; top: 0; z-index: 20; width: 22px; height: 22px; pointer-events: none; transform: translate(700px, 500px); transition: transform 0.9s cubic-bezier(.4,.1,.2,1), opacity 0.4s; filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.2)); }
   .tour :global(.dm-cursor svg) { width: 100%; height: 100%; }
   .tour :global(.dm-cursor::after) { content: ""; position: absolute; left: -9px; top: -9px; width: 22px; height: 22px; border-radius: 50%; border: 2px solid #3d7a57; opacity: 0; transform: scale(0.4); }

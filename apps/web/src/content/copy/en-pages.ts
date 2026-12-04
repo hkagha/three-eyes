@@ -256,6 +256,7 @@ export const enPages = {
       modules: [
         ["Jobs and career page", "Publish jobs on your own career page, by link, in a widget on your website and on the Three Eyes job board."],
         ["Candidate profiles", "CVs are read into structured profiles. Your team checks and corrects them."],
+        ["360° due diligence", "A report on each candidate from public sources: every CV statement checked, a wider public profile, and a link to every source."],
         ["Pipeline", "Move candidates from application to hire, with stages you can adjust."],
         ["Interviews", "Booking links, interview kits and scorecards."],
         ["Offers", "Offer templates, approvals and e-signature."],
@@ -267,6 +268,7 @@ export const enPages = {
       heading: "See what's confirmed before you book the interview.",
       points: [
         "Each candidate profile shows which CV lines were confirmed online and which need a closer look.",
+        "Run a 360° due diligence report on any candidate: career, companies and board roles, publications, news and online presence, each finding with links to its sources.",
         "Send a clarification question in one click. The candidate answers in their account.",
         "Candidates with a CV seal show their report inside the application.",
       ],
@@ -319,7 +321,7 @@ export const enPages = {
   platformDemo: {
     title: "Platform tour · Three Eyes",
     description:
-      "A guided tour of the Three Eyes hiring platform with sample data: jobs, CV intake, the CV bank, candidate profiles, verification, the pipeline, team roles and settings.",
+      "A guided tour of the Three Eyes hiring platform with sample data: jobs, CV intake, the CV bank, candidate profiles, verification, 360° due diligence reports, the pipeline, team roles and settings.",
     label: "Platform tour",
     heading: "See the platform at work.",
     lead: "Follow a sample company through its hiring, from the first job to the hire. The tour plays on its own, or you can step through it at your own pace. Every name and number in it is sample data.",
@@ -379,6 +381,15 @@ export const enPages = {
         ],
       },
       {
+        title: "360° due diligence",
+        lines: [
+          "From the candidate's page, run a 360° check. Your own AI searches public sources for each statement in the CV and for the person's wider public profile.",
+          "Each statement gets a finding: supported, partly supported, contradicted or nothing found. Every finding links to the pages it came from, so you can open them yourself.",
+          "The 360° profile gathers what is public about the person: career, companies and board roles, publications, news and online presence, each with its sources.",
+          "Your team accepts or dismisses each finding. The whole report can be printed or saved as a PDF in the candidate's file.",
+        ],
+      },
+      {
         title: "Move through the pipeline",
         lines: [
           "Each job has a pipeline: applied, screening, interview, offer and hired.",
@@ -397,7 +408,7 @@ export const enPages = {
         title: "Your rules",
         lines: [
           "Choose how long CVs are kept. The platform shows what is due for deletion and deletes it when the time is up.",
-          "Reading CVs with AI is optional. Connect your own key from Mistral, OpenAI or Anthropic, or leave AI off. AI reads the CV. People make the decisions.",
+          "AI is optional. Connect your own key from Mistral, OpenAI or Anthropic, or leave AI off. With AI on, it reads CVs, compares them with the job and runs the 360° checks. People make the decisions.",
         ],
       },
     ],

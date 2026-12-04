@@ -6,9 +6,9 @@
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 
 // Which screen and which sidebar item belong to each chapter.
-const SCENE = [0, 1, 2, 3, 4, 5, 5, 6, 7, 8];
-const NAV = ["Overview", "Jobs", "Settings", "Intake", "CV bank", "CV bank", "CV bank", "Jobs", "Team", "Settings"];
-const CRUMB = ["Overview", "Jobs / New job", "Settings", "Intake / Upload", "CV bank", "CV bank / Johanna Lund", "CV bank / Johanna Lund", "Jobs / Logistics Analyst", "Team", "Settings"];
+const SCENE = [0, 1, 2, 3, 4, 5, 5, 9, 6, 7, 8];
+const NAV = ["Overview", "Jobs", "Settings", "Intake", "CV bank", "CV bank", "CV bank", "CV bank", "Jobs", "Team", "Settings"];
+const CRUMB = ["Overview", "Jobs / New job", "Settings", "Intake / Upload", "CV bank", "CV bank / Johanna Lund", "CV bank / Johanna Lund", "CV bank / Johanna Lund / Due diligence", "Jobs / Logistics Analyst", "Team", "Settings"];
 
 class Stop extends Error {}
 
@@ -208,6 +208,20 @@ export function initTour(root: HTMLElement) {
       await o.say(1);
       lineSet(0, "verified"); await o.w(1400); lineSet(2, "verified"); await o.w(1400); lineSet(1, "waiting"); await o.w(1200); lineSet(3, "verified"); await o.w(1400); lineSet(1, "verified"); await o.w(1800);
       await o.say(2); await o.w(5200);
+    },
+    async (o) => {
+      await o.say(0);
+      await o.click($("run")); $("run").style.display = "none"; o.on($("scan")); await o.w(3400);
+      o.off($("scan")); o.on($("report")); o.on($("pdf")); await o.w(1200);
+      await o.say(1);
+      await o.move($("f0")); o.on($("f0"), "hl"); await o.w(1800); o.off($("f0"), "hl");
+      await o.move($("f2")); o.on($("f2"), "hl"); await o.w(2400); o.off($("f2"), "hl");
+      await o.move($("f4")); o.on($("f4"), "hl"); await o.w(1800); o.off($("f4"), "hl");
+      await o.say(2); await o.move($("prof")); await o.w(5200);
+      await o.say(3);
+      let n = 0;
+      for (const k of ["a0", "a1", "a3"]) { await o.click($(k)); $(k).textContent = "Accepted"; o.on($(k), "done"); $("rev").textContent = `${++n} of 5`; }
+      await o.click($("pdf")); o.on($("toast3")); await o.w(4000);
     },
     async (o) => {
       await o.say(0); await o.w(2600);

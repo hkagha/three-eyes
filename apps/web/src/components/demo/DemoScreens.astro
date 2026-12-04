@@ -33,6 +33,20 @@ const cols = [
   ["Offer", [["Eva Holm", "6 of 6", "hire"]]],
   ["Hired", []],
 ] as const;
+const ddFindings = [
+  ["Logistics Analyst, Example Logistics AB, 2021–2026", "ok", "Supported", "Listed on the company's team page as logistics analyst.", "Example Logistics AB · Our team", "logistics.example.com/team"],
+  ["Warehouse Coordinator, Fiktiv Lager AB, 2017–2021", "ok", "Supported", "Named as warehouse coordinator in the company's 2019 annual report.", "Company register · Annual report 2019", "register.example.org/fiktiv-lager"],
+  ["Led the move to a new warehouse system in 2023", "warn", "Partly supported", "An article covers the move, but names her as one of the team, not the lead.", "Trade magazine · New system in Gothenburg", "news.example.com/wms-2023"],
+  ["BSc Supply Chain Management, 2014–2017", "ok", "Supported", "On the university's public list of 2017 graduates.", "Example University · Graduates 2017", "university.example.edu/graduates"],
+  ["Forklift licence A and B", "", "Nothing found", "Licences like this are rarely public. Ask to see the certificate.", "", ""],
+] as const;
+const ddProfile = [
+  ["Career online", "Her public profile matches the last two jobs in the CV.", "Professional network profile", "profiles.example.com/johanna-lund"],
+  ["Companies and board roles", "Board member of a housing association in Gothenburg since 2022.", "Company register · Board members", "register.example.org/board-roles"],
+  ["Publications and public work", "Gave a talk on warehouse planning at a regional logistics day in 2024.", "Logistics day 2024 · Speakers", "events.example.com/logistics-2024"],
+  ["News and media", "Quoted in a trade magazine piece on the 2023 warehouse move.", "Trade magazine · New system in Gothenburg", "news.example.com/wms-2023"],
+] as const;
+const ddSearches = ['"Johanna Lund" "Example Logistics"', '"Fiktiv Lager AB" annual report 2019', '"Johanna Lund" Gothenburg logistics'];
 ---
 <div class="dm" aria-hidden="true">
   <aside class="dm-side">
@@ -160,6 +174,25 @@ const cols = [
           <div class="dm-btns"><span class="dm-btn" data-t="test">Try it on a sample CV</span></div>
           <ul class="dm-tested" data-t="tested"><li><b>Logistics Analyst</b><small>Example Logistics AB · 2021–2026</small></li><li><b>BSc Supply Chain Management</b><small>Example University · 2014–2017</small></li></ul>
         </div>
+      </section>
+      <!-- 7b AI analysis and 360° due diligence -->
+      <section class="dm-s" data-scene="9">
+        <div class="dm-head"><div><h3>Due diligence: Johanna Lund</h3><p class="dm-sub">By your own AI · Mistral, EU · public sources only</p></div><div class="dm-btns"><span class="dm-btn dm-btn--p" data-t="run">Run 360° check</span><span class="dm-btn dm-dd-pdf" data-t="pdf">Print or save as PDF</span></div></div>
+        <ul class="dm-scan" data-t="scan">{ddSearches.map((q, i) => <li style={`--i:${i}`}><span>Searching</span> {q}</li>)}</ul>
+        <div class="dm-dd" data-t="report">
+          <div class="dm-ddstats"><div><small>Statements</small><b>5</b></div><div><small>Supported</small><b class="ok">3</b></div><div><small>Partly</small><b class="warn">1</b></div><div><small>Nothing found</small><b>1</b></div><div><small>Reviewed by your team</small><b data-t="rev">0 of 5</b></div></div>
+          <div class="dm-ddgrid">
+            <div>
+              <h4>Statements checked online</h4>
+              <ul class="dm-ddf">{ddFindings.map(([st, cls, v, why, title, url], i) => <li data-t={`f${i}`}><div><b>{st}</b><small>{why}</small>{url && <span class="dm-src">{title}<i>{url}</i></span>}</div><div class="dm-ddv"><span class:list={["dm-st", cls && `dm-st--${cls}`]}>{v}</span><span class="dm-acc" data-t={`a${i}`}>Accept</span></div></li>)}</ul>
+            </div>
+            <div data-t="prof">
+              <h4>360° profile</h4>
+              <ul class="dm-ddp">{ddProfile.map(([topic, found, title, url]) => <li><b>{topic}</b><small>{found}</small><span class="dm-src">{title}<i>{url}</i></span></li>)}</ul>
+            </div>
+          </div>
+        </div>
+        <p class="dm-toast" data-t="toast3">Report saved as a PDF in Johanna's file.</p>
       </section>
     </div>
   </div>
