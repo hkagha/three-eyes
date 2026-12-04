@@ -1,6 +1,7 @@
 ---
 import Base from "../../layouts/Base.astro";
 import PageHero from "../../components/PageHero.astro";
+import CtaBand from "../../components/CtaBand.astro";
 import Split from "../../components/Split.astro";
 import Rows from "../../components/Rows.astro";
 import Rich from "../../components/Rich.astro";
@@ -14,32 +15,15 @@ const c = t.trust;
 ---
 <Base lang={lang} path="/trust/" title={c.title}>
   <PageHero lang={lang} label={c.label} heading={c.heading} lead={c.lead} art="sunstone" />
-  <div class="te-page te-grid trust">
-    <nav class="trust__toc" aria-label={c.label}>
-      <ol role="list">
-        {c.sections.map((s) => <li><a href={"#" + s.id}>{s.title}</a></li>)}
-      </ol>
-    </nav>
-    <div class="trust__body">
-      {c.sections.map((s) => (
-        <section id={s.id} aria-labelledby={s.id + "-h"}>
-          <h2 id={s.id + "-h"} class="te-h2">{s.title}</h2>
-          {s.body.map((p) => <p><Rich text={p} /></p>)}
-        </section>
-      ))}
-    </div>
-  </div>
+  {c.sections.map((sec, i) => (
+    <Split id={sec.id} label={sec.title} surface={i % 2 ? "sunken" : "default"} art={i === 1 ? "runestone" : i === 3 ? "fika" : undefined} artSeed={i + 12}>
+      <div class="te-stack trust__body">{sec.body.map((p) => <p><Rich text={p} /></p>)}</div>
+    </Split>
+  ))}
+  <CtaBand lang={lang} heading={c.end.heading} text={c.end.text} button={c.end.button} />
 </Base>
 <style>
-  .trust { padding-block: var(--te-space-8) var(--te-section); }
-  .trust__toc ol { list-style: none; padding: 0; display: grid; gap: var(--te-space-3); font-size: var(--te-text-sm); }
-  .trust__toc a { text-decoration: none; color: var(--te-text-muted); }
-  .trust__toc a:hover { color: var(--te-text); }
-  .trust__body section { padding-block: var(--te-space-7); border-top: 1px solid var(--te-border); display: grid; gap: var(--te-space-4); max-width: var(--te-measure); }
-  .trust__body section:first-child { border-top: 0; padding-top: 0; }
-  .trust__body p { color: var(--te-text-muted); font-size: var(--te-text-lg); }
-  @media (min-width: 64rem) {
-    .trust__toc { grid-column: 1 / span 3; position: sticky; top: var(--te-space-10); align-self: start; }
-    .trust__body { grid-column: 5 / span 8; }
-  }
+  .trust__body { max-width: 46ch; }
+  .trust__body p { color: var(--te-text); line-height: 1.65; }
+  .trust__body p + p { margin-top: 1rem; }
 </style>

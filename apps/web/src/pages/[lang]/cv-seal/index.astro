@@ -1,8 +1,11 @@
 ---
 import Base from "../../../layouts/Base.astro";
-import Icon from "../../../components/Icon.astro";
-import Rich from "../../../components/Rich.astro";
+import PageHero from "../../../components/PageHero.astro";
+import Split from "../../../components/Split.astro";
+import Rows from "../../../components/Rows.astro";
 import Faq from "../../../components/Faq.astro";
+import CtaBand from "../../../components/CtaBand.astro";
+import Icon from "../../../components/Icon.astro";
 import AnnotatedReport from "../../../components/AnnotatedReport.astro";
 import ScrollStatement from "../../../components/ScrollStatement.astro";
 import { localePaths, href, type LocaleCode } from "../../../i18n/locales";
@@ -13,328 +16,77 @@ const { t } = getCopy(lang);
 const c = t.cvSeal;
 ---
 <Base lang={lang} path="/cv-seal/" title={c.title} description={c.description}>
-  <section class="top">
-    <div class="te-page top__grid">
-      <div class="top__text">
-        <p class="top__label rise">{c.hero.label}</p>
-        <h1 class="top__title rise" style="--d:.08s">{c.hero.heading}</h1>
-        <p class="top__lead rise" style="--d:.16s">{c.hero.lead}</p>
-        <div class="top__actions rise" style="--d:.24s">
-          <a class="te-button" href={href(lang, c.hero.cta.path)}>{c.hero.cta.label}</a>
-          <span class="top__price">{c.price.amount} {t.common.inclVat}</span>
-        </div>
-      </div>
-      <div class="top__doc rise" style="--d:.2s">
-        <AnnotatedReport t={t} />
-      </div>
-    </div>
-  </section>
+  <PageHero lang={lang} label={c.hero.label} heading={c.hero.heading} lead={c.hero.lead} cta={c.hero.cta} note={`${c.price.amount} ${t.common.inclVat}`} wideAside>
+    <div id="sample"><AnnotatedReport t={t} /></div>
+  </PageHero>
 
   <ScrollStatement label={c.statement.label} text={c.statement.text} marks={c.statement.marks} art="runestone" />
 
-  <div class="te-page te-grid body">
-    <nav class="toc" aria-label={c.toc.label}>
-      <p class="toc__label">{c.toc.label}</p>
-      <ol role="list">
-        {c.toc.links.map(([label, anchor]) => <li><a href={anchor}>{label}</a></li>)}
-      </ol>
-    </nav>
+  <Split id="for" label={c.audiences.label} art="jetty">
+    <ul class="links" role="list">
+      {c.audiences.items.map((a) => (
+        <li>
+          <a href={href(lang, a.path)}>
+            <span class="links__title">{a.title}</span>
+            <span class="links__text">{a.text}</span>
+            <Icon name="arrow-right" />
+          </a>
+        </li>
+      ))}
+    </ul>
+  </Split>
 
-    <div class="content">
-      <section id="for" aria-labelledby="for-h">
-        <h2 id="for-h" class="sec-title">{c.audiences.label}</h2>
-        <ul class="links" role="list">
-          {c.audiences.items.map((a) => (
-            <li>
-              <a href={href(lang, a.path)}>
-                <span class="links__title">{a.title}</span>
-                <span class="links__text">{a.text}</span>
-                <Icon name="arrow-right" />
-              </a>
-            </li>
-          ))}
-        </ul>
-      </section>
+  <Split id="checked" label={c.checked.heading} intro={c.checked.intro} surface="sunken">
+    <table class="table">
+      <thead><tr><th scope="col">{c.tabsLabels.item}</th><th scope="col">{c.tabsLabels.method}</th></tr></thead>
+      <tbody>{c.checked.rows.map(([k, v]) => <tr><th scope="row">{k}</th><td>{v}</td></tr>)}</tbody>
+    </table>
+    <p class="te-small te-muted note">{c.checked.note}</p>
+  </Split>
 
-      <section id="checked" aria-labelledby="checked-h">
-        <h2 id="checked-h" class="sec-title">{c.checked.heading}</h2>
-        <p class="para">{c.checked.intro}</p>
-        <table class="table">
-          <thead>
-            <tr><th scope="col">{c.tabsLabels.item}</th><th scope="col">{c.tabsLabels.method}</th></tr>
-          </thead>
-          <tbody>
-            {c.checked.rows.map(([k, v]) => <tr><th scope="row">{k}</th><td>{v}</td></tr>)}
-          </tbody>
-        </table>
-        <p class="small">{c.checked.note}</p>
-      </section>
+  <Split id="process" label={c.process.heading} sticky art="fika" artSeed={83}>
+    <ol class="te-steps">
+      {c.process.steps.map((s) => <li><div class="te-stack" style="--te-stack-gap: var(--te-space-2)"><h3 class="te-h4">{s.title}</h3><p class="te-muted">{s.text}</p></div></li>)}
+    </ol>
+  </Split>
 
-      <section id="process" aria-labelledby="process-h">
-        <h2 id="process-h" class="sec-title">{c.process.heading}</h2>
-        <ol class="steps" role="list">
-          {c.process.steps.map((s, i) => (
-            <li>
-              <span class="steps__n" aria-hidden="true">{["i", "ii", "iii", "iv", "v", "vi"][i]}</span>
-              <div>
-                <h3 class="steps__title">{s.title}</h3>
-                <p class="steps__text">{s.text}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-      </section>
+  <Split id="price" label={c.price.label}>
+    <p class="price te-num">{c.price.amount}</p>
+    <p class="te-muted">{c.price.note}</p>
+    <Rows rows={c.price.rows} />
+  </Split>
 
-      <section id="price" aria-labelledby="price-h">
-        <h2 id="price-h" class="sec-title">{c.price.label}</h2>
-        <p class="price">{c.price.amount}</p>
-        <p class="para">{c.price.note}</p>
-        <dl class="rows">
-          {c.price.rows.map(([k, v]) => <div><dt>{k}</dt><dd>{v}</dd></div>)}
-        </dl>
-      </section>
+  <Split id="control" label={c.control.heading}>
+    <ul class="plain" role="list">{c.control.points.map((p) => <li>{p}</li>)}</ul>
+  </Split>
 
-      <section id="control" aria-labelledby="control-h">
-        <h2 id="control-h" class="sec-title">{c.control.heading}</h2>
-        <ul class="plain" role="list">
-          {c.control.points.map((p) => <li>{p}</li>)}
-        </ul>
-      </section>
+  <Split id="not-confirmed" label={c.notConfirmed.heading}>
+    <p class="te-lead">{c.notConfirmed.text}</p>
+  </Split>
 
-      <section id="not-confirmed" aria-labelledby="nc-h">
-        <h2 id="nc-h" class="sec-title">{c.notConfirmed.heading}</h2>
-        <p class="para">{c.notConfirmed.text}</p>
-      </section>
+  <Split id="faq" label={c.faq.heading}>
+    <Faq items={c.faq.items} />
+  </Split>
 
-      <section id="faq" aria-labelledby="faq-h">
-        <h2 id="faq-h" class="sec-title">{c.faq.heading}</h2>
-        <Faq items={c.faq.items} />
-      </section>
-
-      <section class="end" aria-labelledby="end-h">
-        <h2 id="end-h" class="sec-title">{c.cta.heading}</h2>
-        <p class="para"><Rich text={c.cta.text} /></p>
-        <a class="te-button" href={href(lang, c.cta.button.path)}>{c.cta.button.label}</a>
-      </section>
-    </div>
-  </div>
+  <CtaBand lang={lang} heading={c.cta.heading} text={c.cta.text} button={c.cta.button} />
 </Base>
 
 <style>
-  .rise { animation: rise 1s var(--te-ease-reveal) both; animation-delay: var(--d, 0s); }
-  @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
-  @media (prefers-reduced-motion: reduce) { .rise { animation: none; } }
-  .top { padding-block: clamp(3rem, 2rem + 4vw, 6rem) clamp(4rem, 3rem + 4vw, 7rem); }
-  .top__grid { display: grid; gap: 3.5rem; align-items: center; }
-  .top__text { display: grid; gap: 1.5rem; align-content: center; justify-items: start; }
-  .top__label { font-size: 0.8125rem; color: var(--te-text-muted); }
-  .top__title { font-size: clamp(2.75rem, 1.5rem + 4.4vw, 5.25rem); font-weight: 440; line-height: 1; letter-spacing: -0.045em; }
-  .top__lead { font-size: 1.125rem; line-height: 1.6; color: var(--te-text-muted); max-width: 38ch; }
-  .top__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1.25rem; margin-top: 0.5rem; }
-  .top__price { font-size: 0.875rem; color: var(--te-text-muted); }
-  @media (min-width: 70rem) { .top__grid { grid-template-columns: 5fr 7fr; gap: 5rem; } }
-
-  .body {
-    padding-block: var(--te-section);
-    border-top: 1px solid var(--te-border);
-    align-items: start;
-  }
-  .toc {
-    display: none;
-  }
-  .toc__label {
-    font-size: var(--te-text-sm);
-    color: var(--te-text-muted);
-    margin-bottom: var(--te-space-4);
-  }
-  .toc ol {
-    list-style: none;
-    padding: 0;
-    display: grid;
-    gap: var(--te-space-3);
-    border-left: 1px solid var(--te-border);
-  }
-  .toc a {
-    display: block;
-    padding-left: var(--te-space-4);
-    font-size: var(--te-text-sm);
-    color: var(--te-text);
-    text-decoration: none;
-  }
-  .toc a:hover {
-    text-decoration: underline;
-    text-underline-offset: 0.3em;
-  }
-  @media (min-width: 64rem) {
-    .toc {
-      display: block;
-      grid-column: 1 / span 3;
-      position: sticky;
-      top: var(--te-space-6);
-    }
-    .content {
-      grid-column: 5 / span 8;
-    }
-  }
-
-  .content > section {
-    padding-block: var(--te-space-9);
-    border-top: 1px solid var(--te-border);
-    scroll-margin-top: var(--te-space-5);
-  }
-  .content > section:first-child {
-    border-top: 0;
-    padding-top: 0;
-  }
-  .sec-title {
-    font-size: clamp(1.5rem, 1.1rem + 1.4vw, 2.25rem);
-    font-weight: 430;
-    letter-spacing: -0.03em;
-    line-height: 1.1;
-    margin-bottom: var(--te-space-5);
-  }
-  .para {
-    color: var(--te-text-muted);
-    max-width: 58ch;
-  }
-  .small {
-    margin-top: var(--te-space-4);
-    font-size: var(--te-text-sm);
-    color: var(--te-text-muted);
-  }
-
-  .links {
-    list-style: none;
-    padding: 0;
-    border-top: 1px solid var(--te-text);
-  }
-  .links a {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    gap: var(--te-space-1) var(--te-space-5);
-    padding-block: var(--te-space-4);
-    border-bottom: 1px solid var(--te-border);
-    color: var(--te-text);
-    text-decoration: none;
-  }
-  .links__title {
-    font-weight: var(--te-weight-medium);
-  }
-  .links__text {
-    grid-column: 1;
-    font-size: var(--te-text-sm);
-    color: var(--te-text-muted);
-  }
-  .links .te-icon {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-    align-self: center;
-    width: 1.1rem;
-    height: 1.1rem;
-    transition: transform var(--te-duration) var(--te-ease);
-  }
-  .links a:hover .te-icon {
-    transform: translateX(3px);
-  }
-
-  .table {
-    width: 100%;
-    margin-top: var(--te-space-5);
-    border-collapse: collapse;
-    font-size: var(--te-text-sm);
-  }
-  .table th,
-  .table td {
-    text-align: left;
-    vertical-align: top;
-    padding: var(--te-space-3) var(--te-space-4) var(--te-space-3) 0;
-    border-bottom: 1px solid var(--te-border);
-  }
-  .table thead th {
-    font-weight: var(--te-weight-regular);
-    color: var(--te-text-muted);
-    border-bottom: 1px solid var(--te-text);
-  }
-  .table tbody th {
-    font-weight: var(--te-weight-medium);
-    width: 38%;
-  }
-  .table td {
-    color: var(--te-text-muted);
-  }
-
-  .steps {
-    list-style: none;
-    padding: 0;
-    border-top: 1px solid var(--te-text);
-  }
-  .steps li {
-    display: grid;
-    grid-template-columns: 2.5rem 1fr;
-    gap: var(--te-space-4);
-    padding-block: var(--te-space-4);
-    border-bottom: 1px solid var(--te-border);
-  }
-  .steps__n {
-    font-size: var(--te-text-sm);
-    color: var(--te-text-muted);
-    font-style: italic;
-    padding-top: 0.1em;
-  }
-  .steps__title {
-    font-size: var(--te-text-md);
-    font-weight: var(--te-weight-medium);
-    letter-spacing: 0;
-  }
-  .steps__text {
-    font-size: var(--te-text-sm);
-    color: var(--te-text-muted);
-    margin-top: var(--te-space-1);
-  }
-
-  .price {
-    font-size: var(--te-text-3xl);
-    font-weight: 400;
-    letter-spacing: -0.03em;
-    line-height: 1;
-    margin-bottom: var(--te-space-3);
-  }
-  .rows {
-    margin-top: var(--te-space-5);
-    border-top: 1px solid var(--te-text);
-  }
-  .rows > div {
-    display: flex;
-    justify-content: space-between;
-    gap: var(--te-space-5);
-    padding-block: var(--te-space-3);
-    border-bottom: 1px solid var(--te-border);
-    font-size: var(--te-text-sm);
-  }
-  .rows dd {
-    margin: 0;
-    color: var(--te-text-muted);
-    text-align: right;
-  }
-
-  .plain {
-    list-style: none;
-    padding: 0;
-    border-top: 1px solid var(--te-text);
-  }
-  .plain li {
-    padding-block: var(--te-space-3);
-    border-bottom: 1px solid var(--te-border);
-    font-size: var(--te-text-sm);
-  }
-
-  .end {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--te-space-4);
-  }
-  .end .sec-title {
-    margin-bottom: 0;
-  }
+  .links { list-style: none; padding: 0; border-top: 1px solid var(--te-navy-900); }
+  .links a { position: relative; display: grid; gap: 0.3rem; padding: 1.25rem 3rem 1.3rem 0; border-bottom: 1px solid var(--te-border); color: var(--te-text); text-decoration: none; }
+  .links__title { font-size: 1.25rem; font-weight: 450; letter-spacing: -0.02em; }
+  .links__text { color: var(--te-text-muted); font-size: 0.9375rem; }
+  .links a :global(svg) { position: absolute; right: 0.25rem; top: 1.5rem; width: 1.25rem; height: 1.25rem; transition: transform 0.4s var(--te-ease-reveal); }
+  .links a:hover :global(svg) { transform: translateX(4px); }
+  .links a:focus-visible { outline: 2px solid var(--te-moss-600); outline-offset: 4px; }
+  .table { width: 100%; border-collapse: collapse; font-size: 0.9375rem; border-top: 1px solid var(--te-navy-900); }
+  .table th, .table td { text-align: left; vertical-align: top; padding: 0.85rem 1rem 0.85rem 0; border-bottom: 1px solid var(--te-border-strong); }
+  .table thead th { font-size: 0.8125rem; font-weight: 400; color: var(--te-text-muted); }
+  .table tbody th { font-weight: 500; }
+  .table td { color: var(--te-text-muted); }
+  .note { margin-top: 1rem; }
+  .price { font-size: clamp(2.5rem, 1.8rem + 2.5vw, 3.75rem); font-weight: 420; letter-spacing: -0.04em; line-height: 1; margin-bottom: 0.75rem; }
+  .price + p { margin-bottom: 1.5rem; max-width: 44ch; }
+  .plain { list-style: none; padding: 0; border-top: 1px solid var(--te-navy-900); }
+  .plain li { padding: 0.9rem 0; border-bottom: 1px solid var(--te-border); }
 </style>

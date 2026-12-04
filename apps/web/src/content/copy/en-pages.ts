@@ -215,6 +215,7 @@ export const enPages = {
     },
     shared: {
       back: "All about the CV seal",
+      pointsLabel: "What the seal does for you",
       cta: { label: "Verify my CV", path: "/login/?next=seal" } as Cta,
       priceLine: "SEK 1,490 incl. VAT · valid 36 months",
     },
@@ -327,9 +328,21 @@ export const enPages = {
       ["Volume", "Bulk actions and templates for high-volume hiring."],
     ],
     cta: { label: "Talk to us", path: "/about/#contact" } as Cta,
+    pointsLabel: "Built for agency work",
+    end: {
+      heading: "Tell us how your agency works",
+      text: "We'll set up the trial around your clients, your fee models and the way you present candidates.",
+      button: { label: "Talk to us", path: "/about/#contact" } as Cta,
+    },
   },
 
   pricing: {
+    end: {
+      heading: "Agree your fee during the trial",
+      text: "Start free. During your three months we'll agree a fee per hire that fits how often you hire.",
+      button: { label: "Start free", path: "/platform/#start" } as Cta,
+      secondary: { label: "Talk to us", path: "/about/#contact" } as Cta,
+    },
     title: "Pricing · Three Eyes",
     label: "Pricing",
     heading: "Simple prices, shown in full.",
@@ -438,6 +451,11 @@ export const enPages = {
   },
 
   trust: {
+    end: {
+      heading: "Ask us how a check works",
+      text: "We'll explain any method on this page, and what we hold about you.",
+      button: { label: "Contact us", path: "/about/#contact" } as Cta,
+    },
     title: "How we verify · Three Eyes",
     label: "Trust centre",
     heading: "How we verify, and what it means.",

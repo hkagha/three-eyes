@@ -16,7 +16,8 @@ const c = t.agencies;
 ---
 <Base lang={lang} path="/platform/agencies/" title={c.title}>
   <PageHero lang={lang} label={c.label} heading={c.heading} lead={c.lead} cta={c.cta} art="loom" />
-  <Split>
+  <Split label={c.pointsLabel} art="archipelago" artSeed={33} sticky>
     <Rows rows={c.points} stacked />
   </Split>
+  <CtaBand lang={lang} heading={c.end.heading} text={c.end.text} button={c.end.button} />
 </Base>

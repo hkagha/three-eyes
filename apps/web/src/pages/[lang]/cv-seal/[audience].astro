@@ -1,6 +1,7 @@
 ---
 import Base from "../../../layouts/Base.astro";
 import PageHero from "../../../components/PageHero.astro";
+import CtaBand from "../../../components/CtaBand.astro";
 import Split from "../../../components/Split.astro";
 import Rows from "../../../components/Rows.astro";
 import Faq from "../../../components/Faq.astro";
@@ -18,13 +19,14 @@ const s = t.sealAudiences.shared;
 ---
 <Base lang={lang} path={`/cv-seal/${audience}/`} title={a.title}>
   <PageHero lang={lang} label={a.label} heading={a.heading} lead={a.lead} cta={s.cta} note={s.priceLine} art="runestone" artSeed={a.heading.length} />
-  <Split>
+  <Split label={s.pointsLabel} art="fika" artSeed={a.heading.length + 80} sticky>
     <Rows rows={a.points} stacked />
   </Split>
   <Split heading={t.cvSeal.faq.heading} surface="sunken">
     <Faq items={a.faq} />
     <p class="back"><a class="te-arrow-link" href={href(lang, "/cv-seal/")}><span>{s.back}</span><Icon name="arrow-right" /></a></p>
   </Split>
+  <CtaBand lang={lang} heading={t.cvSeal.cta.heading} text={t.cvSeal.cta.text} button={t.cvSeal.cta.button} />
 </Base>
 <style>
   .back {

@@ -324,5 +324,63 @@ export function basket(seed = 71): Scene {
   return frame("An empty birch-bark basket", W, H, layer(0.1, b), id);
 }
 
-export const SCENES = { birches, runestone, archipelago, loom, sunstone, lake, book, basket } as const;
+
+/** People: fika. Three cups and a cardamom bun on a wooden table; the steam follows the pointer. */
+export function fika(seed = 81): Scene {
+  const r = rng(seed), id = `te-art-${++uid}`;
+  const W = 460, H = 340, table = 250;
+  let t = wash(stroke(r, [[30, table], [430, table - 4], [440, table + 22], [22, table + 26]], 0.6, true), C.ochreWash, 0.55, `filter="__WASH__"`);
+  t += ink(line(r, [26, table], [434, table - 4], 1.2, 2), C.ink, 1.3) + ink(line(r, [22, table + 24], [440, table + 20], 1.2), C.ink2, 1);
+  for (let i = 0; i < 6; i++) { const x = 40 + r() * 360; t += ink(line(r, [x, table + 6 + r() * 12], [x + 30 + r() * 50, table + 6 + r() * 12], 0.6), C.ochre, 0.7); }
+  t += ink(line(r, [60, table + 24], [64, 320], 0.6), C.ink2, 1.2) + ink(line(r, [400, table + 22], [396, 320], 0.6), C.ink2, 1.2);
+  const cups: [number, string, string][] = [[130, C.moss, C.mossWash], [228, C.clay, C.clayWash], [318, C.ink2, C.stoneWash]];
+  let cupsD = "";
+  cups.forEach(([x, c, w], i) => {
+    const y = table - 6 - (i === 1 ? 4 : 0);
+    const body = stroke(r, [[x - 24, y - 52], [x - 22, y - 10], [x - 12, y], [x + 12, y], [x + 22, y - 10], [x + 24, y - 52]], 0.5);
+    cupsD += wash(`${body} Z`, w, 0.75, `filter="__WASH__"`) + ink(body, C.ink, 1.3) + wash(blob(r, x, y - 52, 22, 5, 0.05, 14), "#7a5a3a", 0.55) + ink(blob(r, x, y - 52, 24, 6, 0.04, 14), C.ink, 1.1);
+    cupsD += ink(stroke(r, [[x + 23, y - 42], [x + 36, y - 40], [x + 36, y - 22], [x + 21, y - 20]], 0.4), C.ink, 1.2);
+    cupsD += ink(line(r, [x - 34, y + 2], [x + 34, y + 2], 0.6), C.ink2, 1);
+    // A simple folk pattern band on each cup.
+    for (let k = -2; k <= 2; k++) cupsD += ink(stroke(r, [[x + k * 8 - 3, y - 34], [x + k * 8, y - 38], [x + k * 8 + 3, y - 34]], 0.2), c, 1);
+    let steam = "";
+    for (let k = 0; k < 2; k++) {
+      const sx = x - 6 + k * 12;
+      steam += `<g data-sway="${(1.2 + r()).toFixed(2)}" style="transform-origin:${sx}px ${y - 60}px">${ink(stroke(r, [[sx, y - 62], [sx - 5, y - 78], [sx + 4, y - 94], [sx - 3, y - 112]], 0.6), C.stone, 1)}</g>`;
+    }
+    cupsD += `<g data-at="${(0.2 + i * 0.15).toFixed(2)}">${steam}</g>`;
+  });
+  // Cardamom bun: a knot of dough on a small plate.
+  const bx = 380, by = table - 12;
+  let bun = ink(blob(r, bx, by + 6, 30, 7, 0.05, 14), C.ink2, 1) + wash(blob(r, bx, by - 6, 20, 13, 0.15, 12), C.ochreWash, 0.9, `filter="__WASH__"`);
+  bun += ink(stroke(r, [[bx - 16, by - 2], [bx - 8, by - 16], [bx + 4, by - 8], [bx - 4, by - 2], [bx + 10, by - 16], [bx + 18, by - 4]], 0.5), C.ochre, 1.3);
+  for (let i = 0; i < 7; i++) bun += wash(blob(r, bx - 12 + r() * 24, by - 14 + r() * 10, 1.2, 1.2, 0.1, 6), C.paper, 1);
+  const lamp = ink(line(r, [230, 0], [230, 46], 0.4), C.ink2, 1) + ink(stroke(r, [[200, 72], [212, 48], [248, 48], [260, 72]], 0.5, true), C.ink, 1.2) + `<g data-at="0.5">${wash(blob(r, 230, 84, 26, 10, 0.2, 12), C.ochreWash, 0.7, `filter="__WASH__"`)}</g>`;
+  return frame("Fika: three cups and a bun on a table", W, H, layer(0.35, lamp) + layer(0.08, t) + layer(0.15, cupsD + bun), id);
+}
+
+/** Search: a wooden rowing boat moored at a jetty, ripples drifting with the pointer. */
+export function jetty(seed = 91): Scene {
+  const r = rng(seed), id = `te-art-${++uid}`;
+  const W = 460, H = 320, water = 200;
+  let w = "";
+  for (let i = 0; i < 12; i++) { const y = water + 10 + i * 9 + jit(r, 2), x = 20 + r() * 360, l = 30 + r() * 80; w += ink(line(r, [x, y], [x + l, y], 0.6), C.sea, 1); }
+  let j = "";
+  const deck = stroke(r, [[20, water - 30], [250, water - 34], [250, water - 24], [20, water - 20]], 0.5, true);
+  j += wash(deck, C.ochreWash, 0.7, `filter="__WASH__"`) + ink(deck, C.ink, 1.2);
+  for (let x = 30; x < 250; x += 22) j += ink(line(r, [x, water - 31], [x + jit(r, 1), water - 21], 0.3), C.ochre, 0.9);
+  for (const x of [40, 130, 230]) j += ink(line(r, [x, water - 20], [x + jit(r, 2), water + 30], 0.6), C.ink, 1.6) + ink(line(r, [x - 6, water + 2], [x + 6, water + 2], 0.4), C.sea, 1);
+  const bx = 330, by = water + 14;
+  const hull = stroke(r, [[bx - 70, by - 18], [bx - 50, by + 6], [bx + 50, by + 6], [bx + 76, by - 20]], 0.5);
+  let boat = wash(`${hull} Z`, C.clay, 0.75, `filter="__WASH__"`) + ink(hull, C.ink, 1.4) + ink(line(r, [bx - 70, by - 18], [bx + 76, by - 20], 0.5), C.ink, 1.2);
+  for (let k = 0; k < 3; k++) boat += ink(line(r, [bx - 54 + k * 6, by - 8 + k * 4], [bx + 58 - k * 6, by - 9 + k * 4], 0.4), C.paper, 1);
+  boat += ink(line(r, [bx - 20, by - 26], [bx + 60, by + 12], 0.4), C.ochre, 1.3) + ink(line(r, [bx - 62, by - 16], [240, water - 26], 0.5), C.ink2, 0.8);
+  const rocking = `<g data-sway="0.5" style="transform-origin:${bx}px ${by}px">${boat}</g>`;
+  let reeds = "";
+  for (let i = 0; i < 9; i++) { const x = 400 + i * 6 + jit(r, 3), h = 30 + r() * 30; reeds += `<g data-sway="${(0.8 + r()).toFixed(2)}" style="transform-origin:${x}px ${water + 4}px">${ink(stroke(r, [[x, water + 4], [x + jit(r, 3), water - h / 2], [x + jit(r, 6), water - h]], 0.3), C.moss, 1.1)}</g>`; }
+  const birds = ink(stroke(r, [[300, 60], [308, 54], [314, 60], [320, 54], [328, 60]], 0.3), C.ink2, 1);
+  return frame("A rowing boat at a wooden jetty", W, H, layer(0.45, birds) + layer(0.08, w) + layer(0.16, j + rocking + reeds), id);
+}
+
+export const SCENES = { birches, runestone, archipelago, loom, sunstone, lake, book, basket, fika, jetty } as const;
 export type SceneName = keyof typeof SCENES;

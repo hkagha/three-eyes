@@ -132,7 +132,7 @@ export const en = {
     hero: {
       heading: "Hiring on verified facts.",
       label: "Three Eyes · Nordics, Baltics and Poland",
-      lead: "Three Eyes is an independent firm for employers and jobseekers. We verify CVs, we provide hiring software to HR departments, and we recruit on behalf of companies. All three rest on one standard of evidence.",
+      lead: "Three Eyes is an independent firm of people, working for employers and jobseekers. We verify CVs, provide hiring software to HR departments and recruit on behalf of companies. Software helps with the reading. People make every call.",
       servicesLabel: "Our services",
       primary: "Verify my CV",
       secondary: "Hiring platform",
@@ -154,6 +154,21 @@ export const en = {
       ],
       summary: "3 of 4 lines verified",
       signed: "Signed off by verifier",
+    },
+    people: {
+      label: "Who does the work",
+      heading: "Every check has a name behind it.",
+      lead: "Three Eyes is a firm of people. Our verifiers phone the registrars, the schools and the former managers. Our recruiters screen and interview the people they put forward. When a report is issued, a named verifier has signed it.",
+      text: [
+        "We use AI where it saves hours without costing judgement. It reads a CV into separate lines and points to the statements that need a closer look. It never marks a line Verified, and it never turns a candidate away. Those decisions stay with a person.",
+        "Hiring decides where someone will spend their working days. That deserves people who listen carefully and pick up the phone when a document is not enough. It is the work we chose, and we do it ourselves.",
+      ],
+      rows: [
+        ["Who confirms a line", "A Three Eyes verifier, with the source"],
+        ["A line confirmed by phone alone", "Reviewed by a second verifier"],
+        ["Who builds a shortlist", "A recruiter who has screened each candidate"],
+        ["What AI does", "Reads and sorts. A person decides"],
+      ],
     },
     statement: {
       label: "What connects them",

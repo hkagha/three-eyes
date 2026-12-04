@@ -16,7 +16,7 @@ const c = t.recruitment;
 ---
 <Base lang={lang} path="/recruitment/" title={c.title} description={c.description}>
   <PageHero lang={lang} label={c.label} heading={c.heading} lead={c.lead} art="archipelago" />
-  <Split label={c.process.label} sticky>
+  <Split label={c.process.label} sticky art="jetty">
     <ol class="te-steps">
       {c.process.steps.map((s) => <li><div class="te-stack" style="--te-stack-gap: var(--te-space-2)"><h3 class="te-h4">{s.title}</h3><p class="te-muted">{s.text}</p></div></li>)}
     </ol>

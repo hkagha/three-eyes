@@ -17,23 +17,17 @@ const plans = [c.platform, c.seal];
 ---
 <Base lang={lang} path="/pricing/" title={c.title}>
   <PageHero lang={lang} label={c.label} heading={c.heading} art="lake" artSeed={57} />
-  <section class="te-section">
-    <div class="te-page plans">
-      {plans.map((p) => (
-        <article class="plan">
-          <p class="te-label">{p.label}</p>
-          <h2 class="te-h3">{p.heading}</h2>
-          <p class="plan__price te-num">{p.price}</p>
-          <p class="te-muted">{p.sub}</p>
-          <Rows rows={p.rows} />
-          <div class="te-cluster plan__ctas">
-            <a class="te-button" href={href(lang, p.cta.path)}>{p.cta.label}</a>
-            {"secondary" in p && p.secondary && <a class="te-button te-button--secondary" href={href(lang, p.secondary.path)}>{p.secondary.label}</a>}
-          </div>
-        </article>
-      ))}
-    </div>
-  </section>
+  {plans.map((p, i) => (
+    <Split label={p.label} heading={p.heading} art={i === 0 ? "loom" : "runestone"} artSeed={i + 40} surface={i ? "sunken" : "default"}>
+      <p class="plan__price te-num">{p.price}</p>
+      <p class="te-muted plan__sub">{p.sub}</p>
+      <Rows rows={p.rows} />
+      <div class="te-cluster plan__ctas">
+        <a class="te-button" href={href(lang, p.cta.path)}>{p.cta.label}</a>
+        {"secondary" in p && p.secondary && <a class="te-button te-button--secondary" href={href(lang, p.secondary.path)}>{p.secondary.label}</a>}
+      </div>
+    </Split>
+  ))}
   <Split label={c.recruitment.label}>
     <p class="te-lead">{c.recruitment.text}</p>
     <p class="more"><a class="te-arrow-link" href={href(lang, c.recruitment.link.path)}><span>{c.recruitment.link.label}</span><Icon name="arrow-right" /></a></p>
@@ -42,17 +36,11 @@ const plans = [c.platform, c.seal];
     <p class="te-lead">{c.hireDefinition.text}</p>
     <div class="more"><Faq items={c.faq} /></div>
   </Split>
+  <CtaBand lang={lang} heading={c.end.heading} text={c.end.text} button={c.end.button} secondary={c.end.secondary} />
 </Base>
 <style>
-  .plans { display: grid; gap: var(--te-space-8); }
-  .plan { display: flex; flex-direction: column; gap: var(--te-space-3); }
-  .plan__price { font-size: var(--te-text-4xl); font-weight: var(--te-weight-medium); letter-spacing: var(--te-tracking-display); line-height: 1; margin-top: var(--te-space-4); }
-  .plan .te-rows { margin-top: var(--te-space-5); }
-  .plan__ctas { margin-top: var(--te-space-5); }
-  .more { margin-top: var(--te-space-6); }
-  @media (min-width: 64rem) {
-    .plans { grid-template-columns: 1fr 1fr; gap: 0; }
-    .plan { padding-right: var(--te-space-8); }
-    .plan + .plan { padding-left: var(--te-space-8); padding-right: 0; border-left: 1px solid var(--te-border); }
-  }
+  .plan__price { font-size: clamp(2.5rem, 1.8rem + 2.5vw, 3.75rem); font-weight: 420; letter-spacing: -0.04em; line-height: 1; }
+  .plan__sub { margin: 0.6rem 0 1.5rem; }
+  .plan__ctas { margin-top: 1.75rem; }
+  .more { margin-top: 1.5rem; }
 </style>

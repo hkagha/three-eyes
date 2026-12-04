@@ -4,6 +4,8 @@ import AnnotatedReport from "../../components/AnnotatedReport.astro";
 import ScrollStatement from "../../components/ScrollStatement.astro";
 import ThreeChecks from "../../components/ThreeChecks.astro";
 import CodeForm from "../../components/CodeForm.astro";
+import Split from "../../components/Split.astro";
+import Rows from "../../components/Rows.astro";
 import { localePaths, href, type LocaleCode } from "../../i18n/locales";
 import { getCopy } from "../../content/copy";
 
@@ -37,6 +39,14 @@ const code = h.routes[2];
       </div>
     </div>
   </section>
+
+  <Split id="people" label={h.people.label} heading={h.people.heading} art="fika" sticky>
+    <div class="people">
+      <p class="te-lead">{h.people.lead}</p>
+      {h.people.text.map((p) => <p class="people__p">{p}</p>)}
+      <Rows rows={h.people.rows} />
+    </div>
+  </Split>
 
   <ScrollStatement label={h.statement.label} text={h.statement.text} marks={h.statement.marks} art="lake" />
 
@@ -148,6 +158,9 @@ const code = h.routes[2];
     .svc__list svg { right: 1.5rem; }
   }
 
+  .people { display: grid; gap: 1.5rem; }
+  .people__p { color: var(--te-text-muted); max-width: 46ch; font-size: 1.0625rem; line-height: 1.6; }
+  .people :global(.te-rows) { margin-top: 1rem; }
   .detail { padding-block: var(--te-section); border-top: 1px solid var(--te-border); }
   .detail__title { margin-bottom: clamp(2.5rem, 2rem + 2vw, 4rem); }
   .pillars { list-style: none; padding: 0; display: grid; gap: 3rem; }

@@ -1,6 +1,8 @@
 ---
 /** Editorial split: label and heading on the left, content on the right. */
 import Rich from "./Rich.astro";
+import Art from "@three-eyes/design-system/art/Art.astro";
+import type { SceneName } from "@three-eyes/design-system/art/scenes";
 interface Props {
   id?: string;
   label?: string;
@@ -8,8 +10,11 @@ interface Props {
   intro?: string;
   surface?: "default" | "sunken" | "inverse";
   sticky?: boolean;
+  /** A small drawing under the heading, on wide screens where the column is otherwise empty. */
+  art?: SceneName;
+  artSeed?: number;
 }
-const { id, label, heading, intro, surface = "default", sticky = false } = Astro.props;
+const { id, label, heading, intro, surface = "default", sticky = false, art, artSeed } = Astro.props;
 const hid = id ? `${id}-h` : undefined;
 ---
 <section
@@ -23,6 +28,7 @@ const hid = id ? `${id}-h` : undefined;
       {heading ? <h2 id={hid} class="te-h2">{heading}</h2> : label && <h2 id={hid} class="te-h2">{label}</h2>}
       {intro && <p class="te-muted"><Rich text={intro} /></p>}
       <slot name="head" />
+      {art && <div class="split__art"><Art name={art} seed={artSeed} size="side" /></div>}
     </div>
     <div class="split__body">
       <slot />
@@ -35,6 +41,8 @@ const hid = id ? `${id}-h` : undefined;
   .split--sunken { background: var(--te-birch-100); }
   .split__head { display: flex; flex-direction: column; gap: 1rem; align-items: flex-start; margin-bottom: 2.5rem; }
   .split__head h2 { max-width: 16ch; }
+  .split__art { display: none; width: 100%; max-width: 19rem; margin-top: 1.5rem; }
+  @media (min-width: 64rem) { .split__art { display: block; } }
   .split__head > p:not(.te-label) { max-width: 40ch; }
   .split__body :global(.te-lead) { color: var(--te-text); font-size: clamp(1.125rem, 1rem + 0.4vw, 1.375rem); line-height: 1.5; max-width: 44ch; }
   @media (min-width: 64rem) {

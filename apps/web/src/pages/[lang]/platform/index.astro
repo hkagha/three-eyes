@@ -24,7 +24,7 @@ const c = t.platform;
     <p class="te-lead"><Rich text={c.problem.text} /></p>
   </Split>
 
-  <Split id="overview" label={c.overview.label} heading={c.overview.heading} surface="sunken" sticky>
+  <Split id="overview" label={c.overview.label} heading={c.overview.heading} surface="sunken" sticky art="loom" artSeed={35}>
     <Rows rows={c.overview.modules} stacked />
   </Split>
 
@@ -34,7 +34,7 @@ const c = t.platform;
     </ol>
   </Split>
 
-  <Split id="ai" label={c.ai.label} heading={c.ai.heading} intro={c.ai.text} >
+  <Split id="ai" label={c.ai.label} heading={c.ai.heading} intro={c.ai.text} art="fika" artSeed={88}>
     <Rows rows={c.ai.points} stacked />
   </Split>
 
@@ -42,7 +42,7 @@ const c = t.platform;
     <p class="te-lead">{c.pulsanalys.text}</p>
   </Split>
 
-  <Split id="compliance" label={c.compliance.label} heading={c.compliance.heading}>
+  <Split id="compliance" label={c.compliance.label} heading={c.compliance.heading} art="book" artSeed={64}>
     <Rows rows={c.compliance.rows} />
   </Split>
 

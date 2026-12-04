@@ -14,7 +14,7 @@ const c = t.resources;
 ---
 <Base lang={lang} path="/resources/" title={c.title}>
   <PageHero lang={lang} label={c.label} heading={c.heading} lead={c.lead} art="book" />
-  <Split label={c.plannedLabel} intro={c.note}>
+  <Split label={c.plannedLabel} intro={c.note} art="archipelago" artSeed={27}>
     <ul class="planned" role="list">
       {c.planned.map((p) => <li><Icon name="document" /><span>{p}</span></li>)}
     </ul>

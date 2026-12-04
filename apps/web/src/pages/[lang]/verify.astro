@@ -24,7 +24,7 @@ const c = t.verify;
   <Split heading={c.see.heading}>
     <Rows rows={c.see.rows} />
   </Split>
-  <Split heading={c.rules.heading} surface="sunken">
+  <Split heading={c.rules.heading} surface="sunken" art="runestone" artSeed={17}>
     <ul class="rules" role="list">
       {c.rules.points.map((p) => <li><Icon name="info" /><span>{p}</span></li>)}
     </ul>

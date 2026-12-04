@@ -15,11 +15,13 @@ interface Props {
   /** A hand-drawn illustration for the empty side of the hero, when there is no other aside. */
   art?: SceneName;
   artSeed?: number;
+  /** Give the aside more room, for a document such as the sample report. */
+  wideAside?: boolean;
 }
-const { lang, label, heading, lead, cta, secondary, note, art, artSeed } = Astro.props;
+const { lang, label, heading, lead, cta, secondary, note, art, artSeed, wideAside = false } = Astro.props;
 const hasAside = Astro.slots.has("default") || !!art;
 ---
-<section class:list={["page-hero", { "page-hero--aside": hasAside }]}>
+<section class:list={["page-hero", { "page-hero--aside": hasAside, "page-hero--wide": wideAside }]}>
   <div class="te-page page-hero__grid">
     <div class="page-hero__text">
       {label && <p class="te-label rise">{label}</p>}
@@ -56,5 +58,6 @@ const hasAside = Astro.slots.has("default") || !!art;
   @media (min-width: 70rem) {
     .page-hero__art { max-width: 34rem; margin-block: -2rem; }
     .page-hero--aside .page-hero__grid { grid-template-columns: 6fr 5fr; gap: 5rem; }
+    .page-hero--wide .page-hero__grid { grid-template-columns: 5fr 7fr; gap: 4rem; }
   }
 </style>
