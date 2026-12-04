@@ -84,7 +84,7 @@ export async function nextSealRound(db: Db, orderId: string) {
   return { round, drafts: r.drafts, message: defaultSealMessage(r.name, r.drafts, round, r.docs > 0) };
 }
 
-async function newSealLink(db: Db, orderId: string) {
+export async function newSealLink(db: Db, orderId: string) {
   const token = randomToken(24);
   const t = new Date();
   return { token, stmt: db.prepare("INSERT INTO seal_links (token_hash, order_id, created_at, expires_at) VALUES (?, ?, ?, ?)").bind(await sha256(token), orderId, t.toISOString(), new Date(t.getTime() + LINK_DAYS * 86400_000).toISOString()) };

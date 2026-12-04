@@ -1,0 +1,44 @@
+---
+/* The jobseeker's CV seals: every order with where it stands. */
+import Public from "../../../layouts/Public.astro";
+import SealMeStyles from "../../../components/SealMeStyles.astro";
+import { db } from "../../../lib/env";
+import { myOrders } from "../../../lib/repo/seal-orders";
+import { jobseekerStatus } from "../../../lib/seal-labels";
+import { fmtDate } from "../../../lib/job-form";
+const s = Astro.locals.session!;
+const orders = await myOrders(db(), s.userId);
+if (orders.length === 1) return Astro.redirect(`/seal/my/${orders[0].id}/`);
+const first = (s.name?.trim() || s.email).split(/[\s@]/)[0];
+---
+<Public title="Your CV seal" art={false}>
+  <SealMeStyles />
+  <div class="me">
+    <header>
+      <p class="small muted">Three Eyes CV seal</p>
+      <h1>Hello {first}</h1>
+      <p class="muted">Signed in as {s.email}.</p>
+    </header>
+    {orders.length === 0 ? (
+      <section class="box">
+        <h2>You have no CV seal yet</h2>
+        <p class="muted">Have every line of your CV checked and get a code employers can trust.</p>
+        <a class="btn btn--primary" href="/seal/order/">Order a CV seal</a>
+      </section>
+    ) : (
+      <section class="box" aria-labelledby="o-h">
+        <h2 id="o-h">Your CV seals</h2>
+        <ul class="lines" role="list">
+          {orders.map((o) => (
+            <li><div class="ln">
+              <div><a href={`/seal/my/${o.id}/`}><b>{o.report_number ?? `Ordered ${fmtDate(o.created_at)}`}</b></a><span class="small muted">{o.cv_filename}</span></div>
+              <span class="small">{jobseekerStatus(o)}</span>
+            </div></li>
+          ))}
+        </ul>
+        {!orders.some((o) => !["issued", "revoked"].includes(o.status)) && <a class="btn" href="/seal/order/">Order a new CV seal</a>}
+      </section>
+    )}
+    <form method="post" action="/logout/"><button class="linkbtn" type="submit">Sign out</button></form>
+  </div>
+</Public>

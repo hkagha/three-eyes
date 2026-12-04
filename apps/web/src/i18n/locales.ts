@@ -26,15 +26,11 @@ export function localePaths() {
 /** The hiring platform, where sign-in, company sign-up and report checks live. */
 export const APP_URL = "https://app.threeeyes.work";
 
-/**
- * Buttons that lead to something not open yet. Jobseekers can't order a CV seal online until
- * checkout is built, so "Verify my CV" buttons are hidden instead of leading nowhere.
- */
-export const isPaused = (path: string) => path.startsWith("/login/?next=seal");
-
 /** Build a path inside a locale: href("sv", "/cv-seal/") -> "/sv/cv-seal/" */
 export function href(lang: LocaleCode, path = "/") {
   if (path.startsWith("/login/?next=company-signup")) return `${APP_URL}/signup/`;
+  // "Verify my CV": the order page signs the jobseeker in first if needed.
+  if (path.startsWith("/login/?next=seal")) return `${APP_URL}/seal/order/`;
   const clean = path.startsWith("/") ? path : `/${path}`;
   return `/${lang}${clean}`;
 }

@@ -1,0 +1,70 @@
+---
+/* Ordering a CV seal (B6). Free during the pilot, so the order starts work straight away. */
+import Public from "../../../layouts/Public.astro";
+import SealMeStyles from "../../../components/SealMeStyles.astro";
+import { db, files } from "../../../lib/env";
+import { str } from "../../../lib/scope-from";
+import { CV_ACCEPT } from "../../../lib/repo/documents";
+import { placeOrder, CV_LANGUAGES, START_CONSENT, SEAL_PRICE, PILOT_FREE, fmtPrice } from "../../../lib/repo/seal-orders";
+import { TURNAROUND_WORKING_DAYS, REPORT_MONTHS } from "../../../lib/repo/seal";
+const s = Astro.locals.session!;
+let errors: Record<string, string> = {};
+let v = { name: s.name ?? "", language: "en", consent: false };
+if (Astro.request.method === "POST") {
+  const f = await Astro.request.formData();
+  const cv = f.get("cv");
+  v = { name: str(f.get("name")), language: str(f.get("language")), consent: f.get("consent") === "on" };
+  const r = await placeOrder(db(), files(), { id: s.userId, email: s.email, name: s.name }, {
+    ...v, cv: cv instanceof File && cv.size ? { name: cv.name, bytes: new Uint8Array(await cv.arrayBuffer()) } : null,
+  }, Astro.url.origin);
+  if ("id" in r) return Astro.redirect(`/seal/my/${r.id}/?ordered=1`, 303);
+  errors = r.errors;
+}
+const price = fmtPrice(SEAL_PRICE.minor, SEAL_PRICE.currency);
+---
+<Public title="Order your CV seal" art={false}>
+  <SealMeStyles />
+  <form class="me" method="post" enctype="multipart/form-data" novalidate>
+    <header>
+      <p class="small muted">Three Eyes CV seal</p>
+      <h1>Have every line of your CV checked</h1>
+      <p class="muted">We check your jobs, education, languages and certificates with the people and records behind them. You get a report and a code to give employers, valid for {REPORT_MONTHS} months.</p>
+    </header>
+    {errors.form && <p class="flash flash--err" role="alert">{errors.form}</p>}
+
+    <section class="box" aria-labelledby="how-h">
+      <h2 id="how-h">How it works</h2>
+      <ol class="steps">
+        <li>You upload your CV. We start right away.</li>
+        <li>We check each line online and with the employers, schools and issuers behind it.</li>
+        <li>If we need something from you, we ask here: an answer, a document or a reference.</li>
+        <li>You see a draft. Accept it, ask us to check a line again, or remove a line.</li>
+        <li>We issue the report within {TURNAROUND_WORKING_DAYS} working days after you've answered our questions.</li>
+      </ol>
+    </section>
+
+    <section class="box" aria-labelledby="you-h">
+      <h2 id="you-h">Your details and CV</h2>
+      <label class="field"><span>Full name</span><input name="name" value={v.name} required autocomplete="name" /><small>As it should appear on the report.</small>{errors.name && <span class="err">{errors.name}</span>}</label>
+      <label class="field"><span>Email</span><input value={s.email} disabled /><small>We send updates here.</small></label>
+      <label class="field"><span>Your CV</span><input type="file" name="cv" accept={CV_ACCEPT} required /><small>PDF or Word (.docx), up to 10 MB.</small>{errors.cv && <span class="err">{errors.cv}</span>}</label>
+      <label class="field"><span>Language of your CV</span>
+        <select name="language">{Object.entries(CV_LANGUAGES).map(([k, l]) => <option value={k} selected={k === v.language}>{l}</option>)}</select>
+        {errors.language && <span class="err">{errors.language}</span>}
+      </label>
+    </section>
+
+    <section class="box" aria-labelledby="pay-h">
+      <h2 id="pay-h">Price</h2>
+      {PILOT_FREE ? (
+        <p><b>Free during the pilot.</b> <span class="muted">The normal price is {price} including VAT. Nothing to pay now, and no card needed.</span></p>
+      ) : (
+        <p><b>{price}</b> <span class="muted">including VAT, paid once.</span></p>
+      )}
+      <label class="check"><input type="checkbox" name="consent" checked={v.consent} required /><span>{START_CONSENT}</span></label>
+      {errors.consent && <span class="err">{errors.consent}</span>}
+      <p class="small muted">[LAWYER: link to the CV seal terms and privacy notice]</p>
+      <button class="btn btn--primary btn--wide" type="submit">{PILOT_FREE ? "Order my CV seal" : `Pay ${price}`}</button>
+    </section>
+  </form>
+</Public>

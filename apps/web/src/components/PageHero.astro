@@ -1,5 +1,5 @@
 ---
-import { href, isPaused, type LocaleCode } from "../i18n/locales";
+import { href, type LocaleCode } from "../i18n/locales";
 import Rich from "./Rich.astro";
 import Art from "@three-eyes/design-system/art/Art.astro";
 import Landscape from "@three-eyes/design-system/art/Landscape.astro";
@@ -35,8 +35,8 @@ const hasAside = Astro.slots.has("default") || !!art;
       {
         (cta || secondary) && (
           <div class="te-cluster page-hero__ctas rise" style="--d:.24s">
-            {cta && !isPaused(cta.path) && <a class="te-button" href={href(lang, cta.path)}>{cta.label}</a>}
-            {secondary && !isPaused(secondary.path) && <a class="te-button te-button--secondary" href={href(lang, secondary.path)}>{secondary.label}</a>}
+            {cta && <a class="te-button" href={href(lang, cta.path)}>{cta.label}</a>}
+            {secondary && <a class="te-button te-button--secondary" href={href(lang, secondary.path)}>{secondary.label}</a>}
           </div>
         )
       }

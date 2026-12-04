@@ -9,7 +9,7 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
   ctx.locals.sessionId = sid;
   ctx.locals.session = sid ? await readSession(db(), sid) : null;
   const path = ctx.url.pathname;
-  if ((path.startsWith("/app/") || path === "/signup/") && !ctx.locals.session) {
+  if ((path.startsWith("/app/") || path === "/signup/" || path.startsWith("/seal/order/") || path.startsWith("/seal/my/")) && !ctx.locals.session) {
     return ctx.redirect(`/login/?next=${encodeURIComponent(path)}`);
   }
   if (path.startsWith("/app/") && !ctx.locals.session?.companyId) return ctx.redirect(ctx.locals.session?.staffRole ? "/staff/" : "/signup/");

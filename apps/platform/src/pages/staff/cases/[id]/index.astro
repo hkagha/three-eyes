@@ -8,6 +8,7 @@ import { statusLabel, STEPS, methodLabel, outcomeLabel, kindLabel, KINDS, dueTex
 import { fmtDate } from "../../../../lib/job-form";
 import * as SQ from "../../../../lib/repo/seal-questions";
 import SealQuestionsPanel from "../../../../components/SealQuestionsPanel.astro";
+import { draftRequests } from "../../../../lib/repo/seal-orders";
 
 const st = staffOf(Astro.locals.session)!;
 const id = Astro.params.id!;
@@ -85,13 +86,14 @@ const today = new Date().toISOString().slice(0, 10);
 const limited = await seal.limitedToAssigned(db(), st);
 const sq = await SQ.caseQuestions(db(), st, id);
 const sqNext = await SQ.nextSealRound(db(), id);
+const requests = await draftRequests(db(), id);
 const staffList = limited ? [] : (await db().prepare("SELECT u.id, COALESCE(u.name, u.email) AS name FROM staff s JOIN users u ON u.id = s.user_id ORDER BY u.name").all<{ id: string; name: string }>()).results;
 ---
 <App title={`Case: ${o.jobseeker}`} active="Cases" area="staff" crumbs={[["Cases", "/staff/"], [o.jobseeker]]}>
   <div class="page-head">
     <div>
       <h1>{o.jobseeker}</h1>
-      <p>{o.jobseeker_email} · Paid {fmtDate(o.paid_at)} · CV in {o.cv_language.toUpperCase()}</p>
+      <p>{o.jobseeker_email} · {o.payment === "pilot_free" ? `Ordered ${fmtDate(o.paid_at)}, free in the pilot` : `Paid ${fmtDate(o.paid_at)}`} · CV in {o.cv_language.toUpperCase()}</p>
     </div>
     {open && !limited && (
       <form method="post" class="page-head__end assign">
@@ -260,12 +262,19 @@ const staffList = limited ? [] : (await db().prepare("SELECT u.id, COALESCE(u.na
           {o.status === "ai_check" && <p>Online checks run first. Then either ask the jobseeker for documents or answers, or go straight to human checks.</p>}
           {o.status === "waiting_jobseeker" && <p>The clock is paused until the jobseeker has answered every question.</p>}
           {o.status === "human_checks" && (blockers.length ? <p>Before the draft can go to the jobseeker: {blockers.join(" ")}</p> : <p>Every line is decided. Send the draft so the jobseeker can correct or remove any Not verified line.</p>)}
-          {o.status === "draft_review" && <p>When the jobseeker has accepted the draft, issue the report. It is valid for 36 months and comes with an access code to share with employers.</p>}
+          {o.status === "draft_review" && (o.draft_accepted_at
+            ? <p><b>The jobseeker accepted the draft on {fmtDate(o.draft_accepted_at)}.</b> Issue the report. It is valid for 36 months and comes with an access code to share with employers.</p>
+            : <p>The draft is with the jobseeker. They can accept it, ask for a line to be checked again (the case comes back to you), or remove a line. You can issue the report once they accept.</p>)}
+          {requests.length > 0 && (
+            <div class="reqs"><h3 class="h">From the jobseeker's draft review</h3>
+              <ul role="list">{requests.map((q) => <li><b>{q.kind === "correct" ? "Check again" : "Removed from the CV"}: {q.title}</b><span class="muted">{fmtDate(q.created_at)}</span>{q.message && <p>{q.message}</p>}</li>)}</ul>
+            </div>
+          )}
           <form method="post" class="next__acts">
             {o.status === "ai_check" && <><button class="btn" name="intent" value="move:waiting_jobseeker">Ask the jobseeker</button><button class="btn btn--primary" name="intent" value="move:human_checks">Start human checks</button></>}
             {o.status === "waiting_jobseeker" && <button class="btn btn--primary" name="intent" value="move:human_checks">Answers received, resume checks</button>}
             {o.status === "human_checks" && <><button class="btn" name="intent" value="move:waiting_jobseeker">Ask the jobseeker</button><button class="btn btn--primary" name="intent" value="move:draft_review" disabled={blockers.length > 0}>Send draft to jobseeker</button></>}
-            {o.status === "draft_review" && <><button class="btn" name="intent" value="move:human_checks">Reopen checks</button><button class="btn btn--primary" name="intent" value="issue" disabled={blockers.length > 0}>Issue report</button></>}
+            {o.status === "draft_review" && <><button class="btn" name="intent" value="move:human_checks">Reopen checks</button><button class="btn btn--primary" name="intent" value="issue" disabled={blockers.length > 0 || !o.draft_accepted_at}>Issue report</button></>}
           </form>
         </section>
       )}
@@ -374,4 +383,9 @@ const staffList = limited ? [] : (await db().prepare("SELECT u.id, COALESCE(u.na
   .orig__note { padding: 1.25rem; border: 1px dashed var(--te-stone-300); border-radius: 6px; color: var(--muted); font-size: 0.875rem; }
   @media (max-width: 70rem) { .work { grid-template-columns: minmax(0, 1fr); } .orig { position: static; order: -1; } }
   @media (max-width: 40rem) { .facts, .issued dl { grid-template-columns: 1fr 1fr; } .grid, .decide, .named { grid-template-columns: minmax(0, 1fr); } }
+  .reqs { display: grid; gap: 0.5rem; margin-block: 0.75rem; padding: 0.9rem 1rem; border: 1px solid var(--te-ochre-600); border-radius: 6px; background: var(--te-ochre-50); }
+  .reqs ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.6rem; }
+  .reqs li { display: grid; gap: 0.15rem; font-size: 0.875rem; }
+  .reqs b { font-weight: 500; }
+  .reqs p { white-space: pre-line; }
 </style>

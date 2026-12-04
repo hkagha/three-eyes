@@ -3,7 +3,7 @@
  * report with a code the jobseeker shares with employers. Three Eyes staff act through a
  * StaffScope; employers only ever reach a report through a valid code.
  */
-import { type Db, newId, now } from "../db";
+import { type Db, type Stmt, newId, now } from "../db";
 import { Forbidden, ensure } from "../scope";
 import { auditStmt } from "./audit";
 import { isEmail } from "./auth";
@@ -92,9 +92,9 @@ export async function listCases(db: Db, st: StaffScope, filter: { status?: Order
   if (filter.mine || (await limitedToAssigned(db, st))) { where.push("o.assigned_to = ?"); args.push(st.userId); }
   const r = await db.prepare(
     `SELECT o.id, o.status, o.due_on, o.created_at, o.paid_at, COALESCE(u.name, u.email) AS jobseeker, o.assigned_to, a.name AS assignee,
-            (SELECT COUNT(*) FROM seal_lines l WHERE l.order_id = o.id) AS total,
-            (SELECT COUNT(*) FROM seal_lines l WHERE l.order_id = o.id AND l.status <> 'unchecked') AS decided,
-            (SELECT COUNT(*) FROM seal_lines l WHERE l.order_id = o.id AND l.needs_second = 1 AND l.approved_by IS NULL) AS pending_second
+            (SELECT COUNT(*) FROM seal_lines l WHERE l.order_id = o.id AND l.removed_at IS NULL) AS total,
+            (SELECT COUNT(*) FROM seal_lines l WHERE l.order_id = o.id AND l.removed_at IS NULL AND l.status <> 'unchecked') AS decided,
+            (SELECT COUNT(*) FROM seal_lines l WHERE l.order_id = o.id AND l.removed_at IS NULL AND l.needs_second = 1 AND l.approved_by IS NULL) AS pending_second
      FROM seal_orders o JOIN users u ON u.id = o.user_id LEFT JOIN users a ON a.id = o.assigned_to
      WHERE ${where.join(" AND ")}
      ORDER BY CASE WHEN o.due_on IS NULL THEN 1 ELSE 0 END, o.due_on, o.created_at`,
@@ -113,7 +113,8 @@ export interface SealContact {
 }
 export interface CaseDetail {
   order: { id: string; status: OrderStatus; due_on: string | null; paid_at: string | null; created_at: string; cv_filename: string; cv_mime_type: string; cv_storage_key: string; cv_language: string;
-    report_number: string | null; issued_at: string | null; expires_at: string | null; revoked_at: string | null; assigned_to: string | null; assignee: string | null; jobseeker: string; jobseeker_email: string };
+    report_number: string | null; issued_at: string | null; expires_at: string | null; revoked_at: string | null; assigned_to: string | null; assignee: string | null; jobseeker: string; jobseeker_email: string;
+    draft_accepted_at: string | null; payment: string };
   lines: SealLine[];
   contacts: SealContact[];
   code: string | null;
@@ -123,12 +124,12 @@ export async function getCase(db: Db, st: StaffScope, id: string): Promise<CaseD
   try { await ensureCaseAccess(db, st, id); } catch { return null; }
   const order = await db.prepare(
     `SELECT o.id, o.status, o.due_on, o.paid_at, o.created_at, o.cv_filename, o.cv_mime_type, o.cv_storage_key, o.cv_language, o.report_number, o.issued_at, o.expires_at, o.revoked_at,
-            o.assigned_to, a.name AS assignee, COALESCE(u.name, u.email) AS jobseeker, u.email AS jobseeker_email
+            o.assigned_to, a.name AS assignee, COALESCE(u.name, u.email) AS jobseeker, u.email AS jobseeker_email, o.draft_accepted_at, o.payment
      FROM seal_orders o JOIN users u ON u.id = o.user_id LEFT JOIN users a ON a.id = o.assigned_to WHERE o.id = ?`,
   ).bind(id).first<CaseDetail["order"]>();
   if (!order) return null;
   const [lines, contacts, code] = await Promise.all([
-    db.prepare(`SELECT l.*, c.name AS checker, p.name AS approver FROM seal_lines l LEFT JOIN users c ON c.id = l.checked_by LEFT JOIN users p ON p.id = l.approved_by WHERE l.order_id = ? ORDER BY l.position`).bind(id).all<SealLine>(),
+    db.prepare(`SELECT l.*, c.name AS checker, p.name AS approver FROM seal_lines l LEFT JOIN users c ON c.id = l.checked_by LEFT JOIN users p ON p.id = l.approved_by WHERE l.order_id = ? AND l.removed_at IS NULL ORDER BY l.position`).bind(id).all<SealLine>(),
     db.prepare(`SELECT k.*, u.name AS logger FROM seal_contacts k LEFT JOIN users u ON u.id = k.logged_by WHERE k.order_id = ? ORDER BY k.contacted_on, k.created_at`).bind(id).all<SealContact>(),
     db.prepare("SELECT code FROM report_codes WHERE order_id = ? AND deactivated_at IS NULL ORDER BY created_at DESC LIMIT 1").bind(id).first<{ code: string }>(),
   ]);
@@ -146,6 +147,13 @@ async function ensureCaseAccess(db: Db, st: StaffScope, id: string) {
   if (!(await limitedToAssigned(db, st))) return;
   const o = await db.prepare("SELECT assigned_to FROM seal_orders WHERE id = ?").bind(id).first<{ assigned_to: string | null }>();
   if (o?.assigned_to !== st.userId) throw new Forbidden("Case not found.");
+}
+
+const mail = (db: Db, to: string, subject: string, body: string, t = now()) =>
+  db.prepare("INSERT INTO email_outbox (id, to_address, subject, body_text, created_at) VALUES (?, ?, ?, ?, ?)").bind(newId("eml"), to, subject, body, t);
+async function owner(db: Db, orderId: string) {
+  const u = await db.prepare("SELECT u.email, u.name FROM seal_orders o JOIN users u ON u.id = o.user_id WHERE o.id = ?").bind(orderId).first<{ email: string; name: string | null }>();
+  return u ? { email: u.email, first: (u.name?.trim() || u.email).split(/[\s@]/)[0] } : null;
 }
 
 async function openOrder(db: Db, id: string, st: StaffScope) {
@@ -255,7 +263,7 @@ export async function blockers(db: Db, orderId: string) {
     `SELECT COUNT(*) AS total,
             SUM(CASE WHEN status = 'unchecked' THEN 1 ELSE 0 END) AS open,
             SUM(CASE WHEN needs_second = 1 AND approved_by IS NULL THEN 1 ELSE 0 END) AS second
-     FROM seal_lines WHERE order_id = ?`,
+     FROM seal_lines WHERE order_id = ? AND removed_at IS NULL`,
   ).bind(orderId).first<{ total: number; open: number | null; second: number | null }>();
   const out: string[] = [];
   if (!r || r.total === 0) out.push("The case has no CV lines yet.");
@@ -274,12 +282,17 @@ export async function moveCase(db: Db, st: StaffScope, id: string, to: OrderStat
   const t = now();
   // The turnaround clock pauses while the jobseeker is answering and restarts when they are done.
   const due = to === "waiting_jobseeker" ? null : o.status === "waiting_jobseeker" ? addWorkingDays(t, TURNAROUND_WORKING_DAYS) : undefined;
-  await db.batch([
+  const stmts: Stmt[] = [
     due === undefined
-      ? db.prepare("UPDATE seal_orders SET status = ?, updated_at = ? WHERE id = ?").bind(to, t, id)
-      : db.prepare("UPDATE seal_orders SET status = ?, due_on = ?, updated_at = ? WHERE id = ?").bind(to, due, t, id),
+      ? db.prepare("UPDATE seal_orders SET status = ?, draft_accepted_at = NULL, updated_at = ? WHERE id = ?").bind(to, t, id)
+      : db.prepare("UPDATE seal_orders SET status = ?, due_on = ?, draft_accepted_at = NULL, updated_at = ? WHERE id = ?").bind(to, due, t, id),
     auditStmt(db, { actor: st.userId, action: "seal_status_changed", entity: "seal_order", entityId: id, detail: { from: o.status, to } }),
-  ]);
+  ];
+  if (to === "draft_review") {
+    const u = await owner(db, id);
+    if (u) stmts.push(mail(db, u.email, "Your CV seal draft is ready", `Hello ${u.first},\n\nWe've checked your CV. Look through the draft report: you can accept it, ask us to check a line again, or remove a line from your CV. We issue the report once you accept it.\n\nhttps://app.threeeyes.work/seal/my/${id}/\n\nThree Eyes`, t));
+  }
+  await db.batch(stmts);
   return { ok: true };
 }
 
@@ -287,6 +300,8 @@ export async function moveCase(db: Db, st: StaffScope, id: string, to: OrderStat
 export async function issueReport(db: Db, st: StaffScope, id: string) {
   const o = await openOrder(db, id, st);
   if (o.status !== "draft_review") return { error: "The jobseeker must have seen the draft before the report is issued." };
+  const accepted = await db.prepare("SELECT draft_accepted_at FROM seal_orders WHERE id = ?").bind(id).first<{ draft_accepted_at: string | null }>();
+  if (!accepted?.draft_accepted_at) return { error: "The jobseeker hasn't accepted the draft yet." };
   const b = await blockers(db, id);
   if (b.length) return { error: b.join(" ") };
   const t = now();
@@ -297,6 +312,7 @@ export async function issueReport(db: Db, st: StaffScope, id: string) {
       .bind(number, t, addMonths(t, REPORT_MONTHS), st.userId, t, id),
     db.prepare("INSERT INTO report_codes (code, order_id, created_at) VALUES (?, ?, ?)").bind(code, id, t),
     auditStmt(db, { actor: st.userId, action: "seal_issued", entity: "seal_order", entityId: id, detail: { report: number } }),
+    ...(await owner(db, id).then((u) => u ? [mail(db, u.email, "Your CV seal report is ready", `Hello ${u.first},\n\nYour CV seal report ${number} is issued and valid for ${REPORT_MONTHS} months.\n\nYour code for employers: ${code}\nEmployers enter it at https://app.threeeyes.work/report/ and you can see who opened your report.\n\nhttps://app.threeeyes.work/seal/my/${id}/\n\nThree Eyes`, t)] : [])),
   ]);
   return { ok: true, number, code };
 }
@@ -387,7 +403,7 @@ export async function viewReport(db: Db, viewerUserId: string, input: string): P
   const o = await db.prepare("SELECT o.report_number, o.issued_at, o.expires_at, COALESCE(u.name, 'Name not given') AS name FROM seal_orders o JOIN users u ON u.id = o.user_id WHERE o.id = ?").bind(s.orderId)
     .first<{ report_number: string; issued_at: string; expires_at: string; name: string }>();
   const [lines, contacts] = await Promise.all([
-    db.prepare("SELECT l.id, l.kind, l.title, l.organisation, l.period, l.status, l.method, l.finding, l.checked_at, c.name AS checker FROM seal_lines l LEFT JOIN users c ON c.id = l.checked_by WHERE l.order_id = ? ORDER BY l.position").bind(s.orderId).all<EmployerReport["lines"][number]>(),
+    db.prepare("SELECT l.id, l.kind, l.title, l.organisation, l.period, l.status, l.method, l.finding, l.checked_at, c.name AS checker FROM seal_lines l LEFT JOIN users c ON c.id = l.checked_by WHERE l.order_id = ? AND l.removed_at IS NULL ORDER BY l.position").bind(s.orderId).all<EmployerReport["lines"][number]>(),
     db.prepare("SELECT line_id, contacted_on, channel, organisation, contact_role, outcome, summary, consent_to_show, contact_name, contact_phone, contact_email FROM seal_contacts WHERE order_id = ? ORDER BY contacted_on").bind(s.orderId).all<SealContact & { line_id: string }>(),
   ]);
   await db.batch([
