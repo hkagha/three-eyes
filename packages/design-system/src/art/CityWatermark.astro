@@ -1,0 +1,99 @@
+---
+/**
+ * Faint pencil drawings of Nordic cities behind a page. One drawing at a time draws itself in,
+ * rests, and fades; the next is picked from a shuffled deck, at a new place and size, after a
+ * varying pause, so the sequence never settles into a loop. It drifts a little with the pointer
+ * and the scroll. Decorative only: hidden from assistive technology and never takes clicks.
+ * With reduced motion, one drawing is shown still.
+ */
+import { CITY_SCENES } from "./cities";
+interface Props { opacity?: number; class?: string }
+const { opacity = 0.11, class: cls } = Astro.props;
+---
+<div class:list={["cw", cls]} aria-hidden="true" data-cw style={`--cw-op:${opacity}`}>
+  <div class="cw__layer" data-cw-layer>
+    {CITY_SCENES.map((s) => (
+      <svg class="cw__scene" viewBox={s.viewBox} data-cw-scene data-label={`${s.city} · ${s.place}`} fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" set:html={s.svg} />
+    ))}
+  </div>
+  <p class="cw__label" data-cw-label></p>
+</div>
+<script>
+  type Spot = { x: number; y: number; s: number };
+  function start(root: HTMLElement) {
+    const scenes = [...root.querySelectorAll<SVGSVGElement>("[data-cw-scene]")];
+    const layer = root.querySelector<HTMLElement>("[data-cw-layer]")!;
+    const label = root.querySelector<HTMLElement>("[data-cw-label]")!;
+    if (!scenes.length) return;
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // A deck that is reshuffled when empty, never starting with the drawing just shown.
+    let deck: number[] = [], last = -1, lastSpot = -1;
+    const draw = () => {
+      if (!deck.length) {
+        deck = scenes.map((_, i) => i).sort(() => Math.random() - 0.5);
+        if (deck[deck.length - 1] === last) deck.unshift(deck.pop()!);
+      }
+      return deck.pop()!;
+    };
+    // Places in the margins and corners, chosen so two in a row are never the same.
+    const spots: Spot[] = [
+      { x: 0.02, y: 0.62, s: 0.95 }, { x: 0.56, y: 0.66, s: 1 }, { x: 0.28, y: 0.72, s: 1.1 },
+      { x: 0.6, y: 0.4, s: 0.85 }, { x: 0.03, y: 0.38, s: 0.85 }, { x: 0.4, y: 0.52, s: 0.95 },
+    ];
+    const place = (svg: SVGSVGElement) => {
+      let k = Math.floor(Math.random() * spots.length);
+      if (k === lastSpot) k = (k + 1 + Math.floor(Math.random() * (spots.length - 1))) % spots.length;
+      lastSpot = k;
+      const sp = spots[k], w = Math.min(760, Math.max(420, innerWidth * 0.46)) * (sp.s + (Math.random() - 0.5) * 0.15);
+      svg.style.width = `${w}px`;
+      svg.style.left = `${Math.min(sp.x * innerWidth, innerWidth - w * 0.8)}px`;
+      svg.style.top = `${Math.max(96, sp.y * innerHeight - w * 0.28)}px`;
+      svg.style.setProperty("--tilt", `${((Math.random() - 0.5) * 2).toFixed(2)}deg`);
+    };
+    const show = (i: number) => {
+      const svg = scenes[i];
+      place(svg);
+      const paths = [...svg.querySelectorAll<SVGPathElement>("path")];
+      // Draw in from the ground up, with a little randomness in the order.
+      paths.forEach((p, n) => p.style.setProperty("--d", `${((n / paths.length) * 5 + Math.random() * 0.8).toFixed(2)}s`));
+      svg.classList.remove("is-out");
+      svg.classList.add("is-in");
+      label.textContent = svg.dataset.label ?? "";
+      label.classList.add("is-in");
+      last = i;
+    };
+    const hide = (i: number) => { scenes[i].classList.add("is-out"); scenes[i].classList.remove("is-in"); label.classList.remove("is-in"); };
+    if (still) { const i = draw(); place(scenes[i]); scenes[i].classList.add("is-still"); return; }
+    const cycle = () => {
+      const i = draw();
+      show(i);
+      const stay = 16000 + Math.random() * 14000;
+      setTimeout(() => { hide(i); setTimeout(cycle, 2500 + Math.random() * 4000); }, stay);
+    };
+    setTimeout(cycle, 600);
+    // Drift with the pointer and the scroll.
+    let px = 0, py = 0, raf = 0;
+    const apply = () => { raf = 0; layer.style.transform = `translate3d(${px}px, ${py - scrollY * 0.06}px, 0)`; };
+    addEventListener("pointermove", (e) => { px = (e.clientX / innerWidth - 0.5) * -18; py = (e.clientY / innerHeight - 0.5) * -12; if (!raf) raf = requestAnimationFrame(apply); }, { passive: true });
+    addEventListener("scroll", () => { if (!raf) raf = requestAnimationFrame(apply); }, { passive: true });
+    // Pause while the tab is hidden, so drawings don't pile up.
+    document.addEventListener("visibilitychange", () => root.classList.toggle("is-paused", document.hidden));
+  }
+  document.querySelectorAll<HTMLElement>("[data-cw]").forEach(start);
+</script>
+<style is:global>
+  .cw { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; color: var(--te-navy-900, #1b2a41); }
+  .cw__layer { position: absolute; inset: -20px; transition: transform 1.2s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .cw__scene { position: absolute; height: auto; opacity: 0; transform: rotate(var(--tilt, 0deg)); transition: opacity 2.4s ease; }
+  .cw__scene.is-in, .cw__scene.is-still { opacity: var(--cw-op); }
+  .cw__scene.is-out { opacity: 0; }
+  .cw__scene path { stroke-dasharray: 1; stroke-dashoffset: 1; }
+  .cw__scene.is-in path { animation: cw-draw 2.6s cubic-bezier(0.45, 0.05, 0.3, 1) var(--d, 0s) forwards; }
+  .cw__scene.is-out path, .cw__scene.is-still path { stroke-dashoffset: 0; }
+  .cw.is-paused .cw__scene path { animation-play-state: paused; }
+  @keyframes cw-draw { to { stroke-dashoffset: 0; } }
+  .cw__label { position: absolute; right: 1.25rem; bottom: 0.9rem; font-size: 0.6875rem; letter-spacing: 0.04em; color: var(--te-navy-900, #1b2a41); opacity: 0; transition: opacity 2s ease 1.5s; }
+  .cw__label.is-in { opacity: 0.35; }
+  @media (prefers-reduced-motion: reduce) { .cw__layer, .cw__scene, .cw__label { transition: none; } .cw__scene path { animation: none !important; } }
+  @media print { .cw { display: none; } }
+</style>
