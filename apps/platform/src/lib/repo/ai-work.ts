@@ -185,7 +185,19 @@ async function cvOf(db: Db, companyId: string, candidateId: string) {
   if (!c) throw new Error("The candidate no longer exists.");
   const doc = await db.prepare("SELECT text_content FROM cv_documents WHERE candidate_id = ? AND company_id = ? ORDER BY created_at DESC LIMIT 1").bind(candidateId, companyId).first<{ text_content: string }>();
   const lines = (await db.prepare("SELECT id, kind, title, organisation, period FROM cv_lines WHERE candidate_id = ? AND company_id = ? ORDER BY position").bind(candidateId, companyId).all<{ id: string; kind: string; title: string; organisation: string; period: string }>()).results;
-  return { ...c, text: doc?.text_content ?? "", lines };
+  return { ...c, text: doc?.text_content ?? "", lines, answers: await answersText(db, companyId, candidateId) };
+}
+
+/** The candidate's answers to the company's questions, and the text of documents they sent, for the AI to take into account. */
+export async function answersText(db: Db, companyId: string, candidateId: string) {
+  const qs = (await db.prepare("SELECT id, round, question, answer FROM clarifications WHERE candidate_id = ? AND company_id = ? AND status = 'answered' ORDER BY round, answered_at").bind(candidateId, companyId).all<{ id: string; round: number; question: string; answer: string | null }>()).results;
+  if (!qs.length) return "";
+  const docs = (await db.prepare("SELECT clarification_id, filename, text_content FROM clarification_files WHERE candidate_id = ? AND company_id = ? ORDER BY created_at").bind(candidateId, companyId).all<{ clarification_id: string; filename: string; text_content: string }>()).results;
+  return qs.map((q) => {
+    const d = docs.filter((x) => x.clarification_id === q.id);
+    return [`Round ${q.round}. Question: ${q.question}`, `Answer: ${q.answer || "(no written answer)"}`,
+      ...d.map((x) => `Document "${x.filename}": ${x.text_content ? x.text_content.slice(0, 4000) : "(an image or scanned file; its text could not be read)"}`)].join("\n");
+  }).join("\n\n").slice(0, 20_000);
 }
 
 async function runAnalysis(db: Db, job: Job, cfg: AiConfig, analyse: AiAnalyser) {

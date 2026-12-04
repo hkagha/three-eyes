@@ -6,12 +6,15 @@ import { staffOf, str } from "../../../../lib/scope-from";
 import * as seal from "../../../../lib/repo/seal";
 import { statusLabel, STEPS, methodLabel, outcomeLabel, kindLabel, KINDS, dueText, workingDaysLeft } from "../../../../lib/seal-labels";
 import { fmtDate } from "../../../../lib/job-form";
+import * as SQ from "../../../../lib/repo/seal-questions";
+import SealQuestionsPanel from "../../../../components/SealQuestionsPanel.astro";
 
 const st = staffOf(Astro.locals.session)!;
 const id = Astro.params.id!;
 let error = "";
 let errorLine = "";
 let contactErrors: Record<string, string> = {};
+let sqError = "";
 
 if (Astro.request.method === "POST") {
   const f = await Astro.request.formData();
@@ -26,6 +29,13 @@ if (Astro.request.method === "POST") {
       const r = await seal.moveCase(db(), st, id, intent.slice(5) as seal.OrderStatus);
       if ("ok" in r) return back();
       error = r.error;
+    }
+    if (intent.startsWith("sq-")) {
+      const r = intent === "sq-add" ? await SQ.addSealQuestion(db(), st, id, str(f.get("question")), str(f.get("line")) || undefined, f.get("doc") === "1")
+        : intent === "sq-remove" ? await SQ.removeSealQuestion(db(), st, id, str(f.get("q")))
+        : await SQ.sendSealRound(db(), st, id, Astro.url.origin, str(f.get("message")));
+      if ("ok" in r) return back("sq-h");
+      sqError = r.error;
     }
     if (intent === "issue") {
       const r = await seal.issueReport(db(), st, id);
@@ -73,6 +83,8 @@ const left = workingDaysLeft(o.due_on);
 const stepIndex = STEPS.indexOf(o.status === "revoked" ? "issued" : o.status);
 const today = new Date().toISOString().slice(0, 10);
 const limited = await seal.limitedToAssigned(db(), st);
+const sq = await SQ.caseQuestions(db(), st, id);
+const sqNext = await SQ.nextSealRound(db(), id);
 const staffList = limited ? [] : (await db().prepare("SELECT u.id, COALESCE(u.name, u.email) AS name FROM staff s JOIN users u ON u.id = s.user_id ORDER BY u.name").all<{ id: string; name: string }>()).results;
 ---
 <App title={`Case: ${o.jobseeker}`} active="Cases" area="staff" crumbs={[["Cases", "/staff/"], [o.jobseeker]]}>
@@ -123,6 +135,9 @@ const staffList = limited ? [] : (await db().prepare("SELECT u.id, COALESCE(u.na
     <div><span>Second checks waiting</span><b>{pendingSecond}</b></div>
     <div><span>Verifier</span><b>{o.assignee ?? "Unassigned"}</b></div>
   </div>
+
+  <SealQuestionsPanel questions={sq.questions} references={sq.references} rounds={sq.rounds} next={sqNext} lines={lines.map((l) => ({ id: l.id, title: [l.title, l.organisation].filter(Boolean).join(", ") }))}
+    open={open && o.status !== "awaiting_payment"} error={sqError} />
 
   <div class="work">
     <section aria-labelledby="lines-h">

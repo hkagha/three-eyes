@@ -1,0 +1,17 @@
+---
+/** One ready-made question the HR manager can add to the next round. */
+import type { Suggestion } from "../lib/question-suggestions";
+interface Props { sg: Suggestion }
+const { sg } = Astro.props;
+---
+<form method="post" class="sq">
+  <input type="hidden" name="intent" value="cq-add" /><input type="hidden" name="question" value={sg.question} /><input type="hidden" name="origin" value={sg.origin} />
+  {sg.lineId && <input type="hidden" name="line" value={sg.lineId} />}{sg.wantsDocument && <input type="hidden" name="doc" value="1" />}
+  <span><b>{sg.question}</b><small>{sg.reason}</small></span>
+  <button class="btn btn--sm" type="submit">Add</button>
+</form>
+<style>
+  .sq { display: flex; justify-content: space-between; gap: 0.75rem; align-items: center; font-size: 0.8125rem; }
+  .sq span { display: grid; gap: 0.15rem; } .sq b { font-weight: 500; } .sq small { color: var(--muted); font-size: 0.75rem; }
+  .btn--sm { height: 1.75rem; padding-inline: 0.65rem; font-size: 0.75rem; flex: none; }
+</style>

@@ -417,4 +417,4 @@ export async function reportViews(db: Db, userId: string, orderId: string) {
   return r.results;
 }
 
-export { limitedToAssigned };
+export { limitedToAssigned, ensureCaseAccess };

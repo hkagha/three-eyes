@@ -95,7 +95,7 @@ describe("applying and the candidate's page", () => {
     const mail = lastMail("j.lund@example.com");
     expect(mail.subject).toBe("Fiktiv Bygg AB has a question about your CV");
     const p = (await portal.portal(db, tokenFrom(mail.body_text)))!;
-    expect(await portal.answerQuestion(db, p, p.questions[0].id, "Yes, for two months.")).toEqual({ ok: true });
+    expect(await portal.answerQuestion(db, null, p, p.questions[0].id, "Yes, for two months.")).toEqual({ ok: true });
     expect((await portal.clarifications(db, admin, candidateId))[0]).toMatchObject({ status: "answered", answer: "Yes, for two months." });
   });
 

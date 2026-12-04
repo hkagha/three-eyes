@@ -21,6 +21,7 @@ import * as P from "../../../lib/repo/portal";
 import { answersFor } from "../../../lib/repo/careers";
 import { deleteCandidate } from "../../../lib/repo/retention";
 import { handlePulsForm, pulsPanelData } from "../../../lib/pulsanalys-form";
+import { suggestQuestions } from "../../../lib/question-suggestions";
 const s = scopeOf(Astro.locals.session)!;
 const id = Astro.params.id!;
 let lineError = "";
@@ -50,9 +51,11 @@ if (f && (canManageJobs(s) || intent === "note" || intent === "note-delete")) {
     },
   };
   if (intent.startsWith("cq-")) {
-    const r = intent === "cq-add" ? await P.addClarification(db(), s, id, str(f.get("question")), str(f.get("line")) || undefined)
+    const origin = str(f.get("origin"));
+    const r = intent === "cq-add" ? await P.addClarification(db(), s, id, str(f.get("question")), str(f.get("line")) || undefined,
+        { wantsDocument: f.get("doc") === "1", origin: origin === "analysis" || origin === "online" ? origin : "manual" })
       : intent === "cq-remove" ? await P.removeClarification(db(), s, id, str(f.get("q")))
-      : await P.sendClarifications(db(), s, id, Astro.url.origin);
+      : await P.sendClarifications(db(), s, id, Astro.url.origin, str(f.get("message")));
     if ("error" in r) cqError = r.error!;
     else return Astro.redirect(`/app/candidates/${id}/${intent === "cq-send" ? "?sent=1" : ""}#cq-h`, 303);
   }
@@ -99,7 +102,10 @@ const d = await getCandidate(db(), s, id);
 if (!d) return new Response("Not found", { status: 404 });
 const [aiData, cfgA, cfgR] = await Promise.all([aiWork.candidateAi(db(), s, id), aiConfig(db(), s.companyId, appKey(), "analyse"), aiConfig(db(), s.companyId, appKey(), "research")]);
 const paData = await pulsPanelData(s, { candidateId: id });
-const [cqs, dsrs, qa] = await Promise.all([P.clarifications(db(), s, id), P.openRequests(db(), s, id), answersFor(db(), s.companyId, id)]);
+const [cqs, dsrs, qa, cqRounds, cqNext] = await Promise.all([P.clarifications(db(), s, id), P.openRequests(db(), s, id), answersFor(db(), s.companyId, id), P.rounds(db(), s, id), P.nextRound(db(), s, id)]);
+const cqSuggestions = suggestQuestions(aiData, d.lines);
+const lastCheck = [aiData?.analysis?.created_at, aiData?.report?.created_at].filter(Boolean).sort().pop() ?? "";
+const newAnswers = cqs.filter((q) => q.answered_at && q.answered_at > lastCheck).length;
 const lineFinding = new Map((aiData?.report?.findings ?? []).filter((x) => x.line_id).map((x) => [x.line_id!, x]));
 const VERD: Record<string, string> = { supported: "Supported online", partly: "Partly supported online", contradicted: "Contradicted online", not_found: "Nothing found online" };
 const [docs, tags, notes, rec, jobs] = await Promise.all([
@@ -162,8 +168,8 @@ const initials = c.name.split(/\s+/).slice(0, 2).map((x) => x[0]?.toUpperCase())
   <RequestsBanner items={dsrs} admin={s.role === "admin"} error={dsrError} />
   {aiData && <AiPanels data={aiData} candidateId={id} manage={canManageJobs(s)} ready={{ analyse: !!cfgA, research: !!cfgR }} admin={s.role === "admin"} />}
   {Astro.url.searchParams.get("sent") && <p class="flash" role="status">Questions sent. The candidate got an email with a link to answer.</p>}
-  <ClarifyPanel items={cqs} manage={canManageJobs(s)} error={cqError}
-    suggestions={(aiData?.analysis?.flags ?? []).filter((fl) => fl.question).map((fl) => ({ question: fl.question!, reason: fl.reason, lineId: lines[fl.line - 1]?.id ?? null }))} />
+  <ClarifyPanel items={cqs} rounds={cqRounds} next={cqNext} manage={canManageJobs(s)} error={cqError} suggestions={cqSuggestions}
+    rerun={newAnswers > 0 && !!aiData && (!!cfgA || !!cfgR) ? { count: newAnswers, analyse: !!cfgA && !!aiData.analysis, research: !!cfgR && !!aiData.report } : null} />
   <PulsPanel product="person" on={paData.on} offer={paData.offer} orders={paData.orders} manage={canManageJobs(s)} admin={s.role === "admin"} error={paError} />
 
   <div class="split">

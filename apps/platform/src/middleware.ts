@@ -22,6 +22,6 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
   res.headers.set("Referrer-Policy", "same-origin");
   res.headers.set("X-Content-Type-Options", "nosniff");
   res.headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
-  if (/^\/(app|staff|login|report|candidate|approve)\//.test(path)) res.headers.set("Cache-Control", "no-store");
+  if (/^\/(app|staff|login|report|candidate|approve|seal)\//.test(path)) res.headers.set("Cache-Control", "no-store");
   return res;
 });

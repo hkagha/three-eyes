@@ -31,6 +31,8 @@ export async function upcomingDeletions(db: Db, companyId: string, days = 30) {
 export async function deleteCandidate(db: Db, files: Files, companyId: string, candidateId: string, reason: string, actor: string | null = null) {
   const docs = await db.prepare("SELECT storage_key FROM cv_documents WHERE candidate_id = ? AND company_id = ?").bind(candidateId, companyId).all<{ storage_key: string }>();
   for (const d of docs.results) await files.delete(d.storage_key);
+  const answerDocs = await db.prepare("SELECT storage_key FROM clarification_files WHERE candidate_id = ? AND company_id = ?").bind(candidateId, companyId).all<{ storage_key: string }>();
+  for (const d of answerDocs.results) await files.delete(d.storage_key);
   const pa = await forgetCandidateStmts(db, files, companyId, candidateId);
   const del = (table: string): Stmt => db.prepare(`DELETE FROM ${table} WHERE candidate_id = ? AND company_id = ?`).bind(candidateId, companyId);
   await db.batch([
@@ -38,7 +40,7 @@ export async function deleteCandidate(db: Db, files: Files, companyId: string, c
     ...pa, del("dd_findings"), del("dd_reports"), del("candidate_analysis"), del("ai_jobs"), del("candidate_consents"),
     // The AI log keeps that an operation happened, not its content about the person.
     db.prepare("UPDATE ai_operations SET candidate_id = NULL, output = NULL WHERE candidate_id = ? AND company_id = ?").bind(candidateId, companyId),
-    del("application_answers"), del("clarifications"), del("candidate_links"),
+    del("application_answers"), del("clarification_files"), del("question_rounds"), del("clarifications"), del("candidate_links"),
     db.prepare("UPDATE data_requests SET candidate_id = NULL, message = '' WHERE candidate_id = ? AND company_id = ?").bind(candidateId, companyId),
     del("candidate_tags"), del("candidate_notes"), del("cv_lines"), del("cv_documents"), del("applications"),
     db.prepare("UPDATE cv_intake SET candidate_id = NULL WHERE candidate_id = ? AND company_id = ?").bind(candidateId, companyId),

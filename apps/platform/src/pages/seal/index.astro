@@ -1,0 +1,147 @@
+---
+/**
+ * The jobseeker's page for their CV seal, opened with the link in the verifiers' email: answer
+ * questions, attach documents, and name references who can confirm parts of the CV.
+ */
+import Public from "../../layouts/Public.astro";
+import { db, files } from "../../lib/env";
+import { str } from "../../lib/scope-from";
+import { EVIDENCE_ACCEPT, EVIDENCE_HINT } from "../../lib/repo/evidence";
+import * as SQ from "../../lib/repo/seal-questions";
+const token = Astro.url.searchParams.get("t") ?? "";
+const p = token ? await SQ.sealPortal(db(), token) : null;
+let error = "", errorAt = "";
+const done = Astro.url.searchParams.get("done") ?? "";
+if (Astro.request.method === "POST" && p) {
+  const f = await Astro.request.formData();
+  const intent = str(f.get("intent"));
+  const r = intent === "answer" ? await (async () => {
+      const file = f.get("doc");
+      const doc = file instanceof File && file.size ? { name: file.name, bytes: new Uint8Array(await file.arrayBuffer()), text: str(f.get("text")) } : undefined;
+      return SQ.answerSealQuestion(db(), files(), p, str(f.get("q")), str(f.get("answer")), doc);
+    })()
+    : intent === "ref-add" ? await SQ.addReference(db(), p, { name: str(f.get("name")), relation: str(f.get("relation")), organisation: str(f.get("organisation")), email: str(f.get("email")), phone: str(f.get("phone")), lineId: str(f.get("line")) || undefined })
+    : intent === "ref-remove" ? await SQ.removeReference(db(), p, str(f.get("ref")))
+    : { error: "Something went wrong. Try again." };
+  if ("error" in r) { error = r.error!; errorAt = intent; }
+  else return Astro.redirect(`/seal/?t=${encodeURIComponent(token)}&done=${intent}${intent.startsWith("ref") ? "#r-h" : ""}`, 303);
+}
+const DONE: Record<string, string> = { answer: "Thank you. Your answer was sent to the verifiers.", "ref-add": "The reference was added.", "ref-remove": "The reference was removed." };
+const open = p?.questions.filter((q) => q.status === "sent") ?? [];
+const answered = p?.questions.filter((q) => q.status === "answered") ?? [];
+const finished = p && (p.status === "issued" || p.status === "revoked");
+const first = p?.name.split(/[\s@]/)[0] ?? "";
+---
+<Public title="Your CV seal" art={p ? false : "birches"} artSeed={14}>
+  {!p ? (
+    <div class="form">
+      <h1>This link no longer works</h1>
+      <p>Links to your CV seal page work for 60 days. Write to the verification team and we'll send you a new one.</p>
+    </div>
+  ) : (
+    <div class="me">
+      <header><p class="small muted">Three Eyes CV seal</p><h1>Hello {first}</h1><p class="muted">This is your page for your CV seal. Keep the link to yourself: anyone with it can see this page.</p></header>
+      {done && DONE[done] && <p class="flash" role="status">{DONE[done]}</p>}
+      {error && <p class="flash flash--err" role="alert">{error}</p>}
+      {finished && <p class="box">Your case is finished, so nothing more can be added here.</p>}
+
+      {!finished && open.length > 0 && (
+        <section aria-labelledby="q-h" class="box box--ask">
+          <h2 id="q-h">{open.length === 1 ? "A question" : `${open.length} questions`} from the verifiers</h2>
+          <p class="small">Answer in writing, add a document, or both. The 10 working days for your report start again when you have answered every question.</p>
+          {open.map((q) => (
+            <form method="post" class="q" enctype="multipart/form-data" data-extract>
+              <input type="hidden" name="intent" value="answer" /><input type="hidden" name="q" value={q.id} /><input type="hidden" name="text" data-text />
+              <label class="field"><span>{q.question}</span>{q.line && <small>About: {q.line}</small>}<textarea name="answer" maxlength="4000"></textarea></label>
+              <label class="field"><span>{q.wants_document ? "Add a document" : "Add a document (optional)"}</span><input type="file" name="doc" accept={EVIDENCE_ACCEPT} /><small>{q.wants_document ? "The verifiers ask for a document here, such as a certificate, a diploma or a reference letter. " : ""}{EVIDENCE_HINT}</small></label>
+              <button class="btn btn--primary" type="submit">Send answer</button>
+            </form>
+          ))}
+        </section>
+      )}
+
+      {answered.length > 0 && (
+        <section aria-labelledby="qa-h" class="box">
+          <h2 id="qa-h">Questions you answered</h2>
+          <dl class="qa">{answered.map((q) => (
+            <div>
+              <dt>{q.question}</dt><dd>{q.answer}{q.files.length > 0 && <span class="small muted files">Documents: {q.files.join(", ")}</span>}</dd>
+              {!finished && (
+                <details class="more"><summary class="small">Add to this answer</summary>
+                  <form method="post" class="q" enctype="multipart/form-data" data-extract>
+                    <input type="hidden" name="intent" value="answer" /><input type="hidden" name="q" value={q.id} /><input type="hidden" name="text" data-text />
+                    <label class="field"><span>More to add</span><textarea name="answer" maxlength="4000"></textarea></label>
+                    <label class="field"><span>Another document</span><input type="file" name="doc" accept={EVIDENCE_ACCEPT} /><small>{EVIDENCE_HINT}</small></label>
+                    <button class="btn" type="submit">Send</button>
+                  </form>
+                </details>
+              )}
+            </div>
+          ))}</dl>
+        </section>
+      )}
+
+      <section aria-labelledby="r-h" class="box">
+        <h2 id="r-h">References</h2>
+        <p class="small">Name people who can confirm parts of your CV, such as a former manager, a colleague or a teacher. Tell them first that we may contact them. We ask them only about what is in your CV, and we show their name to employers only if they agree.</p>
+        {p.references.length > 0 && (
+          <ul class="refs" role="list">{p.references.map((r) => (
+            <li><div><b>{r.name}</b><span class="small muted">{[r.relation, r.organisation, r.line && `About: ${r.line}`].filter(Boolean).join(" · ")}</span><span class="small muted">{[r.email, r.phone].filter(Boolean).join(" · ")}</span></div>
+              {!finished && <form method="post"><input type="hidden" name="intent" value="ref-remove" /><input type="hidden" name="ref" value={r.id} /><button class="linkbtn" type="submit">Remove</button></form>}</li>
+          ))}</ul>
+        )}
+        {!finished && (
+          <form method="post" class="ref">
+            <input type="hidden" name="intent" value="ref-add" />
+            <label class="field"><span>Name</span><input name="name" required maxlength="120" autocomplete="off" /></label>
+            <label class="field"><span>How you know them <small>(optional)</small></span><input name="relation" maxlength="120" placeholder="For example: my manager" /></label>
+            <label class="field"><span>Organisation <small>(optional)</small></span><input name="organisation" maxlength="160" /></label>
+            <label class="field"><span>Can confirm <small>(optional)</small></span><select name="line"><option value="">Choose a line in your CV</option>{p.lines.map((l) => <option value={l.id}>{[l.title, l.organisation, l.period].filter(Boolean).join(", ")}</option>)}</select></label>
+            <label class="field"><span>Email</span><input name="email" type="email" maxlength="200" autocomplete="off" /></label>
+            <label class="field"><span>Phone</span><input name="phone" type="tel" maxlength="30" autocomplete="off" /><small>An email or a phone number is enough.</small></label>
+            <button class="btn" type="submit">Add reference</button>
+            {errorAt === "ref-add" && <em class="err">{error}</em>}
+          </form>
+        )}
+      </section>
+    </div>
+  )}
+</Public>
+<script>
+  import { extractText } from "../../scripts/extract";
+  document.querySelectorAll<HTMLFormElement>("[data-extract]").forEach((form) => form.addEventListener("submit", async (e) => {
+    const input = form.querySelector<HTMLInputElement>("input[type=file]");
+    const text = form.querySelector<HTMLInputElement>("[data-text]");
+    if (!input?.files?.[0] || !text || form.dataset.ready) return;
+    e.preventDefault();
+    try { text.value = (await extractText(input.files[0], input.files[0].name)).slice(0, 60000); } catch { text.value = ""; }
+    form.dataset.ready = "1";
+    form.requestSubmit();
+  }));
+</script>
+<style>
+  .me { width: min(44rem, 100%); display: grid; gap: 1.5rem; }
+  .me header { display: grid; gap: 0.5rem; }
+  .me h1 { font-size: 2rem; font-weight: 450; letter-spacing: -0.03em; }
+  .box { display: grid; gap: 0.9rem; padding: 1.25rem 1.4rem; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; }
+  .box--ask { border-color: var(--te-ochre-600); background: var(--te-ochre-50); }
+  .box h2 { font-size: 1.0625rem; font-weight: 600; }
+  .small { font-size: 0.8125rem; } .muted { color: var(--muted); }
+  .q { display: grid; gap: 0.6rem; }
+  .q .btn { justify-self: start; }
+  .q + .q { border-top: 1px solid var(--line); padding-top: 1rem; }
+  .qa { margin: 0; display: grid; gap: 0.75rem; }
+  .qa dt { font-weight: 500; font-size: 0.875rem; } .qa dd { margin: 0.2rem 0 0; white-space: pre-line; font-size: 0.875rem; }
+  .files { display: block; margin-top: 0.3rem; }
+  .more { margin-top: 0.4rem; } .more summary { cursor: pointer; color: var(--muted); } .more .q { margin-top: 0.6rem; }
+  .refs { list-style: none; padding: 0; margin: 0; display: grid; }
+  .refs li { display: flex; justify-content: space-between; gap: 1rem; align-items: start; padding: 0.6rem 0; border-top: 1px solid var(--line); }
+  .refs li > div { display: grid; }
+  .ref { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem 1rem; }
+  .ref .btn { justify-self: start; grid-column: 1 / -1; }
+  .ref .err { grid-column: 1 / -1; }
+  @media (max-width: 36rem) { .ref { grid-template-columns: 1fr; } }
+  .linkbtn { background: none; border: 0; padding: 0; font: inherit; font-size: 0.8125rem; color: var(--muted); text-decoration: underline; cursor: pointer; }
+  .flash { padding: 0.7rem 0.9rem; border-radius: 8px; background: var(--te-moss-50, #eef3ec); }
+  .flash--err { background: var(--te-clay-50); color: var(--te-clay-600); }
+</style>

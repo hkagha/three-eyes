@@ -36,13 +36,15 @@ export const Analysis = z.object({
   flags: z.array(z.object({ line: z.number().int().catch(0), reason: z.string(), severity: z.enum(["low", "medium", "high"]).catch("low"), question: z.string().catch("") })).catch([]),
 });
 export type AnalysisResult = z.infer<typeof Analysis>;
-export interface CvInput { text: string; name: string; lines: { title: string; organisation: string; period: string; kind: string }[] }
+export interface CvInput { text: string; name: string; lines: { title: string; organisation: string; period: string; kind: string }[]; /** The candidate's answers to the company's questions, and documents they sent. */ answers?: string }
 export type AiAnalyser = (cfg: AiConfig, cv: CvInput) => Promise<AnalysisResult>;
+
+const answersBlock = (a?: string) => (a ? `\n<candidate_answers>\n${a}\n</candidate_answers>` : "");
 
 export const analyseCv: AiAnalyser = async (cfg, cv) =>
   Analysis.parse(await chatJson(cfg, {
     system: ANALYSIS_INSTRUCTIONS,
-    user: `<lines>\n${numberedLines(cv.lines) || "(no lines were read)"}\n</lines>\n<cv>\n${cv.text.slice(0, 60_000)}\n</cv>`,
+    user: `<lines>\n${numberedLines(cv.lines) || "(no lines were read)"}\n</lines>\n<cv>\n${cv.text.slice(0, 60_000)}\n</cv>${answersBlock(cv.answers)}`,
     name: "analysis", schema: ANALYSIS_SCHEMA as unknown as Record<string, unknown>,
   }));
 
@@ -76,6 +78,7 @@ export const researchCv: AiResearcher = async (cfg, cv, scope) => {
     cv.links && `Links in the CV: ${cv.links}`,
     `\nStatements to check:\n${numberedLines(cv.lines)}`,
     `\n<cv>\n${cv.text.slice(0, 30_000)}\n</cv>`,
+    answersBlock(cv.answers),
   ].filter(Boolean).join("\n");
   const r = await research(cfg, researchInstructions(scope), user);
   const parsed = Research.parse(jsonFromText(r.text));

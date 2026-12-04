@@ -1,0 +1,117 @@
+---
+/**
+ * CV seal case: questions to the jobseeker in rounds, the documents they sent, and the references
+ * they named. Verifiers contact references and log each contact on the CV line it is about.
+ */
+import type { SealQuestion, SealReference, SealRound } from "../lib/repo/seal-questions";
+import { fmtDate } from "../lib/job-form";
+interface Props {
+  questions: SealQuestion[]; references: SealReference[]; rounds: SealRound[];
+  next: { round: number; drafts: number; message: string } | null;
+  lines: { id: string; title: string }[]; open: boolean; error?: string;
+}
+const { questions, references, rounds, next, lines, open, error } = Astro.props;
+const drafts = questions.filter((q) => q.status === "draft");
+const sent = questions.filter((q) => q.status !== "draft");
+const roundNos = [...new Set([...rounds.map((r) => r.round), ...sent.map((q) => q.round)])].sort((a, b) => a - b);
+const ST: Record<string, [string, string]> = { sent: ["Waiting for an answer", "st--warn"], answered: ["Answered", "st--ok"] };
+const kb = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
+---
+<section class="sq" aria-labelledby="sq-h">
+  <h2 id="sq-h" class="h">Questions to the jobseeker</h2>
+  <p class="muted small">Ask about anything you can't confirm from sources, and ask for documents. The jobseeker answers on their own page and can name references. Sending a round pauses the due date; it restarts when every question is answered.</p>
+  {error && <p class="flash flash--err" role="alert">{error}</p>}
+
+  {roundNos.map((no) => {
+    const r = rounds.find((x) => x.round === no);
+    return (
+      <div class="round">
+        <p class="round__h"><b>Round {no}</b><span class="muted small">{r ? `sent ${fmtDate(r.sent_at)}${r.sender ? ` by ${r.sender}` : ""}` : ""}</span></p>
+        {r && <details class="msg"><summary class="small">The message that was sent</summary><p>{r.message}</p></details>}
+        <ol class="sq__list" role="list">
+          {sent.filter((q) => q.round === no).map((q) => (
+            <li>
+              <div class="sq__top"><b>{q.question}</b><span class:list={["st", ST[q.status]?.[1]]}>{ST[q.status]?.[0]}</span></div>
+              <span class="muted small">{[q.line && `About: ${q.line}`, q.wants_document ? "A document was asked for" : ""].filter(Boolean).join(" · ")}</span>
+              {q.answer && <p class="ans">{q.answer}</p>}
+              {q.files.length > 0 && <ul class="docs" role="list">{q.files.map((f) => <li><a href={`/staff/documents/${f.id}/`}>{f.filename}</a><span class="muted small">{kb(f.size_bytes)} · {fmtDate(f.created_at)}</span></li>)}</ul>}
+              {open && q.status === "sent" && <form method="post"><input type="hidden" name="intent" value="sq-remove" /><input type="hidden" name="q" value={q.id} /><button class="linkbtn" type="submit">Withdraw</button></form>}
+            </li>
+          ))}
+        </ol>
+      </div>
+    );
+  })}
+
+  {open && drafts.length > 0 && next && (
+    <div class="round round--next">
+      <p class="round__h"><b>Round {next.round}</b><span class="muted small">not sent yet</span></p>
+      <ol class="sq__list" role="list">
+        {drafts.map((q) => (
+          <li><div class="sq__top"><b>{q.question}</b><form method="post"><input type="hidden" name="intent" value="sq-remove" /><input type="hidden" name="q" value={q.id} /><button class="linkbtn" type="submit">Remove</button></form></div>
+            <span class="muted small">{[q.line && `About: ${q.line}`, q.wants_document ? "Asks for a document" : ""].filter(Boolean).join(" · ")}</span></li>
+        ))}
+      </ol>
+      <form method="post" class="send">
+        <input type="hidden" name="intent" value="sq-send" />
+        <label class="small" for="sq-msg"><b>The email to the jobseeker</b> <span class="muted">Change it as you like. The link to their page is added below it.</span></label>
+        <textarea id="sq-msg" name="message" rows="10" maxlength="4000">{next.message}</textarea>
+        <button class="btn btn--primary" type="submit">Send round {next.round}: {drafts.length === 1 ? "1 question" : `${drafts.length} questions`}</button>
+      </form>
+    </div>
+  )}
+
+  {open && (
+    <form method="post" class="add">
+      <input type="hidden" name="intent" value="sq-add" />
+      <label class="field"><span>New question</span><input name="question" maxlength="600" required placeholder="For example: Could you send your diploma, or the name of someone at the school who can confirm it?" /></label>
+      <label class="field"><span>About</span><select name="line"><option value="">The whole CV</option>{lines.map((l) => <option value={l.id}>{l.title}</option>)}</select></label>
+      <label class="sq__doc"><input type="checkbox" name="doc" value="1" /> Ask for a document</label>
+      <button class="btn" type="submit">Add question</button>
+    </form>
+  )}
+
+  <h3 class="h3">References the jobseeker named</h3>
+  {references.length === 0 ? <p class="muted small">None yet. The jobseeker can add references on their page when you send questions.</p> : (
+    <table class="t">
+      <thead><tr><th>Name</th><th>Relation</th><th>Can confirm</th><th>Contact</th></tr></thead>
+      <tbody>{references.map((r) => (
+        <tr><td><b>{r.name}</b>{r.organisation && <small>{r.organisation}</small>}</td><td>{r.relation || "Not given"}</td><td>{r.line ?? "Not given"}</td>
+          <td>{r.email && <a href={`mailto:${r.email}`}>{r.email}</a>}{r.phone && <small><a href={`tel:${r.phone.replace(/\s/g, "")}`}>{r.phone}</a></small>}</td></tr>
+      ))}</tbody>
+    </table>
+  )}
+  {references.length > 0 && <p class="muted small">After you call or email a reference, log the contact on the CV line it is about, as for any other source.</p>}
+</section>
+<style>
+  .sq { display: grid; gap: 0.8rem; margin-bottom: 2rem; padding: 1.1rem 1.25rem; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+  .small { font-size: 0.8125rem; } .muted { color: var(--muted); }
+  .h3 { font-size: 0.9375rem; font-weight: 600; margin-top: 0.5rem; }
+  .round { display: grid; gap: 0.35rem; padding-top: 0.6rem; border-top: 1px solid var(--line); }
+  .round--next { padding: 0.7rem 0.85rem; border: 1px dashed var(--te-stone-300); border-radius: 8px; }
+  .round__h { display: flex; gap: 0.6rem; align-items: baseline; font-size: 0.875rem; }
+  .msg summary { cursor: pointer; color: var(--muted); }
+  .msg p { margin-top: 0.4rem; font-size: 0.8125rem; white-space: pre-line; padding: 0.5rem 0.7rem; background: var(--te-birch-50); border-radius: 6px; }
+  .sq__list { list-style: none; padding: 0; margin: 0; display: grid; }
+  .sq__list > li { display: grid; gap: 0.3rem; padding: 0.6rem 0; margin: 0; background: none; border-radius: 0; }
+  .sq__list > li + li { border-top: 1px solid var(--line); }
+  .sq__top { display: flex; justify-content: space-between; gap: 0.75rem; align-items: start; font-size: 0.875rem; } .sq__top b { font-weight: 500; }
+  .ans { font-size: 0.875rem; white-space: pre-line; padding: 0.5rem 0.7rem; background: var(--te-birch-50); border-radius: 6px; }
+  .docs { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.25rem; }
+  .docs li { display: flex; gap: 0.6rem; align-items: baseline; font-size: 0.8125rem; }
+  .docs a::before { content: "📄 "; }
+  .send { display: grid; gap: 0.45rem; }
+  .send textarea { width: 100%; padding: 0.5rem 0.6rem; border: 1px solid var(--te-stone-300); border-radius: 6px; font: inherit; font-size: 0.8125rem; line-height: 1.5; background: #fff; }
+  .send .btn { justify-self: start; }
+  .add { display: grid; grid-template-columns: minmax(0, 1fr) 16rem; gap: 0.6rem 1rem; align-items: end; padding-top: 0.8rem; border-top: 1px solid var(--line); }
+  .add .field { display: grid; gap: 0.3rem; font-size: 0.8125rem; font-weight: 500; }
+  .add .field input, .add .field select { width: 100%; }
+  .add .btn { justify-self: start; }
+  .add .sq__doc { display: inline-flex; gap: 0.35rem; align-items: center; white-space: nowrap; font-size: 0.8125rem; padding-bottom: 0.5rem; }
+  .add .sq__doc input { width: auto; min-height: 0; margin: 0; }
+  .t { width: 100%; border-collapse: collapse; font-size: 0.8125rem; }
+  .t th { text-align: left; font-weight: 500; color: var(--muted); font-size: 0.75rem; padding: 0.4rem 0.5rem; border-bottom: 1px solid var(--line); }
+  .t td { vertical-align: top; padding: 0.5rem; border-bottom: 1px solid var(--line); }
+  .t td b { font-weight: 500; } .t td small { display: block; color: var(--muted); }
+  .linkbtn { background: none; border: 0; padding: 0; font: inherit; font-size: 0.75rem; color: var(--muted); text-decoration: underline; cursor: pointer; }
+</style>

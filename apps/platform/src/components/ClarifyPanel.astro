@@ -1,50 +1,108 @@
 ---
 /**
- * Questions to the candidate about their CV: written here, sent together by email, answered on the candidate's page.
- * The AI analysis's flags are offered as ready-made questions.
+ * Questions to the candidate, in rounds. The HR manager picks or writes questions, can ask for a
+ * document, reads and changes the message, and sends the round. The candidate answers on their
+ * own page, in writing and with documents. When answers arrive, the AI checks can be run again
+ * with the answers taken into account, and a further round sent if something is still unclear.
  */
-import type { Clarification } from "../lib/repo/portal";
+import type { Clarification, Round } from "../lib/repo/portal";
+import type { Suggestion } from "../lib/question-suggestions";
 import { fmtDate } from "../lib/job-form";
-interface Props { items: Clarification[]; suggestions: { question: string; lineId: string | null; reason: string }[]; manage: boolean; error?: string }
-const { items, suggestions, manage, error } = Astro.props;
+import Sugg from "./SuggestedQuestion.astro";
+interface Props {
+  items: Clarification[]; rounds: Round[]; next: { round: number; drafts: number; message: string } | null;
+  suggestions: Suggestion[]; manage: boolean; error?: string;
+  rerun: { count: number; analyse: boolean; research: boolean } | null;
+}
+const { items, rounds, next, suggestions, manage, error, rerun } = Astro.props;
 const drafts = items.filter((q) => q.status === "draft");
+const sent = items.filter((q) => q.status !== "draft");
 const asked = new Set(items.map((q) => q.question));
 const offer = suggestions.filter((sg) => sg.question && !asked.has(sg.question));
+const online = offer.filter((o) => o.origin === "online"), analysis = offer.filter((o) => o.origin === "analysis");
+const roundNos = [...new Set([...rounds.map((r) => r.round), ...sent.map((q) => q.round)])].sort((a, b) => a - b);
 const ST: Record<string, [string, string]> = { draft: ["Not sent yet", ""], sent: ["Waiting for an answer", "st--wait"], answered: ["Answered", "st--ok"] };
+const kb = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
+const waiting = sent.filter((q) => q.status === "sent").length;
 ---
 {(manage || items.length > 0) && (
 <section class="cq" aria-labelledby="cq-h">
   <div class="card">
     <div class="card__head">
       <h2 id="cq-h" class="h3">Questions to the candidate</h2>
-      {manage && drafts.length > 0 && <form method="post"><input type="hidden" name="intent" value="cq-send" /><button class="btn btn--primary btn--sm" type="submit">Send {drafts.length === 1 ? "1 question" : `${drafts.length} questions`}</button></form>}
+      {roundNos.length > 0 && <span class="small muted">{roundNos.length === 1 ? "1 round" : `${roundNos.length} rounds`}{waiting > 0 && ` · ${waiting} waiting for an answer`}</span>}
     </div>
-    <p class="small muted">Ask about gaps, dates or anything unclear in the CV. Questions are sent together by email, and the candidate answers on their own page.</p>
+    <p class="small muted">Ask about anything unclear in the CV or the online check, and ask for documents where they would help. The candidate gets an email with a link and answers on their own page. You can send more rounds until everything is clear.</p>
     {error && <p class="note note--err" role="alert">{error}</p>}
-    {items.length > 0 && (
-      <ol class="list" role="list">
-        {items.map((q) => (
-          <li>
-            <div class="cq__top"><b>{q.question}</b><span class:list={["st", ST[q.status]?.[1]]}>{ST[q.status]?.[0]}</span></div>
-            {q.line && <span class="small muted">About: {q.line}</span>}
-            {q.answer && <p class="ans">{q.answer}</p>}
-            <span class="small muted">{q.asker && `${q.asker} · `}{q.answered_at ? `answered ${fmtDate(q.answered_at)}` : q.sent_at ? `sent ${fmtDate(q.sent_at)}` : `written ${fmtDate(q.created_at)}`}
-              {manage && q.status !== "answered" && <form method="post" class="inline"><input type="hidden" name="intent" value="cq-remove" /><input type="hidden" name="q" value={q.id} /><button class="linkbtn" type="submit">{q.status === "sent" ? "Withdraw" : "Remove"}</button></form>}
-            </span>
-          </li>
-        ))}
-      </ol>
+
+    {rerun && manage && (
+      <div class="rerun" role="status">
+        <p class="small"><b>{rerun.count === 1 ? "A new answer" : `${rerun.count} new answers`} since the last AI check.</b> Run the checks again so the AI takes the answers and documents into account.</p>
+        <div class="btns">
+          {rerun.analyse && <form method="post"><input type="hidden" name="intent" value="ai-analyse" /><button class="btn btn--sm" type="submit">Analyse the CV again</button></form>}
+          {rerun.research && <form method="post"><input type="hidden" name="intent" value="ai-research" /><button class="btn btn--sm" type="submit">Run the online check again</button></form>}
+        </div>
+      </div>
     )}
-    {manage && offer.length > 0 && (
+
+    {roundNos.map((no) => {
+      const r = rounds.find((x) => x.round === no);
+      const qs = sent.filter((q) => q.round === no);
+      return (
+        <div class="round">
+          <p class="round__h"><b>Round {no}</b><span class="small muted">{r ? `sent ${fmtDate(r.sent_at)}${r.sender ? ` by ${r.sender}` : ""}` : ""}</span></p>
+          {r && <details class="msg"><summary class="small">The message that was sent</summary><p>{r.message}</p></details>}
+          <ol class="list" role="list">
+            {qs.map((q) => (
+              <li>
+                <div class="cq__top"><b>{q.question}</b><span class:list={["st", ST[q.status]?.[1]]}>{ST[q.status]?.[0]}</span></div>
+                <span class="small muted">{[q.line && `About: ${q.line}`, q.wants_document ? "A document was asked for" : ""].filter(Boolean).join(" · ")}</span>
+                {q.answer && <p class="ans">{q.answer}</p>}
+                {q.files.length > 0 && (
+                  <ul class="docs" role="list">{q.files.map((f) => <li><a href={`/app/answers/${f.id}/`}>{f.filename}</a><span class="small muted">{kb(f.size_bytes)} · {fmtDate(f.created_at)}</span></li>)}</ul>
+                )}
+                <span class="small muted">{q.answered_at ? `Answered ${fmtDate(q.answered_at)}` : ""}
+                  {manage && q.status === "sent" && <form method="post" class="inline"><input type="hidden" name="intent" value="cq-remove" /><input type="hidden" name="q" value={q.id} /><button class="linkbtn" type="submit">Withdraw</button></form>}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      );
+    })}
+
+    {manage && drafts.length > 0 && next && (
+      <div class="round round--next">
+        <p class="round__h"><b>Round {next.round}</b><span class="small muted">not sent yet</span></p>
+        <ol class="list" role="list">
+          {drafts.map((q) => (
+            <li>
+              <div class="cq__top"><b>{q.question}</b>
+                <form method="post" class="inline"><input type="hidden" name="intent" value="cq-remove" /><input type="hidden" name="q" value={q.id} /><button class="linkbtn" type="submit">Remove</button></form>
+              </div>
+              <span class="small muted">{[q.line && `About: ${q.line}`, q.wants_document ? "Asks for a document" : "", q.origin === "online" ? "From the online check" : q.origin === "analysis" ? "From the CV analysis" : ""].filter(Boolean).join(" · ")}</span>
+            </li>
+          ))}
+        </ol>
+        <form method="post" class="send">
+          <input type="hidden" name="intent" value="cq-send" />
+          <label class="small" for="cq-msg"><b>The email to the candidate</b> <span class="muted">Change it as you like. The link to their page is added below it, and the questions are shown on that page.</span></label>
+          <textarea id="cq-msg" name="message" rows="9" maxlength="4000">{next.message}</textarea>
+          <button class="btn btn--primary btn--sm" type="submit">Send round {next.round}: {drafts.length === 1 ? "1 question" : `${drafts.length} questions`}</button>
+        </form>
+      </div>
+    )}
+
+    {manage && online.length > 0 && (
       <div class="sugg">
-        <p class="small"><b>Suggested by the AI analysis</b></p>
-        {offer.map((sg) => (
-          <form method="post" class="sugg__row">
-            <input type="hidden" name="intent" value="cq-add" /><input type="hidden" name="question" value={sg.question} />{sg.lineId && <input type="hidden" name="line" value={sg.lineId} />}
-            <span class="small"><b>{sg.question}</b><small class="muted">{sg.reason}</small></span>
-            <button class="btn btn--sm" type="submit">Add</button>
-          </form>
-        ))}
+        <p class="small"><b>Suggested from the online check</b></p>
+        {online.map((sg) => <Sugg sg={sg} />)}
+      </div>
+    )}
+    {manage && analysis.length > 0 && (
+      <div class="sugg">
+        <p class="small"><b>Suggested from the CV analysis</b></p>
+        {analysis.map((sg) => <Sugg sg={sg} />)}
       </div>
     )}
     {manage && (
@@ -52,6 +110,7 @@ const ST: Record<string, [string, string]> = { draft: ["Not sent yet", ""], sent
         <input type="hidden" name="intent" value="cq-add" />
         <label class="sr" for="cq-q">New question</label>
         <input id="cq-q" name="question" maxlength="600" required placeholder="For example: What did you do between June 2019 and March 2020?" />
+        <label class="small doc"><input type="checkbox" name="doc" value="1" /> Ask for a document</label>
         <button class="btn btn--sm" type="submit">Add question</button>
       </form>
     )}
@@ -60,21 +119,35 @@ const ST: Record<string, [string, string]> = { draft: ["Not sent yet", ""], sent
 )}
 <style>
   .cq { margin: 0 0 2rem; }
-  .card { padding: 1rem 1.15rem; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); display: grid; gap: 0.7rem; }
-  .card__head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+  .card { padding: 1rem 1.15rem; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); display: grid; gap: 0.8rem; }
+  .card__head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; }
   .h3 { font-size: 0.9375rem; font-weight: 600; }
   .small { font-size: 0.8125rem; } .muted { color: var(--muted); }
   .note { font-size: 0.8125rem; padding: 0.5rem 0.7rem; border-radius: 6px; } .note--err { background: var(--te-clay-50); color: var(--te-clay-600); }
+  .rerun { display: grid; gap: 0.5rem; padding: 0.7rem 0.85rem; border-radius: 8px; background: var(--te-ochre-50); border: 1px solid var(--te-ochre-600); }
+  .btns { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .round { display: grid; gap: 0.35rem; padding-top: 0.6rem; border-top: 1px solid var(--line); }
+  .round--next { padding: 0.7rem 0.85rem; border: 1px dashed var(--te-stone-300); border-radius: 8px; }
+  .round__h { display: flex; gap: 0.6rem; align-items: baseline; font-size: 0.875rem; }
+  .msg summary { cursor: pointer; color: var(--muted); }
+  .msg p { margin-top: 0.4rem; font-size: 0.8125rem; white-space: pre-line; padding: 0.5rem 0.7rem; background: var(--te-birch-50); border-radius: 6px; }
   .list { list-style: none; padding: 0; margin: 0; display: grid; }
-  .list li { display: grid; gap: 0.3rem; padding: 0.7rem 0; border-top: 1px solid var(--line); }
+  .list > li { display: grid; gap: 0.3rem; padding: 0.6rem 0; }
+  .list > li + li { border-top: 1px solid var(--line); }
   .cq__top { display: flex; justify-content: space-between; gap: 0.75rem; align-items: start; font-size: 0.875rem; } .cq__top b { font-weight: 500; }
   .ans { font-size: 0.875rem; white-space: pre-line; padding: 0.5rem 0.7rem; background: var(--te-birch-50); border-radius: 6px; }
+  .docs { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.25rem; }
+  .docs li { display: flex; gap: 0.6rem; align-items: baseline; font-size: 0.8125rem; }
+  .docs a::before { content: "📄 "; }
   .inline { display: inline; margin-left: 0.6rem; }
-  .sugg { display: grid; gap: 0.4rem; padding-top: 0.5rem; border-top: 1px solid var(--line); }
-  .sugg__row { display: flex; justify-content: space-between; gap: 0.75rem; align-items: center; }
-  .sugg__row span { display: grid; } .sugg__row b { font-weight: 500; }
-  .add { display: flex; gap: 0.5rem; }
-  .add input { flex: 1; min-height: 2rem; padding: 0 0.6rem; border: 1px solid var(--te-stone-300); border-radius: 4px; font: inherit; font-size: 0.875rem; background: #fff; }
+  .send { display: grid; gap: 0.45rem; margin-top: 0.3rem; }
+  .send textarea { width: 100%; padding: 0.5rem 0.6rem; border: 1px solid var(--te-stone-300); border-radius: 6px; font: inherit; font-size: 0.8125rem; line-height: 1.5; background: #fff; }
+  .send .btn { justify-self: start; }
+  .sugg { display: grid; gap: 0.5rem; padding-top: 0.6rem; border-top: 1px solid var(--line); }
+  .add { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+  .add input[name=question] { flex: 1 1 18rem; min-height: 2rem; padding: 0 0.6rem; border: 1px solid var(--te-stone-300); border-radius: 4px; font: inherit; font-size: 0.875rem; background: #fff; }
+  .doc { display: inline-flex; gap: 0.35rem; align-items: center; white-space: nowrap; }
+  .doc input { width: auto !important; min-height: 0 !important; margin: 0; }
   .btn--sm { height: 1.75rem; padding-inline: 0.65rem; font-size: 0.75rem; }
   .linkbtn { background: none; border: 0; padding: 0; font: inherit; font-size: 0.75rem; color: var(--muted); text-decoration: underline; cursor: pointer; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }

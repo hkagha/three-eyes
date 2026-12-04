@@ -11,6 +11,7 @@ import { auditStmt } from "./audit";
 import { canAccessCandidate } from "./access";
 import { reindexStmts } from "./search";
 import { sniffCv, safeName, MAX_CV_BYTES } from "./documents";
+import { storeEvidence, type EvidenceUpload } from "./evidence";
 import { cleanText } from "../cv-parse";
 
 const LINK_DAYS = 90;
@@ -72,15 +73,22 @@ ${company}
 Sent through Three Eyes`];
 }
 
-function clarificationEmail(company: string, name: string, n: number, link: string): [string, string] {
-  return [`${company} has ${n === 1 ? "a question" : `${n} questions`} about your CV`, `Hello ${firstName(name)},
+/** The message the HR manager starts from when sending a round of questions. They can change it. */
+export function defaultRoundMessage(company: string, name: string, n: number, round: number, wantsDocs: boolean) {
+  return `Hello ${firstName(name)},
 
-${company} would like to know a little more about ${n === 1 ? "one point" : "some points"} in your CV. You can answer on your page:
-${link}
+${round > 1 ? `Thank you for your answers. ${company} has ${n === 1 ? "one more question" : "a few more questions"}` : `${company} would like to know a little more about ${n === 1 ? "one point" : "some points"} in your CV`}.${wantsDocs ? (n === 1 ? " A document such as a certificate or a reference letter would help, if you have one." : " For some of them, a document such as a certificate or a reference letter would help, if you have one.") : ""}
 
 Your answers go to the people at ${company} who work on your application. Answering is up to you, and you can write as much or as little as you like.
 
-${company}
+${company}`;
+}
+function clarificationEmail(company: string, n: number, message: string, link: string): [string, string] {
+  return [`${company} has ${n === 1 ? "a question" : `${n} questions`} about your CV`, `${message.trim()}
+
+Answer on your page:
+${link}
+
 Sent through Three Eyes`];
 }
 
@@ -116,7 +124,7 @@ export interface Portal {
   token: string; companyId: string; candidateId: string; company: string; privacyContact: string; bankMode: "ask" | "notify"; retentionMonths: number;
   name: string; email: string; phone: string | null; location: string; bankConsent: "unknown" | "yes" | "no";
   applications: { id: string; job: string; stage: string; created_at: string; stage_changed_at: string }[];
-  questions: { id: string; question: string; answer: string | null; status: string; sent_at: string | null; line: string | null }[];
+  questions: { id: string; question: string; answer: string | null; status: string; sent_at: string | null; line: string | null; wants_document: number; round: number; files: string[] }[];
   cv: { filename: string; created_at: string } | null;
   requests: { kind: string; status: string; created_at: string; reply: string }[];
 }
@@ -138,7 +146,8 @@ export async function portal(db: Db, token: string): Promise<Portal | null> {
   if (!k) return null;
   const [apps, qs, cv, reqs] = await Promise.all([
     db.prepare("SELECT a.id, j.title AS job, a.stage, a.created_at, a.stage_changed_at FROM applications a JOIN jobs j ON j.id = a.job_id WHERE a.candidate_id = ? AND a.company_id = ? ORDER BY a.created_at DESC").bind(k.candidate_id, k.company_id).all<Portal["applications"][number]>(),
-    db.prepare("SELECT q.id, q.question, q.answer, q.status, q.sent_at, l.title AS line FROM clarifications q LEFT JOIN cv_lines l ON l.id = q.line_id WHERE q.candidate_id = ? AND q.company_id = ? AND q.status IN ('sent','answered') ORDER BY q.sent_at").bind(k.candidate_id, k.company_id).all<Portal["questions"][number]>(),
+    db.prepare(`SELECT q.id, q.question, q.answer, q.status, q.sent_at, l.title AS line, q.wants_document, q.round, (SELECT group_concat(f.filename, char(31)) FROM clarification_files f WHERE f.clarification_id = q.id) AS files
+      FROM clarifications q LEFT JOIN cv_lines l ON l.id = q.line_id WHERE q.candidate_id = ? AND q.company_id = ? AND q.status IN ('sent','answered') ORDER BY q.round, q.sent_at, q.created_at`).bind(k.candidate_id, k.company_id).all<Omit<Portal["questions"][number], "files"> & { files: string | null }>(),
     db.prepare("SELECT filename, created_at FROM cv_documents WHERE candidate_id = ? AND company_id = ? ORDER BY created_at DESC LIMIT 1").bind(k.candidate_id, k.company_id).first<{ filename: string; created_at: string }>(),
     db.prepare("SELECT kind, status, created_at, reply FROM data_requests WHERE candidate_id = ? AND company_id = ? ORDER BY created_at DESC LIMIT 10").bind(k.candidate_id, k.company_id).all<Portal["requests"][number]>(),
   ]);
@@ -146,22 +155,32 @@ export async function portal(db: Db, token: string): Promise<Portal | null> {
   return {
     token, companyId: k.company_id, candidateId: k.candidate_id, company: k.company, privacyContact: k.privacy_contact, bankMode: k.bank_mode, retentionMonths: k.retention_months,
     name: k.name, email: k.email, phone: k.phone, location: k.location, bankConsent: k.bank_consent,
-    applications: apps.results, questions: qs.results, cv: cv ?? null, requests: reqs.results,
+    applications: apps.results, questions: qs.results.map((q) => ({ ...q, files: q.files ? q.files.split("\x1f") : [] })), cv: cv ?? null, requests: reqs.results,
   };
 }
 
 const touch = (db: Db, p: Portal, t: string) => db.prepare("UPDATE candidates SET last_activity_at = ? WHERE id = ? AND company_id = ?").bind(t, p.candidateId, p.companyId);
 
-export async function answerQuestion(db: Db, p: Portal, id: string, answer: string) {
+/** An answer in writing, a document, or both. A question can be answered again to add more. */
+export async function answerQuestion(db: Db, files: Files | null, p: Portal, id: string, answer: string, doc?: EvidenceUpload) {
   const a = answer.trim().slice(0, 4000);
-  if (!a) return { error: "Write your answer first." };
   const q = p.questions.find((x) => x.id === id);
   if (!q) return { error: "This question is no longer open." };
+  if (!a && !doc && !q.answer) return { error: "Write your answer or add a document first." };
   const t = now();
+  const stmts: Stmt[] = [];
+  if (doc && files) {
+    const st = await storeEvidence(files, `answers/${p.companyId}/${p.candidateId}`, doc);
+    if ("error" in st) return st;
+    stmts.push(db.prepare("INSERT INTO clarification_files (id, company_id, candidate_id, clarification_id, storage_key, filename, mime_type, size_bytes, text_content, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+      .bind(newId("clf"), p.companyId, p.candidateId, id, st.key, st.filename, st.mime, st.size, st.text, t));
+  }
+  const text = a ? (q.answer && q.status === "answered" ? `${q.answer}\n\n${a}` : a) : q.answer ?? "";
   await db.batch([
-    db.prepare("UPDATE clarifications SET answer = ?, status = 'answered', answered_at = ? WHERE id = ? AND candidate_id = ? AND company_id = ?").bind(a, t, id, p.candidateId, p.companyId),
+    db.prepare("UPDATE clarifications SET answer = ?, status = 'answered', answered_at = ? WHERE id = ? AND candidate_id = ? AND company_id = ?").bind(text, t, id, p.candidateId, p.companyId),
+    ...stmts,
     touch(db, p, t),
-    auditStmt(db, { companyId: p.companyId, action: "clarification_answered", entity: "candidate", entityId: p.candidateId, detail: { question: id } }),
+    auditStmt(db, { companyId: p.companyId, action: "clarification_answered", entity: "candidate", entityId: p.candidateId, detail: { question: id, document: !!doc } }),
   ]);
   return { ok: true as const };
 }
@@ -233,7 +252,7 @@ export async function exportData(db: Db, p: Portal) {
     you: { name: p.name, email: p.email, phone: p.phone, location: p.location, keep_in_cv_bank: p.bankConsent },
     applications: p.applications.map((a) => ({ job: a.job, status: STAGE_FOR_CANDIDATE[a.stage] ?? a.stage, applied: a.created_at })),
     cover_letters: letters.results, answers: answers.results, cv_lines: lines.results,
-    questions_from_the_company: p.questions.map((q) => ({ question: q.question, answer: q.answer })),
+    questions_from_the_company: p.questions.map((q) => ({ round: q.round, question: q.question, answer: q.answer, documents_you_sent: q.files })),
     cv_file: p.cv, note: `This is the information you gave ${p.company} and the status of your applications. For a full copy, including the company's notes, send a request for a copy on your page.`,
   };
 }
@@ -255,22 +274,40 @@ export async function sendLinks(db: Db, email: string, origin: string) {
 
 /* ------------------------------------------------------------------------ Company side --- */
 
-export interface Clarification { id: string; question: string; answer: string | null; status: string; line_id: string | null; line: string | null; created_at: string; sent_at: string | null; answered_at: string | null; asker: string | null }
+export interface ClarificationFile { id: string; filename: string; mime_type: string; size_bytes: number; created_at: string }
+export interface Clarification { id: string; question: string; answer: string | null; status: string; line_id: string | null; line: string | null; created_at: string; sent_at: string | null; answered_at: string | null; asker: string | null; round: number; wants_document: number; origin: "manual" | "analysis" | "online"; files: ClarificationFile[] }
+export interface Round { round: number; message: string; sent_at: string; sender: string | null }
 export async function clarifications(db: Db, s: Scope, candidateId: string): Promise<Clarification[]> {
   if (!(await canAccessCandidate(db, s, candidateId))) return [];
-  return (await db.prepare(`SELECT q.id, q.question, q.answer, q.status, q.line_id, l.title AS line, q.created_at, q.sent_at, q.answered_at, COALESCE(NULLIF(u.name, ''), u.email) AS asker
-      FROM clarifications q LEFT JOIN cv_lines l ON l.id = q.line_id LEFT JOIN users u ON u.id = q.asked_by WHERE q.candidate_id = ? AND q.company_id = ? AND q.status <> 'cancelled' ORDER BY q.created_at`)
-    .bind(candidateId, s.companyId).all<Clarification>()).results;
+  const [qs, fs] = await Promise.all([
+    db.prepare(`SELECT q.id, q.question, q.answer, q.status, q.line_id, l.title AS line, q.created_at, q.sent_at, q.answered_at, COALESCE(NULLIF(u.name, ''), u.email) AS asker, q.round, q.wants_document, q.origin
+      FROM clarifications q LEFT JOIN cv_lines l ON l.id = q.line_id LEFT JOIN users u ON u.id = q.asked_by WHERE q.candidate_id = ? AND q.company_id = ? AND q.status <> 'cancelled' ORDER BY q.round, q.created_at`)
+      .bind(candidateId, s.companyId).all<Omit<Clarification, "files">>(),
+    db.prepare("SELECT id, clarification_id, filename, mime_type, size_bytes, created_at FROM clarification_files WHERE candidate_id = ? AND company_id = ? ORDER BY created_at").bind(candidateId, s.companyId).all<ClarificationFile & { clarification_id: string }>(),
+  ]);
+  return qs.results.map((q) => ({ ...q, files: fs.results.filter((f) => f.clarification_id === q.id) }));
 }
-export async function addClarification(db: Db, s: Scope, candidateId: string, question: string, lineId?: string) {
+export async function rounds(db: Db, s: Scope, candidateId: string): Promise<Round[]> {
+  if (!(await canAccessCandidate(db, s, candidateId))) return [];
+  return (await db.prepare("SELECT r.round, r.message, r.sent_at, COALESCE(NULLIF(u.name, ''), u.email) AS sender FROM question_rounds r LEFT JOIN users u ON u.id = r.sent_by WHERE r.candidate_id = ? AND r.company_id = ? ORDER BY r.round")
+    .bind(candidateId, s.companyId).all<Round>()).results;
+}
+/** Opens a document a candidate sent, for someone who can see the candidate. Every opening is logged. */
+export async function openClarificationFile(db: Db, files: Files, s: Scope, fileId: string) {
+  const f = await db.prepare("SELECT candidate_id, storage_key, filename, mime_type FROM clarification_files WHERE id = ? AND company_id = ?").bind(fileId, s.companyId).first<{ candidate_id: string; storage_key: string; filename: string; mime_type: string }>();
+  if (!f || !(await canAccessCandidate(db, s, f.candidate_id))) return null;
+  await auditStmt(db, { actor: s.userId, companyId: s.companyId, action: "answer_document_opened", entity: "candidate", entityId: f.candidate_id, detail: { file: fileId } }).run();
+  return f;
+}
+export async function addClarification(db: Db, s: Scope, candidateId: string, question: string, lineId?: string, opts: { wantsDocument?: boolean; origin?: "manual" | "analysis" | "online" } = {}) {
   ensure(canManageJobs(s));
   if (!(await canAccessCandidate(db, s, candidateId))) return { error: "Candidate not found." };
   const q = question.trim();
   if (q.length < 5 || q.length > 600) return { error: "Write the question, up to 600 characters." };
   if (await db.prepare("SELECT 1 AS x FROM clarifications WHERE candidate_id = ? AND company_id = ? AND question = ? AND status IN ('draft','sent')").bind(candidateId, s.companyId, q).first()) return { error: "You have already asked this." };
   const line = lineId ? await db.prepare("SELECT id FROM cv_lines WHERE id = ? AND candidate_id = ? AND company_id = ?").bind(lineId, candidateId, s.companyId).first<{ id: string }>() : null;
-  await db.prepare("INSERT INTO clarifications (id, company_id, candidate_id, line_id, question, asked_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
-    .bind(newId("clq"), s.companyId, candidateId, line?.id ?? null, q, s.userId, now()).run();
+  await db.prepare("INSERT INTO clarifications (id, company_id, candidate_id, line_id, question, asked_by, created_at, wants_document, origin) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+    .bind(newId("clq"), s.companyId, candidateId, line?.id ?? null, q, s.userId, now(), opts.wantsDocument ? 1 : 0, opts.origin ?? "manual").run();
   return { ok: true as const };
 }
 export async function removeClarification(db: Db, s: Scope, candidateId: string, id: string) {
@@ -278,21 +315,37 @@ export async function removeClarification(db: Db, s: Scope, candidateId: string,
   await db.prepare("UPDATE clarifications SET status = 'cancelled' WHERE id = ? AND candidate_id = ? AND company_id = ? AND status IN ('draft','sent')").bind(id, candidateId, s.companyId).run();
   return { ok: true as const };
 }
-/** Sends every draft question in one email with the candidate's link. */
-export async function sendClarifications(db: Db, s: Scope, candidateId: string, origin: string) {
+/** What the HR manager sees before sending: how many drafts, which round, and the message to start from. */
+export async function nextRound(db: Db, s: Scope, candidateId: string) {
+  if (!(await canAccessCandidate(db, s, candidateId))) return null;
+  const r = await db.prepare(`SELECT co.name AS company, c.name, (SELECT COALESCE(MAX(round), 0) FROM question_rounds WHERE company_id = c.company_id AND candidate_id = c.id) AS last,
+      (SELECT COUNT(*) FROM clarifications WHERE company_id = c.company_id AND candidate_id = c.id AND status = 'draft') AS drafts,
+      (SELECT COUNT(*) FROM clarifications WHERE company_id = c.company_id AND candidate_id = c.id AND status = 'draft' AND wants_document = 1) AS docs
+    FROM candidates c JOIN companies co ON co.id = c.company_id WHERE c.id = ? AND c.company_id = ?`).bind(candidateId, s.companyId).first<{ company: string; name: string; last: number; drafts: number; docs: number }>();
+  if (!r) return null;
+  const round = r.last + 1;
+  return { round, drafts: r.drafts, message: defaultRoundMessage(r.company, r.name, r.drafts, round, r.docs > 0) };
+}
+
+/** Sends every draft question as the next round, in one email with the message the HR manager approved and the candidate's link. */
+export async function sendClarifications(db: Db, s: Scope, candidateId: string, origin: string, message?: string) {
   ensure(canManageJobs(s));
-  if (!(await canAccessCandidate(db, s, candidateId))) return { error: "Candidate not found." };
-  const drafts = (await db.prepare("SELECT id FROM clarifications WHERE candidate_id = ? AND company_id = ? AND status = 'draft'").bind(candidateId, s.companyId).all<{ id: string }>()).results;
-  if (!drafts.length) return { error: "Add a question first." };
-  const c = await db.prepare("SELECT c.name, c.email, co.name AS company FROM candidates c JOIN companies co ON co.id = c.company_id WHERE c.id = ? AND c.company_id = ?").bind(candidateId, s.companyId).first<{ name: string; email: string; company: string }>();
+  const next = await nextRound(db, s, candidateId);
+  if (!next) return { error: "Candidate not found." };
+  if (!next.drafts) return { error: "Add a question first." };
+  const text = (message ?? "").trim() || next.message;
+  if (text.length > 4000) return { error: "Keep the message under 4,000 characters." };
+  const c = await db.prepare("SELECT c.email, co.name AS company FROM candidates c JOIN companies co ON co.id = c.company_id WHERE c.id = ? AND c.company_id = ?").bind(candidateId, s.companyId).first<{ email: string; company: string }>();
+  if (!c?.email || c.email.endsWith("@unknown.invalid")) return { error: "This candidate has no email address. Add one before sending questions." };
   const link = await newLinkStmt(db, s.companyId, candidateId);
   const t = now();
   await db.batch([
-    db.prepare("UPDATE clarifications SET status = 'sent', sent_at = ? WHERE candidate_id = ? AND company_id = ? AND status = 'draft'").bind(t, candidateId, s.companyId),
+    db.prepare("UPDATE clarifications SET status = 'sent', sent_at = ?, round = ? WHERE candidate_id = ? AND company_id = ? AND status = 'draft'").bind(t, next.round, candidateId, s.companyId),
+    db.prepare("INSERT INTO question_rounds (id, company_id, candidate_id, round, message, sent_by, sent_at) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(newId("qrd"), s.companyId, candidateId, next.round, text, s.userId, t),
     link.stmt,
-    send(db, c!.email, clarificationEmail(c!.company, c!.name, drafts.length, `${origin}/candidate/?t=${link.token}`), t),
+    send(db, c.email, clarificationEmail(c.company, next.drafts, text, `${origin}/candidate/?t=${link.token}`), t),
     db.prepare("UPDATE candidates SET last_activity_at = ? WHERE id = ? AND company_id = ?").bind(t, candidateId, s.companyId),
-    auditStmt(db, { actor: s.userId, companyId: s.companyId, action: "clarifications_sent", entity: "candidate", entityId: candidateId, detail: { count: drafts.length } }),
+    auditStmt(db, { actor: s.userId, companyId: s.companyId, action: "clarifications_sent", entity: "candidate", entityId: candidateId, detail: { count: next.drafts, round: next.round } }),
   ]);
   return { ok: true as const };
 }

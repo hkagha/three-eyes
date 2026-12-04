@@ -4,6 +4,7 @@ import { db, files } from "../../lib/env";
 import { str } from "../../lib/scope-from";
 import { fmtDate } from "../../lib/job-form";
 import { CV_ACCEPT } from "../../lib/repo/documents";
+import { EVIDENCE_ACCEPT, EVIDENCE_HINT } from "../../lib/repo/evidence";
 import * as P from "../../lib/repo/portal";
 const token = Astro.url.searchParams.get("t") ?? "";
 let p = token ? await P.portal(db(), token) : null;
@@ -17,7 +18,11 @@ if (Astro.request.method === "POST") {
     if ("error" in r) error = r.error!; else sent = true;
   } else if (p) {
     const back = (what: string) => Astro.redirect(`/candidate/?t=${encodeURIComponent(token)}&done=${what}`, 303);
-    const r = intent === "answer" ? await P.answerQuestion(db(), p, str(f.get("q")), str(f.get("answer")))
+    const r = intent === "answer" ? await (async () => {
+        const file = f.get("doc");
+        const doc = file instanceof File && file.size ? { name: file.name, bytes: new Uint8Array(await file.arrayBuffer()), text: str(f.get("text")) } : undefined;
+        return P.answerQuestion(db(), files(), p!, str(f.get("q")), str(f.get("answer")), doc);
+      })()
       : intent === "keep" ? await P.setBankConsent(db(), p, str(f.get("keep")) === "yes")
       : intent === "withdraw" ? await P.withdraw(db(), p, str(f.get("app")))
       : intent === "cv" ? await (async () => { const file = f.get("cv"); return file instanceof File && file.size ? P.replaceCv(db(), files(), p!, { name: file.name, bytes: new Uint8Array(await file.arrayBuffer()), text: str(f.get("text")) }) : { error: "Choose your CV." }; })()
@@ -55,10 +60,12 @@ const answered = p?.questions.filter((q) => q.status === "answered") ?? [];
       {open.length > 0 && (
         <section aria-labelledby="q-h" class="box box--ask">
           <h2 id="q-h">{p.company} has {open.length === 1 ? "a question" : `${open.length} questions`} for you</h2>
+          <p class="small">Answer in writing, add a document, or both. Answering is up to you.</p>
           {open.map((q) => (
-            <form method="post" class="q">
-              <input type="hidden" name="intent" value="answer" /><input type="hidden" name="q" value={q.id} />
-              <label class="field"><span>{q.question}</span>{q.line && <small>About: {q.line}</small>}<textarea name="answer" required maxlength="4000"></textarea></label>
+            <form method="post" class="q" enctype="multipart/form-data" data-extract>
+              <input type="hidden" name="intent" value="answer" /><input type="hidden" name="q" value={q.id} /><input type="hidden" name="text" data-text />
+              <label class="field"><span>{q.question}</span>{q.line && <small>About: {q.line}</small>}<textarea name="answer" maxlength="4000"></textarea></label>
+              <label class="field"><span>{q.wants_document ? "Add a document" : "Add a document (optional)"}</span><input type="file" name="doc" accept={EVIDENCE_ACCEPT} /><small>{q.wants_document ? `${p.company} asks for a document here, such as a certificate, a diploma or a reference letter. ` : ""}{EVIDENCE_HINT}</small></label>
               <button class="btn btn--primary" type="submit">Send answer</button>
             </form>
           ))}
@@ -84,7 +91,19 @@ const answered = p?.questions.filter((q) => q.status === "answered") ?? [];
       {answered.length > 0 && (
         <section aria-labelledby="qa-h" class="box">
           <h2 id="qa-h">Questions you answered</h2>
-          <dl class="qa">{answered.map((q) => <div><dt>{q.question}</dt><dd>{q.answer}</dd></div>)}</dl>
+          <dl class="qa">{answered.map((q) => (
+            <div>
+              <dt>{q.question}</dt><dd>{q.answer}{q.files.length > 0 && <span class="small muted files">Documents: {q.files.join(", ")}</span>}</dd>
+              <details class="more"><summary class="small">Add to this answer</summary>
+                <form method="post" class="q" enctype="multipart/form-data" data-extract>
+                  <input type="hidden" name="intent" value="answer" /><input type="hidden" name="q" value={q.id} /><input type="hidden" name="text" data-text />
+                  <label class="field"><span>More to add</span><textarea name="answer" maxlength="4000"></textarea></label>
+                  <label class="field"><span>Another document</span><input type="file" name="doc" accept={EVIDENCE_ACCEPT} /><small>{EVIDENCE_HINT}</small></label>
+                  <button class="btn" type="submit">Send</button>
+                </form>
+              </details>
+            </div>
+          ))}</dl>
         </section>
       )}
 
@@ -133,16 +152,16 @@ const answered = p?.questions.filter((q) => q.status === "answered") ?? [];
 </Public>
 <script>
   import { extractText } from "../../scripts/extract";
-  const form = document.querySelector<HTMLFormElement>("[data-cvupload]");
-  form?.addEventListener("submit", async (e) => {
+  // The browser reads the text out of a CV or document, so the server never parses PDF or Word files.
+  document.querySelectorAll<HTMLFormElement>("[data-cvupload], [data-extract]").forEach((form) => form.addEventListener("submit", async (e) => {
     const input = form.querySelector<HTMLInputElement>("input[type=file]");
-    const text = form.querySelector<HTMLInputElement>("[data-cvtext]");
+    const text = form.querySelector<HTMLInputElement>("[data-cvtext], [data-text]");
     if (!input?.files?.[0] || !text || form.dataset.ready) return;
     e.preventDefault();
     try { text.value = (await extractText(input.files[0], input.files[0].name)).slice(0, 60000); } catch { text.value = ""; }
     form.dataset.ready = "1";
     form.requestSubmit();
-  });
+  }));
 </script>
 <style>
   .me { width: min(44rem, 100%); display: grid; gap: 1.5rem; }
@@ -165,6 +184,8 @@ const answered = p?.questions.filter((q) => q.status === "answered") ?? [];
   fieldset.field legend { font-weight: 500; margin-bottom: 0.4rem; width: 100%; }
   .opt { display: inline-flex; gap: 0.4rem; align-items: center; }
   .qa { margin: 0; display: grid; gap: 0.75rem; }
+  .files { display: block; margin-top: 0.3rem; }
+  .more { margin-top: 0.4rem; } .more summary { cursor: pointer; color: var(--muted); } .more .q { margin-top: 0.6rem; }
   .qa dt { font-weight: 500; font-size: 0.875rem; } .qa dd { margin: 0.2rem 0 0; white-space: pre-line; color: var(--ink); font-size: 0.875rem; }
   .linkbtn { background: none; border: 0; padding: 0; font: inherit; font-size: 0.8125rem; color: var(--muted); text-decoration: underline; cursor: pointer; }
   .flash { padding: 0.7rem 0.9rem; border-radius: 8px; background: var(--te-moss-50, #eef3ec); }
