@@ -6,6 +6,9 @@ import { listJobs } from "../../lib/repo/jobs";
 import { scopeOf } from "../../lib/scope-from";
 import { trialDaysLeft } from "../../lib/repo/companies";
 import { companyTotals } from "../../lib/repo/candidates";
+import { openRequests } from "../../lib/repo/portal";
+import { careers } from "../../lib/repo/careers";
+import { fmtDate } from "../../lib/job-form";
 const sess = Astro.locals.session!;
 const s = scopeOf(sess)!;
 const jobs = await listJobs(db(), s);
@@ -14,10 +17,18 @@ const open = jobs.filter((j) => j.status === "published");
 const totals = await companyTotals(db(), s);
 const days = trialDaysLeft(sess.trialEndsAt);
 const first = (sess.name ?? "").split(" ")[0];
+const requests = await openRequests(db(), s);
+const car = await careers(db(), s.companyId);
+const answered = (await db().prepare("SELECT c.id, c.name FROM clarifications q JOIN candidates c ON c.id = q.candidate_id WHERE q.company_id = ? AND q.status = 'answered' AND q.answered_at > ? GROUP BY c.id ORDER BY MAX(q.answered_at) DESC LIMIT 5").bind(s.companyId, new Date(Date.now() - 7 * 86400_000).toISOString()).all<{ id: string; name: string }>()).results;
 ---
 <App title="Overview" active="Overview" crumbs={[["Overview"]]}>
   {welcome && <p class="flash">Your workspace is ready. The trial runs for {days} days, with every feature.</p>}
   <div class="page-head"><div><h1>{first ? `Good to see you, ${first}` : "Overview"}</h1><p>{sess.companyName}</p></div></div>
+  {requests.length > 0 && (
+    <div class="flash flash--warn" role="status"><b>{requests.length === 1 ? "A candidate has" : `${requests.length} candidates have`} asked about their data.</b> {requests.slice(0, 3).map((r, i) => <>{i > 0 && ", "}<a href={`/app/candidates/${r.candidate_id}/`}>{r.candidate ?? "Candidate"}</a> (answer by {fmtDate(r.due_at)})</>)}</div>
+  )}
+  {answered.length > 0 && <p class="flash" role="status">New answers to your questions from {answered.map((a, i) => <>{i > 0 && ", "}<a href={`/app/candidates/${a.id}/#cq-h`}>{a.name}</a></>)}.</p>}
+  <p class="carlink">Your career page: <a href={`/careers/${car.slug}/`} target="_blank" rel="noopener">app.threeeyes.work/careers/{car.slug}/</a>{!car.on && " (off)"}</p>
   <dl class="kpi">
     <div><dt>Published jobs</dt><dd>{open.length}</dd></div>
     <div><dt>Active candidates</dt><dd>{totals.apps}</dd></div>
@@ -36,6 +47,8 @@ const first = (sess.name ?? "").split(" ")[0];
   </section>
 </App>
 <style>
+  .carlink { font-size: 0.8125rem; color: var(--muted); margin: -0.5rem 0 1.25rem; }
+  .flash--warn { background: var(--te-ochre-50); border-color: var(--te-ochre-600); }
   .kpi { display: grid; grid-template-columns: repeat(4, 1fr); border-block: 1px solid var(--line); margin-bottom: 2.5rem; }
   .kpi div { padding: 1rem 1.25rem; }
   .kpi div:first-child { padding-left: 0; }

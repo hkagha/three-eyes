@@ -1,0 +1,173 @@
+---
+import Public from "../../layouts/Public.astro";
+import { db, files } from "../../lib/env";
+import { str } from "../../lib/scope-from";
+import { fmtDate } from "../../lib/job-form";
+import { CV_ACCEPT } from "../../lib/repo/documents";
+import * as P from "../../lib/repo/portal";
+const token = Astro.url.searchParams.get("t") ?? "";
+let p = token ? await P.portal(db(), token) : null;
+let error = "", done = Astro.url.searchParams.get("done") ?? "";
+let sent = false;
+if (Astro.request.method === "POST") {
+  const f = await Astro.request.formData();
+  const intent = str(f.get("intent"));
+  if (intent === "links") {
+    const r = await P.sendLinks(db(), str(f.get("email")), Astro.url.origin);
+    if ("error" in r) error = r.error!; else sent = true;
+  } else if (p) {
+    const back = (what: string) => Astro.redirect(`/candidate/?t=${encodeURIComponent(token)}&done=${what}`, 303);
+    const r = intent === "answer" ? await P.answerQuestion(db(), p, str(f.get("q")), str(f.get("answer")))
+      : intent === "keep" ? await P.setBankConsent(db(), p, str(f.get("keep")) === "yes")
+      : intent === "withdraw" ? await P.withdraw(db(), p, str(f.get("app")))
+      : intent === "cv" ? await (async () => { const file = f.get("cv"); return file instanceof File && file.size ? P.replaceCv(db(), files(), p!, { name: file.name, bytes: new Uint8Array(await file.arrayBuffer()), text: str(f.get("text")) }) : { error: "Choose your CV." }; })()
+      : intent === "request" ? await P.requestData(db(), p, str(f.get("kind")), str(f.get("message")))
+      : { error: "Something went wrong. Try again." };
+    if ("error" in r) error = r.error!;
+    else return back(intent);
+  }
+}
+const DONE: Record<string, string> = { answer: "Thank you. Your answer was sent.", keep: "Your choice was saved.", withdraw: "Your application was withdrawn.", cv: "Your new CV was added.", request: "Your request was sent. The company answers within 30 days." };
+const KIND: Record<string, string> = { delete: "Delete my data", correct: "Correct my data", copy: "A full copy of my data" };
+const first = p?.name.split(" ")[0] ?? "";
+const open = p?.questions.filter((q) => q.status === "sent") ?? [];
+const answered = p?.questions.filter((q) => q.status === "answered") ?? [];
+---
+<Public title={p ? `Your page at ${p.company}` : "Your applications"} art={p ? false : "birches"} artSeed={12}>
+  {!p ? (
+    <div class="form">
+      <h1>{token ? "This link no longer works" : "Your applications"}</h1>
+      {sent ? <p role="status">If this email has applied through Three Eyes, a new link is on its way. Check your inbox.</p> : (
+        <form method="post" class="form" novalidate>
+          <p>{token ? "Links work for 90 days. " : ""}Enter the email address you applied with, and we'll send you a link to your page for each company.</p>
+          <input type="hidden" name="intent" value="links" />
+          <label class="field"><span>Email</span><input name="email" type="email" autocomplete="email" required />{error && <em class="err">{error}</em>}</label>
+          <button class="btn btn--primary btn--wide" type="submit">Send me a link</button>
+        </form>
+      )}
+    </div>
+  ) : (
+    <div class="me">
+      <header><p class="small muted">{p.company}</p><h1>Hello {first}</h1><p class="muted">This is your page at {p.company}. Keep the link to yourself: anyone with it can see this page.</p></header>
+      {done && DONE[done] && <p class="flash" role="status">{DONE[done]}</p>}
+      {error && <p class="flash flash--err" role="alert">{error}</p>}
+
+      {open.length > 0 && (
+        <section aria-labelledby="q-h" class="box box--ask">
+          <h2 id="q-h">{p.company} has {open.length === 1 ? "a question" : `${open.length} questions`} for you</h2>
+          {open.map((q) => (
+            <form method="post" class="q">
+              <input type="hidden" name="intent" value="answer" /><input type="hidden" name="q" value={q.id} />
+              <label class="field"><span>{q.question}</span>{q.line && <small>About: {q.line}</small>}<textarea name="answer" required maxlength="4000"></textarea></label>
+              <button class="btn btn--primary" type="submit">Send answer</button>
+            </form>
+          ))}
+        </section>
+      )}
+
+      <section aria-labelledby="a-h" class="box">
+        <h2 id="a-h">Your applications</h2>
+        <ul class="apps" role="list">
+          {p.applications.map((a) => (
+            <li>
+              <div><b>{a.job}</b><span class="small muted">Applied {fmtDate(a.created_at)}</span></div>
+              <span class:list={["st", { "st--ok": a.stage === "offer" || a.stage === "hired", "st--no": a.stage === "rejected" }]}>{P.STAGE_FOR_CANDIDATE[a.stage] ?? a.stage}</span>
+              {!["hired", "rejected", "withdrawn"].includes(a.stage) && (
+                <form method="post"><input type="hidden" name="intent" value="withdraw" /><input type="hidden" name="app" value={a.id} /><button class="linkbtn" type="submit">Withdraw</button></form>
+              )}
+            </li>
+          ))}
+          {p.applications.length === 0 && <li class="muted">No applications. {p.company} has your CV in its CV bank.</li>}
+        </ul>
+      </section>
+
+      {answered.length > 0 && (
+        <section aria-labelledby="qa-h" class="box">
+          <h2 id="qa-h">Questions you answered</h2>
+          <dl class="qa">{answered.map((q) => <div><dt>{q.question}</dt><dd>{q.answer}</dd></div>)}</dl>
+        </section>
+      )}
+
+      <section aria-labelledby="cv-h" class="box">
+        <h2 id="cv-h">Your CV</h2>
+        {p.cv && <p class="small">On file: {p.cv.filename}, added {fmtDate(p.cv.created_at)}</p>}
+        <form method="post" enctype="multipart/form-data" class="row" data-cvupload>
+          <input type="hidden" name="intent" value="cv" /><input type="hidden" name="text" data-cvtext />
+          <label class="field"><span>Send a newer CV</span><input type="file" name="cv" accept={CV_ACCEPT} required /></label>
+          <button class="btn" type="submit">Upload</button>
+        </form>
+      </section>
+
+      <section aria-labelledby="k-h" class="box">
+        <h2 id="k-h">The CV bank</h2>
+        {p.bankMode === "ask" ? (
+          <>
+            <p>{p.bankConsent === "yes" ? `You allow ${p.company} to keep your CV for ${p.retentionMonths} months after your last contact, to tell you about other roles.` : p.bankConsent === "no" ? `You chose not to stay in the CV bank. Your details are deleted when your applications end.` : `${p.company} would like to keep your CV for ${p.retentionMonths} months after your applications end, to tell you about other roles.`}</p>
+            <form method="post" class="row">
+              <input type="hidden" name="intent" value="keep" />
+              {p.bankConsent !== "yes" && <button class="btn btn--primary" name="keep" value="yes" type="submit">Keep my CV</button>}
+              {p.bankConsent !== "no" && <button class="btn" name="keep" value="no" type="submit">Don't keep my CV</button>}
+            </form>
+          </>
+        ) : <p>{p.company} keeps your CV for {p.retentionMonths} months after your last contact, to tell you about other roles. To have it deleted sooner, send a request below.</p>}
+      </section>
+
+      <section aria-labelledby="d-h" class="box">
+        <h2 id="d-h">Your data</h2>
+        <p><a href={`/candidate/export.json?t=${encodeURIComponent(token)}`} download>Download what you gave {p.company}</a> <span class="small muted">(a JSON file)</span></p>
+        <form method="post" class="req">
+          <input type="hidden" name="intent" value="request" />
+          <fieldset class="field"><legend>Send a request to {p.company}</legend>
+            {Object.entries(KIND).map(([k, label], i) => <label class="opt"><input type="radio" name="kind" value={k} checked={i === 0} />{label}</label>)}
+          </fieldset>
+          <label class="field"><span>Message <small>(needed for a correction)</small></span><textarea name="message" maxlength="2000"></textarea></label>
+          <button class="btn" type="submit">Send request</button>
+        </form>
+        {p.requests.length > 0 && (
+          <ul class="reqs" role="list">{p.requests.map((r) => <li><span>{KIND[r.kind]} · {fmtDate(r.created_at)}</span><span class:list={["st", { "st--ok": r.status === "done", "st--wait": r.status === "open" }]}>{r.status === "open" ? "Waiting for an answer" : r.status === "done" ? "Done" : "Answered"}</span>{r.reply && <p class="small">{r.reply}</p>}</li>)}</ul>
+        )}
+        <p class="small muted">{p.company} is responsible for your data and answers requests within 30 days{p.privacyContact && <>. You can also write to <a href={`mailto:${p.privacyContact}`}>{p.privacyContact}</a></>}. You can complain to your national data protection authority.</p>
+      </section>
+    </div>
+  )}
+</Public>
+<script>
+  import { extractText } from "../../scripts/extract";
+  const form = document.querySelector<HTMLFormElement>("[data-cvupload]");
+  form?.addEventListener("submit", async (e) => {
+    const input = form.querySelector<HTMLInputElement>("input[type=file]");
+    const text = form.querySelector<HTMLInputElement>("[data-cvtext]");
+    if (!input?.files?.[0] || !text || form.dataset.ready) return;
+    e.preventDefault();
+    try { text.value = (await extractText(input.files[0], input.files[0].name)).slice(0, 60000); } catch { text.value = ""; }
+    form.dataset.ready = "1";
+    form.requestSubmit();
+  });
+</script>
+<style>
+  .me { width: min(44rem, 100%); display: grid; gap: 1.5rem; }
+  .me header { display: grid; gap: 0.5rem; }
+  .me h1 { font-size: 2rem; font-weight: 450; letter-spacing: -0.03em; }
+  .box { display: grid; gap: 0.9rem; padding: 1.25rem 1.4rem; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; }
+  .box--ask { border-color: var(--te-ochre-600); background: var(--te-ochre-50); }
+  .box h2 { font-size: 1.0625rem; font-weight: 600; }
+  .small { font-size: 0.8125rem; } .muted { color: var(--muted); }
+  .apps, .reqs { list-style: none; padding: 0; margin: 0; display: grid; }
+  .apps li, .reqs li { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; justify-content: space-between; padding: 0.7rem 0; border-top: 1px solid var(--line); }
+  .apps li > div { display: grid; flex: 1; }
+  .reqs li p { flex-basis: 100%; }
+  .q { display: grid; gap: 0.6rem; }
+  .q .btn, .req .btn { justify-self: start; }
+  .q + .q { border-top: 1px solid var(--line); padding-top: 1rem; }
+  .row { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: end; }
+  .req { display: grid; gap: 0.8rem; }
+  fieldset.field { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; }
+  fieldset.field legend { font-weight: 500; margin-bottom: 0.4rem; width: 100%; }
+  .opt { display: inline-flex; gap: 0.4rem; align-items: center; }
+  .qa { margin: 0; display: grid; gap: 0.75rem; }
+  .qa dt { font-weight: 500; font-size: 0.875rem; } .qa dd { margin: 0.2rem 0 0; white-space: pre-line; color: var(--ink); font-size: 0.875rem; }
+  .linkbtn { background: none; border: 0; padding: 0; font: inherit; font-size: 0.8125rem; color: var(--muted); text-decoration: underline; cursor: pointer; }
+  .flash { padding: 0.7rem 0.9rem; border-radius: 8px; background: var(--te-moss-50, #eef3ec); }
+  .flash--err { background: var(--te-clay-50); color: var(--te-clay-600); }
+  .opt input[type=radio] { width: auto !important; min-height: 0 !important; height: auto; margin: 0; flex: none; }
+</style>

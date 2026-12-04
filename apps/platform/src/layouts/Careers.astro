@@ -1,0 +1,66 @@
+---
+/**
+ * A company's own career pages. The company's name, logo and colour lead; Three Eyes stays in the footer.
+ * Indexable, unlike the rest of the platform, so jobs can be found by search engines and job boards.
+ */
+import "@three-eyes/design-system/styles.css";
+import "@three-eyes/design-system/app.css";
+import Landscape from "@three-eyes/design-system/art/Landscape.astro";
+import type { PublicCompany } from "../lib/repo/careers";
+interface Props { company: PublicCompany; title: string; description?: string; noindex?: boolean }
+const { company, title, description, noindex } = Astro.props;
+const base = `/careers/${company.slug}/`;
+---
+<!doctype html>
+<html lang="en" data-theme="light" style={`--brand: ${company.color}`}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {noindex ? <meta name="robots" content="noindex" /> : null}
+    <title>{title}</title>
+    {description && <meta name="description" content={description} />}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="alternate" type="application/rss+xml" title={`Jobs at ${company.name}`} href={`${base}feed.xml`} />
+    <slot name="head" />
+  </head>
+  <body class="app car">
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="car__top">
+      <a class="car__brand" href={base}>
+        {company.hasLogo ? <img src={`${base}logo`} alt={company.name} height="40" /> : <span class="car__name">{company.name}</span>}
+      </a>
+      {company.website && <a class="car__site" href={company.website} rel="noopener">Our website</a>}
+    </header>
+    <main id="main" class="car__main"><slot /></main>
+    <Landscape theme="meadow" seed={company.name.length} class="car__land" />
+    <footer class="car__foot">
+      <span>Recruitment platform by Three Eyes. Your data is stored in the EU.</span>
+      <a href="/candidate/">Your applications</a>
+    </footer>
+    <style is:global>
+      .car { display: flex; flex-direction: column; min-height: 100vh; background: radial-gradient(60rem 30rem at 85% 100%, rgba(233, 200, 138, 0.18), transparent 70%), var(--te-birch-50); }
+      .skip { position: absolute; left: -999px; } .skip:focus { left: 1rem; top: 1rem; background: var(--paper); padding: 0.5rem 0.75rem; z-index: 10; }
+      .car__top { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1.25rem clamp(1.25rem, 4vw, 3rem); border-bottom: 3px solid var(--brand); background: var(--paper); }
+      .car__brand { color: var(--ink); text-decoration: none; display: inline-flex; align-items: center; }
+      .car__brand img { height: 40px; width: auto; max-width: 14rem; object-fit: contain; }
+      .car__name { font-size: 1.25rem; font-weight: 600; letter-spacing: -0.02em; }
+      .car__site { font-size: 0.875rem; color: var(--ink); }
+      .car__main { flex: 1; width: min(60rem, 100%); margin-inline: auto; padding: clamp(2rem, 1rem + 4vh, 4rem) 1.25rem 3rem; }
+      .te-art.car__land { height: clamp(7rem, 4rem + 8vw, 12rem); -webkit-mask-image: linear-gradient(to bottom, transparent, #000 30%); mask-image: linear-gradient(to bottom, transparent, #000 30%); }
+      .car__foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 1.5rem; padding: 1.25rem clamp(1.25rem, 4vw, 3rem); font-size: 0.75rem; color: var(--muted); background: var(--paper); }
+      .car__foot a { color: var(--muted); }
+      .btn--brand { background: var(--brand); border-color: var(--brand); color: #fff; }
+      .btn--brand:hover { filter: brightness(1.1); }
+      .car h1 { font-size: clamp(1.75rem, 1.3rem + 2vw, 2.5rem); font-weight: 450; letter-spacing: -0.03em; line-height: 1.1; }
+      .car .lead { color: var(--muted); font-size: 1.0625rem; line-height: 1.6; max-width: 42rem; white-space: pre-line; }
+      .field { display: grid; gap: 0.4rem; }
+      .field > span { font-weight: 500; font-size: 0.9375rem; }
+      .field input, .field select, .field textarea { width: 100%; min-height: 2.75rem; padding: 0.55rem 0.75rem; border: 1px solid var(--te-stone-300); border-radius: 4px; background: var(--paper); font: inherit; font-size: 0.9375rem; }
+      .field textarea { min-height: 8rem; line-height: 1.5; }
+      .field input:focus-visible, .field select:focus-visible, .field textarea:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+      .field small { color: var(--muted); font-size: 0.8125rem; }
+      .err { color: var(--te-clay-600); font-size: 0.8125rem; }
+      .field:has(.err) input, .field:has(.err) select, .field:has(.err) textarea { border-color: var(--te-clay-600); }
+    </style>
+  </body>
+</html>

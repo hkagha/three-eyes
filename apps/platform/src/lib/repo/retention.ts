@@ -4,6 +4,7 @@
  * activity (added, moved, noted, tagged, or a new CV). Runs once a day from the Worker's cron.
  */
 import { forgetCandidateStmts } from "./pulsanalys";
+import { noConsentDue } from "./portal";
 import type { Db, Stmt } from "../db";
 import type { Files } from "../files";
 import { auditStmt } from "./audit";
@@ -37,6 +38,8 @@ export async function deleteCandidate(db: Db, files: Files, companyId: string, c
     ...pa, del("dd_findings"), del("dd_reports"), del("candidate_analysis"), del("ai_jobs"), del("candidate_consents"),
     // The AI log keeps that an operation happened, not its content about the person.
     db.prepare("UPDATE ai_operations SET candidate_id = NULL, output = NULL WHERE candidate_id = ? AND company_id = ?").bind(candidateId, companyId),
+    del("application_answers"), del("clarifications"), del("candidate_links"),
+    db.prepare("UPDATE data_requests SET candidate_id = NULL, message = '' WHERE candidate_id = ? AND company_id = ?").bind(candidateId, companyId),
     del("candidate_tags"), del("candidate_notes"), del("cv_lines"), del("cv_documents"), del("applications"),
     db.prepare("UPDATE cv_intake SET candidate_id = NULL WHERE candidate_id = ? AND company_id = ?").bind(candidateId, companyId),
     db.prepare("DELETE FROM candidates WHERE id = ? AND company_id = ?").bind(candidateId, companyId),
@@ -49,6 +52,8 @@ export async function deleteCandidate(db: Db, files: Files, companyId: string, c
 export async function runRetention(db: Db, files: Files, at = new Date().toISOString()) {
   const due = await dueForDeletion(db, at, undefined, 200);
   for (const c of due) await deleteCandidate(db, files, c.company_id, c.id, "retention_period_passed");
+  const noConsent = await noConsentDue(db, at);
+  for (const c of noConsent) await deleteCandidate(db, files, c.company_id, c.id, "no_consent_to_keep");
   const stale = await db.prepare("SELECT id, storage_key, status FROM cv_intake WHERE (status = 'pending' OR status = 'failed') AND created_at < strftime('%Y-%m-%dT%H:%M:%fZ', ?, '-30 days') LIMIT 200").bind(at).all<{ id: string; storage_key: string }>();
   for (const i of stale.results) {
     await files.delete(i.storage_key);
@@ -56,5 +61,5 @@ export async function runRetention(db: Db, files: Files, at = new Date().toISOSt
   }
   // Discarded and confirmed intake rows keep no personal data beyond 30 days.
   await db.prepare("DELETE FROM cv_intake WHERE status IN ('discarded','confirmed') AND created_at < strftime('%Y-%m-%dT%H:%M:%fZ', ?, '-30 days')").bind(at).run();
-  return { candidates: due.length, intake: stale.results.length };
+  return { candidates: due.length, no_consent: noConsent.length, intake: stale.results.length };
 }

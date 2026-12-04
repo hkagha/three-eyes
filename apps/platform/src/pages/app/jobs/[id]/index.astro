@@ -9,6 +9,7 @@ import { canManageJobs, ROLE_LABEL } from "../../../../lib/scope";
 import { jobTeam, listMembers, addToJob, removeFromJob, inviteMember } from "../../../../lib/repo/people";
 import { labels, fmtDate, ago } from "../../../../lib/job-form";
 import { getSettings } from "../../../../lib/repo/settings";
+import { careers as careersOf, questions as jobQuestions, addQuestion, removeQuestion } from "../../../../lib/repo/careers";
 import PulsPanel from "../../../../components/PulsPanel.astro";
 import { handlePulsForm, pulsPanelData } from "../../../../lib/pulsanalys-form";
 import { enableJobEmail, disableJobEmail, intakeAddress } from "../../../../lib/repo/intake";
@@ -23,6 +24,7 @@ let flash = Astro.url.searchParams.get("error") ?? "";
 let teamEmail = "";
 let teamError = "";
 let paError = "";
+let qError = "";
 if (Astro.request.method === "POST" && manage) {
   const f = await Astro.request.formData();
   const action = str(f.get("_action"));
@@ -48,6 +50,12 @@ if (Astro.request.method === "POST" && manage) {
       if ("error" in r) flash = r.error!;
       else return Astro.redirect(`/app/jobs/${id}/#intake`, 303);
     }
+    if (action === "q_add") {
+      const r = await addQuestion(db(), s, id, { label: str(f.get("label")), kind: str(f.get("kind")), options: str(f.get("options")), required: f.get("required") === "on" });
+      if ("error" in r) qError = r.error!;
+      else return Astro.redirect(`/app/jobs/${id}/#form`, 303);
+    }
+    if (action === "q_remove") { await removeQuestion(db(), s, id, str(f.get("q"))); return Astro.redirect(`/app/jobs/${id}/#form`, 303); }
     if (action === "add") {
       addValues = { name: str(f.get("name")), email: str(f.get("email")), headline: str(f.get("headline")) };
       const r = await addCandidateToJob(db(), s, id, addValues);
@@ -59,6 +67,10 @@ if (Astro.request.method === "POST" && manage) {
 }
 const cards = await pipeline(db(), s, id);
 const paData = await pulsPanelData(s, { jobId: id });
+const car = await careersOf(db(), s.companyId);
+const qs = await jobQuestions(db(), s.companyId, id);
+const KINDS: Record<string, string> = { text: "Short answer", long: "Long answer", yesno: "Yes or no", choice: "One of several choices" };
+const publicUrl = `${Astro.url.origin}/careers/${car.slug}/${id}/`;
 const set = await getSettings(db(), s.companyId);
 const intakeCode = (job as unknown as { intake_code: string | null }).intake_code;
 const team = await jobTeam(db(), s, id);
@@ -142,6 +154,34 @@ const salary = job.salary_min || job.salary_max ? `${job.salary_currency ?? ""} 
   )}
 
   {manage && (
+    <details class="appform" id="form" open={!!qError}>
+      <summary><b>Application form</b><span class="muted">{qs.length ? `${qs.length} ${qs.length === 1 ? "question" : "questions"}` : "Name, email, CV and cover letter"}{job.status === "published" && car.on ? " · on your career page" : job.status === "published" ? " · career page is off" : " · publish to open it"}</span></summary>
+      <div class="appform__body">
+        {job.status === "published" && car.on && (
+          <p class="appform__link"><span class="muted">Link to share and post on job boards:</span> <code data-addr>{publicUrl}</code> <button class="btn btn--ghost btn--sm" type="button" data-copy>Copy</button> <a href={publicUrl} target="_blank" rel="noopener">Open</a></p>
+        )}
+        <p class="muted small">Everyone gives their name, email and CV, with an optional cover letter. Add questions for this job below.</p>
+        {qs.length > 0 && (
+          <ol class="qs">{qs.map((q) => (
+            <li><span><b>{q.label}</b><small class="muted">{KINDS[q.kind]}{q.kind === "choice" && `: ${q.options.join(", ")}`}{q.required ? " · required" : " · optional"}</small></span>
+              <form method="post"><input type="hidden" name="_action" value="q_remove" /><input type="hidden" name="q" value={q.id} /><button class="linkbtn" type="submit">Remove</button></form></li>
+          ))}</ol>
+        )}
+        <form method="post" class="qadd">
+          <input type="hidden" name="_action" value="q_add" />
+          <label class="fld qadd__label"><span>Question</span><input name="label" maxlength="300" required placeholder="For example: Do you hold a B driving licence?" /></label>
+          <label class="fld"><span>Answer</span><select name="kind" data-qkind>{Object.entries(KINDS).map(([k, l]) => <option value={k}>{l}</option>)}</select></label>
+          <label class="fld qadd__opts" data-qopts hidden><span>Choices, one per line</span><textarea name="options" rows="3"></textarea></label>
+          <label class="check check--plain"><input type="checkbox" name="required" /><span>Required</span></label>
+          <button class="btn" type="submit">Add question</button>
+          {qError && <em class="err">{qError}</em>}
+        </form>
+        <p class="hint">Ask only what you need to assess the application. Questions about health, family plans, religion, politics, union membership or origin can be discriminatory.</p>
+      </div>
+    </details>
+  )}
+
+  {manage && (
     <details class="add" open={Object.keys(addErrors).length > 0}>
       <summary class="btn"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>Add candidate</summary>
       <form method="post" class="add__form" novalidate>
@@ -213,12 +253,14 @@ const salary = job.salary_min || job.salary_max ? `${job.salary_currency ?? ""} 
 </App>
 
 <script>
-  document.querySelector<HTMLButtonElement>("[data-copy]")?.addEventListener("click", async (e) => {
+  document.querySelectorAll<HTMLButtonElement>("[data-copy]").forEach((btn) => btn.addEventListener("click", async (e) => {
     const b = e.currentTarget as HTMLButtonElement;
-    await navigator.clipboard.writeText(document.querySelector("[data-addr]")?.textContent ?? "");
+    await navigator.clipboard.writeText(b.parentElement?.querySelector("[data-addr]")?.textContent ?? "");
     b.textContent = "Copied";
     setTimeout(() => (b.textContent = "Copy"), 1600);
-  });
+  }));
+  const kind = document.querySelector<HTMLSelectElement>("[data-qkind]"), opts = document.querySelector<HTMLElement>("[data-qopts]");
+  kind?.addEventListener("change", () => { if (opts) opts.hidden = kind.value !== "choice"; });
   // Drag a card to another stage. The server is the source of truth; on failure the card returns.
   const board = document.querySelector<HTMLElement>("[data-board]");
   const dlg = document.querySelector<HTMLDialogElement>("[data-hire]")!;
@@ -276,6 +318,21 @@ const salary = job.salary_min || job.salary_max ? `${job.salary_currency ?? ""} 
 
 <style>
   .pa-wrap { margin-top: 2rem; }
+  .appform { margin: 0 0 1.25rem; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+  .appform summary { display: flex; gap: 0.75rem; align-items: baseline; padding: 0.8rem 1rem; cursor: pointer; font-size: 0.875rem; }
+  .appform__body { display: grid; gap: 0.9rem; padding: 0 1rem 1rem; }
+  .appform__link { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; font-size: 0.8125rem; }
+  .appform__link code { font-size: 0.75rem; background: var(--te-birch-50); padding: 0.2rem 0.4rem; border-radius: 4px; }
+  .qs { margin: 0; padding-left: 1.25rem; display: grid; gap: 0.5rem; }
+  .qs li > span { display: inline-grid; } .qs li { font-size: 0.875rem; } .qs form { display: inline; margin-left: 0.75rem; }
+  .qadd { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto auto; gap: 0.75rem; align-items: end; }
+  .qadd__opts { grid-column: 1 / -1; }
+  .qadd .err { grid-column: 1 / -1; color: var(--te-clay-600); font-size: 0.8125rem; font-style: normal; }
+  @media (max-width: 52rem) { .qadd { grid-template-columns: 1fr; } }
+  .small { font-size: 0.8125rem; } .muted { color: var(--muted); }
+  .btn--sm { height: 1.75rem; padding-inline: 0.65rem; font-size: 0.75rem; }
+  .linkbtn { background: none; border: 0; padding: 0; font: inherit; font-size: 0.8125rem; color: var(--muted); text-decoration: underline; cursor: pointer; }
+  .check--plain { border: 0; padding: 0; align-self: center; }
   .team { border-block: 1px solid var(--line); margin: 0 0 1.25rem; }
   .team > summary { display: flex; align-items: center; gap: 0.75rem; padding: 0.6rem 0; cursor: pointer; list-style: none; font-size: 0.8125rem; }
   .team > summary::-webkit-details-marker { display: none; }

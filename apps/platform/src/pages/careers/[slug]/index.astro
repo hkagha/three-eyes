@@ -1,0 +1,40 @@
+---
+import Careers from "../../../layouts/Careers.astro";
+import Art from "@three-eyes/design-system/art/Art.astro";
+import { db } from "../../../lib/env";
+import { companyBySlug, openJobs } from "../../../lib/repo/careers";
+import { labels } from "../../../lib/job-form";
+const company = await companyBySlug(db(), Astro.params.slug!);
+if (!company) return new Response("Not found", { status: 404 });
+const jobs = await openJobs(db(), company.id);
+---
+<Careers company={company} title={`Jobs at ${company.name}`} description={`Open roles at ${company.name}.`}>
+  <div class="head">
+    <h1>Jobs at {company.name}</h1>
+    {company.intro && <p class="lead">{company.intro}</p>}
+  </div>
+  {jobs.length === 0 ? (
+    <div class="none"><Art name="basket" size="small" seed={5} /><p><b>No open roles right now.</b> Check back later.</p></div>
+  ) : (
+    <ul class="jobs" role="list">
+      {jobs.map((j) => (
+        <li><a href={`/careers/${company.slug}/${j.id}/`}>
+          <span class="jobs__t">{j.title}</span>
+          <span class="jobs__m">{[j.location, labels.employment[j.employment_type], labels.mode[j.work_mode]].filter(Boolean).join(" · ")}</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
+        </a></li>
+      ))}
+    </ul>
+  )}
+</Careers>
+<style>
+  .head { display: grid; gap: 1rem; margin-bottom: 2.5rem; }
+  .jobs { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--ink); }
+  .jobs a { position: relative; display: grid; gap: 0.3rem; padding: 1.25rem 3rem 1.25rem 0; border-bottom: 1px solid var(--line); color: var(--ink); text-decoration: none; }
+  .jobs__t { font-size: 1.25rem; font-weight: 500; letter-spacing: -0.02em; }
+  .jobs__m { color: var(--muted); font-size: 0.875rem; }
+  .jobs svg { position: absolute; right: 0.5rem; top: 50%; translate: 0 -50%; width: 1.25rem; height: 1.25rem; color: var(--brand); transition: transform 0.3s; }
+  .jobs a:hover svg { transform: translateX(4px); }
+  .jobs a:focus-visible { outline: 2px solid var(--brand); outline-offset: 4px; }
+  .none { display: flex; gap: 1.5rem; align-items: center; color: var(--muted); }
+</style>

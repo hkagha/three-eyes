@@ -1,0 +1,81 @@
+---
+/**
+ * Questions to the candidate about their CV: written here, sent together by email, answered on the candidate's page.
+ * The AI analysis's flags are offered as ready-made questions.
+ */
+import type { Clarification } from "../lib/repo/portal";
+import { fmtDate } from "../lib/job-form";
+interface Props { items: Clarification[]; suggestions: { question: string; lineId: string | null; reason: string }[]; manage: boolean; error?: string }
+const { items, suggestions, manage, error } = Astro.props;
+const drafts = items.filter((q) => q.status === "draft");
+const asked = new Set(items.map((q) => q.question));
+const offer = suggestions.filter((sg) => sg.question && !asked.has(sg.question));
+const ST: Record<string, [string, string]> = { draft: ["Not sent yet", ""], sent: ["Waiting for an answer", "st--wait"], answered: ["Answered", "st--ok"] };
+---
+{(manage || items.length > 0) && (
+<section class="cq" aria-labelledby="cq-h">
+  <div class="card">
+    <div class="card__head">
+      <h2 id="cq-h" class="h3">Questions to the candidate</h2>
+      {manage && drafts.length > 0 && <form method="post"><input type="hidden" name="intent" value="cq-send" /><button class="btn btn--primary btn--sm" type="submit">Send {drafts.length === 1 ? "1 question" : `${drafts.length} questions`}</button></form>}
+    </div>
+    <p class="small muted">Ask about gaps, dates or anything unclear in the CV. Questions are sent together by email, and the candidate answers on their own page.</p>
+    {error && <p class="note note--err" role="alert">{error}</p>}
+    {items.length > 0 && (
+      <ol class="list" role="list">
+        {items.map((q) => (
+          <li>
+            <div class="cq__top"><b>{q.question}</b><span class:list={["st", ST[q.status]?.[1]]}>{ST[q.status]?.[0]}</span></div>
+            {q.line && <span class="small muted">About: {q.line}</span>}
+            {q.answer && <p class="ans">{q.answer}</p>}
+            <span class="small muted">{q.asker && `${q.asker} · `}{q.answered_at ? `answered ${fmtDate(q.answered_at)}` : q.sent_at ? `sent ${fmtDate(q.sent_at)}` : `written ${fmtDate(q.created_at)}`}
+              {manage && q.status !== "answered" && <form method="post" class="inline"><input type="hidden" name="intent" value="cq-remove" /><input type="hidden" name="q" value={q.id} /><button class="linkbtn" type="submit">{q.status === "sent" ? "Withdraw" : "Remove"}</button></form>}
+            </span>
+          </li>
+        ))}
+      </ol>
+    )}
+    {manage && offer.length > 0 && (
+      <div class="sugg">
+        <p class="small"><b>Suggested by the AI analysis</b></p>
+        {offer.map((sg) => (
+          <form method="post" class="sugg__row">
+            <input type="hidden" name="intent" value="cq-add" /><input type="hidden" name="question" value={sg.question} />{sg.lineId && <input type="hidden" name="line" value={sg.lineId} />}
+            <span class="small"><b>{sg.question}</b><small class="muted">{sg.reason}</small></span>
+            <button class="btn btn--sm" type="submit">Add</button>
+          </form>
+        ))}
+      </div>
+    )}
+    {manage && (
+      <form method="post" class="add">
+        <input type="hidden" name="intent" value="cq-add" />
+        <label class="sr" for="cq-q">New question</label>
+        <input id="cq-q" name="question" maxlength="600" required placeholder="For example: What did you do between June 2019 and March 2020?" />
+        <button class="btn btn--sm" type="submit">Add question</button>
+      </form>
+    )}
+  </div>
+</section>
+)}
+<style>
+  .cq { margin: 0 0 2rem; }
+  .card { padding: 1rem 1.15rem; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); display: grid; gap: 0.7rem; }
+  .card__head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+  .h3 { font-size: 0.9375rem; font-weight: 600; }
+  .small { font-size: 0.8125rem; } .muted { color: var(--muted); }
+  .note { font-size: 0.8125rem; padding: 0.5rem 0.7rem; border-radius: 6px; } .note--err { background: var(--te-clay-50); color: var(--te-clay-600); }
+  .list { list-style: none; padding: 0; margin: 0; display: grid; }
+  .list li { display: grid; gap: 0.3rem; padding: 0.7rem 0; border-top: 1px solid var(--line); }
+  .cq__top { display: flex; justify-content: space-between; gap: 0.75rem; align-items: start; font-size: 0.875rem; } .cq__top b { font-weight: 500; }
+  .ans { font-size: 0.875rem; white-space: pre-line; padding: 0.5rem 0.7rem; background: var(--te-birch-50); border-radius: 6px; }
+  .inline { display: inline; margin-left: 0.6rem; }
+  .sugg { display: grid; gap: 0.4rem; padding-top: 0.5rem; border-top: 1px solid var(--line); }
+  .sugg__row { display: flex; justify-content: space-between; gap: 0.75rem; align-items: center; }
+  .sugg__row span { display: grid; } .sugg__row b { font-weight: 500; }
+  .add { display: flex; gap: 0.5rem; }
+  .add input { flex: 1; min-height: 2rem; padding: 0 0.6rem; border: 1px solid var(--te-stone-300); border-radius: 4px; font: inherit; font-size: 0.875rem; background: #fff; }
+  .btn--sm { height: 1.75rem; padding-inline: 0.65rem; font-size: 0.75rem; }
+  .linkbtn { background: none; border: 0; padding: 0; font: inherit; font-size: 0.75rem; color: var(--muted); text-decoration: underline; cursor: pointer; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+</style>

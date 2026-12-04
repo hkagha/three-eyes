@@ -8,6 +8,7 @@ import type { Db } from "./lib/db";
 import type { Files } from "./lib/files";
 import { receiveEmail } from "./lib/repo/intake";
 import { runRetention } from "./lib/repo/retention";
+import { askToKeep } from "./lib/repo/portal";
 import { brevoMailer, deliverOutbox } from "./lib/mail";
 import { processNext } from "./lib/repo/ai-work";
 
@@ -41,7 +42,8 @@ export default {
       if (env.BREVO_API_KEY) await deliverOutbox(env.DB, brevoMailer(env.BREVO_API_KEY, { email: env.MAIL_FROM_EMAIL ?? "no-reply@threeeyes.work", name: env.MAIL_FROM_NAME ?? "Three Eyes" }), 50);
       return;
     }
-    const result = await runRetention(env.DB, env.FILES);
+    const asked = await askToKeep(env.DB, "https://app.threeeyes.work");
+    const result = { ...(await runRetention(env.DB, env.FILES)), asked };
     console.log("retention", JSON.stringify(result));
     if (env.BREVO_API_KEY) {
       const mailer = brevoMailer(env.BREVO_API_KEY, { email: env.MAIL_FROM_EMAIL ?? "no-reply@threeeyes.work", name: env.MAIL_FROM_NAME ?? "Three Eyes" });

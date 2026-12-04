@@ -15,6 +15,11 @@ import * as aiWork from "../../../lib/repo/ai-work";
 import { aiConfig } from "../../../lib/repo/settings";
 import { appKey } from "../../../lib/env";
 import PulsPanel from "../../../components/PulsPanel.astro";
+import ClarifyPanel from "../../../components/ClarifyPanel.astro";
+import RequestsBanner from "../../../components/RequestsBanner.astro";
+import * as P from "../../../lib/repo/portal";
+import { answersFor } from "../../../lib/repo/careers";
+import { deleteCandidate } from "../../../lib/repo/retention";
 import { handlePulsForm, pulsPanelData } from "../../../lib/pulsanalys-form";
 const s = scopeOf(Astro.locals.session)!;
 const id = Astro.params.id!;
@@ -22,6 +27,8 @@ let lineError = "";
 let uploadError = "";
 let toolError = "";
 let paError = "";
+let cqError = "";
+let dsrError = "";
 const f = Astro.request.method === "POST" ? await Astro.request.formData() : null;
 const intent = str(f?.get("intent") ?? null);
 // Hiring managers can write notes; everything else needs a role that works candidates.
@@ -42,6 +49,28 @@ if (f && (canManageJobs(s) || intent === "note" || intent === "note-delete")) {
       return (await aiWork.reviewFinding(db(), s, str(f.get("finding")), d)) ? { ok: true } : { error: "That finding is no longer there." };
     },
   };
+  if (intent.startsWith("cq-")) {
+    const r = intent === "cq-add" ? await P.addClarification(db(), s, id, str(f.get("question")), str(f.get("line")) || undefined)
+      : intent === "cq-remove" ? await P.removeClarification(db(), s, id, str(f.get("q")))
+      : await P.sendClarifications(db(), s, id, Astro.url.origin);
+    if ("error" in r) cqError = r.error!;
+    else return Astro.redirect(`/app/candidates/${id}/${intent === "cq-send" ? "?sent=1" : ""}#cq-h`, 303);
+  }
+  if (intent === "dsr-close") {
+    const st = str(f.get("status"));
+    if (st === "delete") {
+      if (s.role !== "admin") dsrError = "Only an admin can delete a candidate.";
+      else {
+        const r = await P.closeRequest(db(), s, str(f.get("req")), "done", str(f.get("reply")) || "We have deleted your details.");
+        if ("error" in r) dsrError = r.error!;
+        else { await deleteCandidate(db(), files(), s.companyId, id, "candidate_request", s.userId); return Astro.redirect("/app/candidates/?deleted=1", 303); }
+      }
+    } else {
+      const r = await P.closeRequest(db(), s, str(f.get("req")), st === "declined" ? "declined" : "done", str(f.get("reply")));
+      if ("error" in r) dsrError = r.error!;
+      else return Astro.redirect(`/app/candidates/${id}/`, 303);
+    }
+  }
   const pr = intent.startsWith("pa-") ? await handlePulsForm(f, s, { candidateId: id }).catch((e: Error) => ({ error: e.message || "Something went wrong." })) : null;
   if (pr) {
     if (pr.error) paError = pr.error;
@@ -70,11 +99,12 @@ const d = await getCandidate(db(), s, id);
 if (!d) return new Response("Not found", { status: 404 });
 const [aiData, cfgA, cfgR] = await Promise.all([aiWork.candidateAi(db(), s, id), aiConfig(db(), s.companyId, appKey(), "analyse"), aiConfig(db(), s.companyId, appKey(), "research")]);
 const paData = await pulsPanelData(s, { candidateId: id });
+const [cqs, dsrs, qa] = await Promise.all([P.clarifications(db(), s, id), P.openRequests(db(), s, id), answersFor(db(), s.companyId, id)]);
 const lineFinding = new Map((aiData?.report?.findings ?? []).filter((x) => x.line_id).map((x) => [x.line_id!, x]));
 const VERD: Record<string, string> = { supported: "Supported online", partly: "Partly supported online", contradicted: "Contradicted online", not_found: "Nothing found online" };
 const [docs, tags, notes, rec, jobs] = await Promise.all([
   listCvDocuments(db(), s, id), bank.getTags(db(), s, id), bank.listNotes(db(), s, id),
-  db().prepare("SELECT rating, source, links FROM candidates WHERE id = ? AND company_id = ?").bind(id, s.companyId).first<{ rating: number | null; source: string; links: string }>(),
+  db().prepare("SELECT rating, source, links, bank_consent, bank_consent_at, bank_asked_at FROM candidates WHERE id = ? AND company_id = ?").bind(id, s.companyId).first<{ rating: number | null; source: string; links: string; bank_consent: string; bank_consent_at: string | null; bank_asked_at: string | null }>(),
   listJobs(db(), s),
 ]);
 const onJobs = new Set(d.applications.map((a) => a.job_id));
@@ -129,7 +159,11 @@ const initials = c.name.split(/\s+/).slice(0, 2).map((x) => x[0]?.toUpperCase())
   </div>
   {rec?.links && <p class="links">{rec.links.split("\n").filter(Boolean).map((l) => <a href={`https://${l.replace(/^https?:\/\//, "")}`} target="_blank" rel="noopener nofollow">{l}</a>)}</p>}
 
+  <RequestsBanner items={dsrs} admin={s.role === "admin"} error={dsrError} />
   {aiData && <AiPanels data={aiData} candidateId={id} manage={canManageJobs(s)} ready={{ analyse: !!cfgA, research: !!cfgR }} admin={s.role === "admin"} />}
+  {Astro.url.searchParams.get("sent") && <p class="flash" role="status">Questions sent. The candidate got an email with a link to answer.</p>}
+  <ClarifyPanel items={cqs} manage={canManageJobs(s)} error={cqError}
+    suggestions={(aiData?.analysis?.flags ?? []).filter((fl) => fl.question).map((fl) => ({ question: fl.question!, reason: fl.reason, lineId: lines[fl.line - 1]?.id ?? null }))} />
   <PulsPanel product="person" on={paData.on} offer={paData.offer} orders={paData.orders} manage={canManageJobs(s)} admin={s.role === "admin"} error={paError} />
 
   <div class="split">
@@ -166,8 +200,18 @@ const initials = c.name.split(/\s+/).slice(0, 2).map((x) => x[0]?.toUpperCase())
       )}
       <h2 id="apps-h" class="h apps-h">Applications</h2>
       <ul class="apps" role="list">
-        {applications.map((a) => <li><a href={`/app/jobs/${a.job_id}/`}>{a.job_title}</a><span>{labels.stage[a.stage]} · {fmtDate(a.created_at)}</span></li>)}
+        {applications.map((a) => (
+          <li><a href={`/app/jobs/${a.job_id}/`}>{a.job_title}</a><span>{labels.stage[a.stage]} · {fmtDate(a.created_at)}</span>
+            {(qa.answers.get(a.id)?.length || qa.letters.get(a.id)) && (
+              <details class="ans"><summary>Application answers</summary>
+                <dl>{(qa.answers.get(a.id) ?? []).map((x) => <div><dt>{x.question}</dt><dd>{x.answer || "No answer"}</dd></div>)}
+                  {qa.letters.get(a.id) && <div><dt>Cover letter</dt><dd class="letter">{qa.letters.get(a.id)}</dd></div>}</dl>
+              </details>
+            )}
+          </li>
+        ))}
       </ul>
+      {rec && <p class="bank small muted">CV bank: {rec.bank_consent === "yes" ? `the candidate agreed to be kept (${fmtDate(rec.bank_consent_at)})` : rec.bank_consent === "no" ? `the candidate said no (${fmtDate(rec.bank_consent_at)}); deleted when their applications end` : rec.bank_asked_at ? `asked ${fmtDate(rec.bank_asked_at)}, no answer yet` : "kept under your retention period"}</p>}
       {applications.length === 0 && <p class="muted">In the CV bank, not on a job yet.</p>}
       <h2 id="notes" class="h apps-h">Notes</h2>
       <form method="post" class="note-f"><input type="hidden" name="intent" value="note" />
@@ -231,6 +275,11 @@ const initials = c.name.split(/\s+/).slice(0, 2).map((x) => x[0]?.toUpperCase())
 </script>
 <style>
   .label { font-size: 0.75rem; color: var(--muted); }
+  .ans { flex-basis: 100%; font-size: 0.8125rem; margin-top: 0.35rem; }
+  .ans summary { cursor: pointer; color: var(--muted); }
+  .ans dl { margin: 0.5rem 0 0; display: grid; gap: 0.5rem; }
+  .ans dt { font-weight: 500; } .ans dd { margin: 0.15rem 0 0; } .ans .letter { white-space: pre-line; }
+  .bank { margin-top: 0.5rem; }
   .online { color: var(--muted); }
   .item__how.online--supported { color: var(--te-moss-700); }
   .item__how.online--contradicted { color: var(--te-clay-600); }

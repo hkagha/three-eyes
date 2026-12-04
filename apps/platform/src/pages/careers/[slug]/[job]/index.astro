@@ -1,0 +1,137 @@
+---
+import Careers from "../../../../layouts/Careers.astro";
+import { db, files, appKey } from "../../../../lib/env";
+import { companyBySlug, openJob, questions, apply, readApplicantLines } from "../../../../lib/repo/careers";
+import { CV_ACCEPT } from "../../../../lib/repo/documents";
+import { labels, fmtDate } from "../../../../lib/job-form";
+import { str } from "../../../../lib/scope-from";
+const company = await companyBySlug(db(), Astro.params.slug!);
+if (!company) return new Response("Not found", { status: 404 });
+const job = await openJob(db(), company.id, Astro.params.job!);
+if (!job) return new Response("Not found", { status: 404 });
+const qs = await questions(db(), company.id, job.id);
+let errors: Record<string, string> = {};
+let v = { name: "", email: "", phone: "", location: "", coverLetter: "", keep: false, answers: {} as Record<string, string> };
+if (Astro.request.method === "POST") {
+  const f = await Astro.request.formData();
+  // A field people don't see. Bots fill it in.
+  if (str(f.get("website"))) return Astro.redirect(`/careers/${company.slug}/${job.id}/?applied=1`, 303);
+  v = { name: str(f.get("name")), email: str(f.get("email")), phone: str(f.get("phone")), location: str(f.get("location")), coverLetter: str(f.get("cover")), keep: f.get("keep") === "on", answers: Object.fromEntries(qs.map((q) => [q.id, str(f.get(`q_${q.id}`))])) };
+  const file = f.get("cv");
+  const r = await apply(db(), files(), company, job.id, {
+    ...v, keepInBank: v.keep,
+    cv: file instanceof File && file.size ? { name: file.name, bytes: new Uint8Array(await file.arrayBuffer()), text: str(f.get("text")) } : null,
+  }, Astro.url.origin);
+  if ("candidateId" in r && r.candidateId) {
+    // The AI reads the work history after the candidate has their answer.
+    const work = readApplicantLines(db(), company.id, r.candidateId, appKey()).catch((e) => console.error("read applicant", e));
+    const ctx = (Astro.locals as { cfContext?: { waitUntil(p: Promise<unknown>): void } }).cfContext;
+    if (ctx) ctx.waitUntil(work); else await work;
+  }
+  if ("ok" in r) return Astro.redirect(`/careers/${company.slug}/${job.id}/?applied=1`, 303);
+  errors = r.errors;
+}
+const applied = Astro.url.searchParams.has("applied");
+const meta = [job.location, labels.employment[job.employment_type], labels.mode[job.work_mode]].filter(Boolean).join(" · ");
+const salary = job.salary_min || job.salary_max ? `${job.salary_currency ?? ""} ${[job.salary_min, job.salary_max].filter((x) => x != null).map((x) => x!.toLocaleString("en-GB")).join("–")} a ${job.salary_period ?? "month"}` : "";
+const posting = {
+  "@context": "https://schema.org", "@type": "JobPosting", title: job.title, description: job.description.replace(/</g, "&lt;").split(/\n{2,}/).map((p) => `<p>${p}</p>`).join(""),
+  datePosted: (job.published_at ?? "").slice(0, 10), validThrough: job.closes_on ?? undefined,
+  employmentType: { full_time: "FULL_TIME", part_time: "PART_TIME", temporary: "TEMPORARY", internship: "INTERN" }[job.employment_type],
+  hiringOrganization: { "@type": "Organization", name: company.name, sameAs: company.website || undefined },
+  jobLocation: job.location ? { "@type": "Place", address: { "@type": "PostalAddress", addressLocality: job.location, addressCountry: company.country } } : undefined,
+  jobLocationType: job.work_mode === "remote" ? "TELECOMMUTE" : undefined,
+  baseSalary: job.salary_min || job.salary_max ? { "@type": "MonetaryAmount", currency: job.salary_currency, value: { "@type": "QuantitativeValue", minValue: job.salary_min ?? undefined, maxValue: job.salary_max ?? undefined, unitText: (job.salary_period ?? "month").toUpperCase() } } : undefined,
+};
+const firstError = Object.keys(errors)[0];
+---
+<Careers company={company} title={`${job.title} · ${company.name}`} description={`${job.title} at ${company.name}. ${meta}.`} noindex={applied}>
+  <script slot="head" type="application/ld+json" set:html={JSON.stringify(posting).replace(/</g, "\\u003c")} />
+  <p class="back"><a href={`/careers/${company.slug}/`}>All jobs at {company.name}</a></p>
+  {applied ? (
+    <div class="done" role="status">
+      <h1>Thank you for applying</h1>
+      <p class="lead">We have sent you an email with a link to your page. It shows the status of your application and your choices about your data. If it doesn't arrive within a few minutes, check your spam folder.</p>
+    </div>
+  ) : (
+    <div class="grid">
+      <article class="job">
+        <h1>{job.title}</h1>
+        <p class="meta">{meta}{salary && ` · ${salary}`}</p>
+        {job.closes_on && <p class="meta">Apply by {fmtDate(job.closes_on)}</p>}
+        <div class="desc">{job.description.split(/\n{2,}/).map((p) => <p>{p}</p>)}</div>
+      </article>
+      <form method="post" enctype="multipart/form-data" class="apply" id="apply" novalidate data-apply>
+        <h2>Apply</h2>
+        {firstError && <p class="err" role="alert">Some answers need another look.</p>}
+        <label class="field"><span>Name</span><input name="name" value={v.name} autocomplete="name" required aria-invalid={!!errors.name} />{errors.name && <em class="err">{errors.name}</em>}</label>
+        <label class="field"><span>Email</span><input name="email" type="email" value={v.email} autocomplete="email" required aria-invalid={!!errors.email} />{errors.email && <em class="err">{errors.email}</em>}</label>
+        <label class="field"><span>Phone <small>(optional)</small></span><input name="phone" type="tel" value={v.phone} autocomplete="tel" />{errors.phone && <em class="err">{errors.phone}</em>}</label>
+        <label class="field"><span>Where you live <small>(optional)</small></span><input name="location" value={v.location} autocomplete="address-level2" /></label>
+        <label class="field"><span>CV</span><input name="cv" type="file" accept={CV_ACCEPT} required aria-invalid={!!errors.cv} /><small>PDF or Word (.docx), up to 10 MB.</small>{errors.cv && <em class="err">{errors.cv}</em>}</label>
+        <input type="hidden" name="text" data-cvtext />
+        {qs.map((q) => (
+          q.kind === "yesno" || q.kind === "choice" ? (
+            <fieldset class="field">
+              <legend>{q.label}{!q.required && <small> (optional)</small>}</legend>
+              <div class="opts">{(q.kind === "yesno" ? ["Yes", "No"] : q.options).map((o) => <label class="opt"><input type="radio" name={`q_${q.id}`} value={o} checked={v.answers[q.id] === o} required={q.required} />{o}</label>)}</div>
+              {errors[`q_${q.id}`] && <em class="err">{errors[`q_${q.id}`]}</em>}
+            </fieldset>
+          ) : (
+            <label class="field"><span>{q.label}{!q.required && <small> (optional)</small>}</span>
+              {q.kind === "long" ? <textarea name={`q_${q.id}`} required={q.required} maxlength="4000">{v.answers[q.id]}</textarea> : <input name={`q_${q.id}`} value={v.answers[q.id]} required={q.required} maxlength="500" />}
+              {errors[`q_${q.id}`] && <em class="err">{errors[`q_${q.id}`]}</em>}
+            </label>
+          )
+        ))}
+        <label class="field"><span>Cover letter <small>(optional)</small></span><textarea name="cover" maxlength="6000">{v.coverLetter}</textarea></label>
+        <label class="hp" aria-hidden="true">Website <input name="website" tabindex="-1" autocomplete="off" /></label>
+        {company.bankMode === "ask" && (
+          <label class="check"><input type="checkbox" name="keep" checked={v.keep} /><span><b>Keep my CV for other roles</b><small>{company.name} may keep your CV in its CV bank for {company.retentionMonths} months after this process and contact you about other roles. You can change your mind at any time.</small></span></label>
+        )}
+        <div class="notice">
+          <p><b>About your data.</b> {company.name} uses what you send to assess your application. {company.bankMode === "notify" ? `After the process, your CV is kept for ${company.retentionMonths} months so ${company.name} can contact you about other roles, unless you ask for it to be deleted.` : "If you don't tick the box above, your details are deleted when the process ends."} Three Eyes hosts the platform in the EU. You can see, correct or delete your data from the link we email you{company.privacyContact && <>, or by writing to <a href={`mailto:${company.privacyContact}`}>{company.privacyContact}</a></>}.</p>
+        </div>
+        <button class="btn btn--brand btn--wide" type="submit">Send application</button>
+      </form>
+    </div>
+  )}
+</Careers>
+<script>
+  import { extractText } from "../../../../scripts/extract";
+  // Read the CV's text in the browser, so the server never parses the file.
+  const form = document.querySelector<HTMLFormElement>("[data-apply]");
+  form?.addEventListener("submit", async (e) => {
+    const input = form.querySelector<HTMLInputElement>("input[name=cv]");
+    const text = form.querySelector<HTMLInputElement>("[data-cvtext]");
+    if (!input?.files?.[0] || !text || form.dataset.ready) return;
+    e.preventDefault();
+    const btn = form.querySelector<HTMLButtonElement>("button[type=submit]");
+    if (btn) { btn.disabled = true; btn.textContent = "Sending…"; }
+    try { text.value = (await extractText(input.files[0], input.files[0].name)).slice(0, 60000); } catch { text.value = ""; }
+    form.dataset.ready = "1";
+    form.requestSubmit();
+  });
+</script>
+<style>
+  .back { margin-bottom: 1.5rem; font-size: 0.875rem; }
+  .back a { color: var(--muted); }
+  .grid { display: grid; gap: 3rem; }
+  @media (min-width: 60rem) { .grid { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: start; } .apply { position: sticky; top: 1.5rem; } }
+  .job { display: grid; gap: 0.75rem; align-content: start; }
+  .meta { color: var(--muted); }
+  .desc { margin-top: 1rem; display: grid; gap: 1rem; line-height: 1.65; white-space: pre-line; }
+  .apply { display: grid; gap: 1.1rem; padding: 1.5rem; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; }
+  .apply h2 { font-size: 1.25rem; font-weight: 500; }
+  fieldset.field { border: 0; padding: 0; margin: 0; }
+  fieldset.field legend { font-weight: 500; font-size: 0.9375rem; margin-bottom: 0.4rem; }
+  .opts { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; }
+  .opt { display: inline-flex; gap: 0.4rem; align-items: center; font-size: 0.9375rem; }
+  .field small, legend small { color: var(--muted); font-weight: 400; }
+  .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+  .notice { font-size: 0.8125rem; color: var(--muted); line-height: 1.55; }
+  .notice b { color: var(--ink); font-weight: 500; }
+  .btn--wide { width: 100%; justify-content: center; height: 2.75rem; font-size: 0.9375rem; }
+  .done { display: grid; gap: 1rem; max-width: 40rem; }
+  .opt input[type=radio] { width: auto !important; min-height: 0 !important; height: auto; margin: 0; flex: none; }
+</style>

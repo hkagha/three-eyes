@@ -1,0 +1,43 @@
+---
+/** Open requests from the candidate about their data, with a reply and, for admins, deletion. */
+import type { DataRequest } from "../lib/repo/portal";
+import { fmtDate } from "../lib/job-form";
+interface Props { items: DataRequest[]; admin: boolean; error?: string }
+const { items, admin, error } = Astro.props;
+const KIND: Record<string, string> = { delete: "asks to have their data deleted", correct: "asks for a correction", copy: "asks for a full copy of their data" };
+---
+{items.length > 0 && (
+  <section class="dsr" aria-labelledby="dsr-h">
+    <h2 id="dsr-h" class="sr">Requests from the candidate</h2>
+    {error && <p class="err" role="alert">{error}</p>}
+    {items.map((r) => (
+      <div class="dsr__item">
+        <p><b>The candidate {KIND[r.kind]}.</b> Received {fmtDate(r.created_at)}, answer by {fmtDate(r.due_at)}.{r.message && <span class="msg">"{r.message}"</span>}</p>
+        <form method="post" class="dsr__f">
+          <input type="hidden" name="intent" value="dsr-close" /><input type="hidden" name="req" value={r.id} />
+          <label class="sr" for={`rep-${r.id}`}>Reply to the candidate</label>
+          <textarea id={`rep-${r.id}`} name="reply" rows="2" maxlength="3000" placeholder={r.kind === "copy" ? "Attachments can't be sent from here yet. Say how you'll send the copy." : "Your reply to the candidate"}></textarea>
+          <div class="dsr__b">
+            {r.kind === "delete" && admin && <button class="btn btn--danger btn--sm" type="submit" name="status" value="delete">Delete the candidate and reply</button>}
+            <button class="btn btn--sm" type="submit" name="status" value="done">{r.kind === "delete" ? "Mark as handled" : "Done, send reply"}</button>
+            <button class="btn btn--ghost btn--sm" type="submit" name="status" value="declined">Decline, with reason</button>
+          </div>
+        </form>
+      </div>
+    ))}
+    <p class="small">Our note: GDPR gives people a reply within one month. A deletion can be declined where you must keep the data, for example during a legal claim, if you tell them why.</p>
+  </section>
+)}
+<style>
+  .dsr { margin: 0 0 1.5rem; padding: 0.9rem 1.1rem; border: 1px solid var(--te-ochre-600); background: var(--te-ochre-50); border-radius: 10px; display: grid; gap: 0.75rem; }
+  .dsr__item { display: grid; gap: 0.5rem; } .dsr__item + .dsr__item { border-top: 1px solid var(--line); padding-top: 0.75rem; }
+  .dsr p { font-size: 0.875rem; } .msg { display: block; margin-top: 0.25rem; color: var(--muted); }
+  .dsr__f { display: grid; gap: 0.5rem; }
+  .dsr__f textarea { width: 100%; padding: 0.45rem 0.6rem; border: 1px solid var(--te-stone-300); border-radius: 4px; font: inherit; font-size: 0.875rem; background: #fff; }
+  .dsr__b { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .small { font-size: 0.75rem; color: var(--muted); }
+  .err { color: var(--te-clay-600); font-size: 0.8125rem; }
+  .btn--sm { height: 1.75rem; padding-inline: 0.65rem; font-size: 0.75rem; }
+  .btn--danger { background: var(--te-clay-600); border-color: var(--te-clay-600); color: #fff; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+</style>

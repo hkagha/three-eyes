@@ -6,15 +6,27 @@ import { canManagePeople } from "../../../lib/scope";
 import { getSettings, saveSettings, aiConfig, needsAck, RETENTION_CHOICES } from "../../../lib/repo/settings";
 import { loggedReader, queueCounts } from "../../../lib/repo/ai-work";
 import * as pa from "../../../lib/repo/pulsanalys";
+import { careers as careersOf, saveCareers } from "../../../lib/repo/careers";
+import { files } from "../../../lib/env";
 import { upcomingDeletions } from "../../../lib/repo/retention";
 import { AI_PROVIDERS, SAMPLE_CV, regionOf, defaultRegion, type AiProvider } from "../../../lib/ai";
 const s = scopeOf(Astro.locals.session)!;
 if (!canManagePeople(s)) return new Response("Not found", { status: 404 });
 let errors: Record<string, string> = {};
 let test: { ok: boolean; text: string } | null = null;
+let carErrors: Record<string, string> = {};
 if (Astro.request.method === "POST") {
   const f = await Astro.request.formData();
-  if (str(f.get("intent")) === "pa-company") {
+  if (str(f.get("intent")) === "careers") {
+    const logo = f.get("logo");
+    const r = await saveCareers(db(), files(), s, {
+      on: f.get("careers_on") === "on", slug: str(f.get("slug")), intro: str(f.get("intro")), color: str(f.get("color")), website: str(f.get("website")),
+      privacyContact: str(f.get("privacy_contact")), bankMode: str(f.get("bank_mode")),
+      logo: logo instanceof File && logo.size ? { bytes: new Uint8Array(await logo.arrayBuffer()) } : null, removeLogo: f.get("remove_logo") === "on",
+    });
+    if ("errors" in r) carErrors = r.errors!;
+    else return Astro.redirect("/app/settings/?saved=1#car-h", 303);
+  } else if (str(f.get("intent")) === "pa-company") {
     await pa.setCompanyOn(db(), s, f.get("pulsanalys") === "on");
     return Astro.redirect("/app/settings/?saved=1#pa-h", 303);
   } else if (str(f.get("intent")) === "test") {
@@ -48,6 +60,7 @@ const queue = await queueCounts(db(), s.companyId);
 const providers = Object.entries(AI_PROVIDERS) as [AiProvider, (typeof AI_PROVIDERS)[AiProvider]][];
 const curProvider = v.ai_provider;
 const curRegion = curProvider ? (regionOf(curProvider, v.ai_region) ? v.ai_region : defaultRegion(curProvider)) : "";
+const car = await careersOf(db(), s.companyId);
 const paOn = await pa.companyOn(db(), s.companyId);
 const paOffer = await pa.offer(db());
 const ackOk = !!curProvider && v.ai_region_ack === `${curProvider}:${curRegion}`;
@@ -152,6 +165,33 @@ const ackOk = !!curProvider && v.ai_region_ack === `${curProvider}:${curRegion}`
     </div>
   </form>
 
+  <form method="post" class="set set--extra" enctype="multipart/form-data" novalidate>
+    <input type="hidden" name="intent" value="careers" />
+    <section class="block" aria-labelledby="car-h">
+      <div class="block__intro"><h2 id="car-h" class="h">Career page</h2><p>Your own jobs page, where candidates apply. Published jobs appear here automatically, with the questions you set on each job.</p>
+        <p><a href={`/careers/${car.slug}/`} target="_blank" rel="noopener">Open your career page</a></p></div>
+      <div class="block__body">
+        {Object.keys(carErrors).length > 0 && <p class="err" role="alert">Some career page settings need another look.</p>}
+        <label class="check"><input type="checkbox" name="careers_on" checked={car.on} /><span><b>Career page is open</b><small>Off: the page and its job links show "not found", and nobody can apply.</small></span></label>
+        <label class="fld"><span>Address</span><div class="slug"><span class="muted">app.threeeyes.work/careers/</span><input name="slug" value={car.slug} autocomplete="off" spellcheck="false" /></div>{carErrors.slug && <em class="err">{carErrors.slug}</em>}</label>
+        <label class="fld"><span>Introduction</span><textarea name="intro" rows="4" maxlength="1500" placeholder="A few sentences about working with you">{car.intro}</textarea></label>
+        <div class="row">
+          <label class="fld"><span>Brand colour</span><div class="color"><input type="color" value={car.color} data-colorpick aria-label="Pick a colour" /><input name="color" value={car.color} data-colortext /></div>{carErrors.color && <em class="err">{carErrors.color}</em>}</label>
+          <label class="fld"><span>Your website</span><input name="website" value={car.website} placeholder="https://" />{carErrors.website && <em class="err">{carErrors.website}</em>}</label>
+        </div>
+        <label class="fld"><span>Logo <small class="muted">PNG, JPEG or WebP, under 500 KB</small></span><input type="file" name="logo" accept="image/png,image/jpeg,image/webp" />{carErrors.logo && <em class="err">{carErrors.logo}</em>}</label>
+        {car.hasLogo && <label class="check check--plain"><input type="checkbox" name="remove_logo" /><span>Remove the current logo</span></label>}
+        <label class="fld"><span>Email for privacy questions</span><input name="privacy_contact" type="email" value={car.privacyContact} placeholder="privacy@yourcompany.com" /><small class="hint">Shown to candidates in the privacy notice and on their page.</small>{carErrors.privacyContact && <em class="err">{carErrors.privacyContact}</em>}</label>
+        <fieldset class="sub">
+          <legend>Keeping people in the CV bank after a process</legend>
+          <label class="check"><input type="radio" name="bank_mode" value="ask" checked={car.bankMode === "ask"} /><span><b>Ask the candidate</b><small>Candidates choose when they apply, and are asked again two weeks after a process ends. No answer within 30 days, or a no, means their details are deleted.</small></span></label>
+          <label class="check"><input type="radio" name="bank_mode" value="notify" checked={car.bankMode === "notify"} /><span><b>Tell the candidate</b><small>Candidates are told their CV is kept for your retention period, and can ask for deletion. Our note: data protection authorities in the Nordics generally expect consent for keeping applicants in a talent pool after the recruitment ends.</small></span></label>
+        </fieldset>
+      </div>
+    </section>
+    <div class="actions"><button class="btn btn--primary" type="submit">Save career page</button></div>
+  </form>
+
   <form method="post" class="set set--extra">
     <input type="hidden" name="intent" value="pa-company" />
     <section class="block" aria-labelledby="pa-h">
@@ -168,6 +208,10 @@ const ackOk = !!curProvider && v.ai_region_ack === `${curProvider}:${curRegion}`
   </form>
 </App>
 <script>
+  // Keep the colour picker and the text field in step.
+  const pick = document.querySelector<HTMLInputElement>("[data-colorpick]"), txt = document.querySelector<HTMLInputElement>("[data-colortext]");
+  pick?.addEventListener("input", () => { if (txt) txt.value = pick.value; });
+  txt?.addEventListener("input", () => { if (pick && /^#[0-9a-f]{6}$/i.test(txt.value)) pick.value = txt.value; });
   // Show the regions, notes and the outside-EU acceptance that belong to the chosen provider.
   const prov = document.querySelector<HTMLSelectElement>("[data-provider]");
   const sync = () => {
@@ -200,6 +244,9 @@ const ackOk = !!curProvider && v.ai_region_ack === `${curProvider}:${curRegion}`
   .block__intro p + p { margin-top: 0.5rem; }
   .actions { display: flex; gap: 0.5rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
   .set--extra { margin-top: 3rem; }
+  .slug { display: flex; align-items: center; gap: 0.25rem; font-size: 0.875rem; } .slug input { flex: 1; }
+  .color { display: flex; gap: 0.5rem; align-items: center; } .color input[type=color] { width: 2.75rem !important; flex: none; height: 2.4rem; padding: 0.15rem; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+  .check--plain { border: 0; padding: 0; }
   .prices { margin: 0; border-top: 1px solid var(--line); }
   .prices > div { display: flex; justify-content: space-between; gap: 1rem; padding: 0.55rem 0; border-bottom: 1px solid var(--line); font-size: 0.875rem; }
   .prices dd { margin: 0; color: var(--muted); text-align: right; }
