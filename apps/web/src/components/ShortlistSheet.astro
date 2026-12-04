@@ -34,6 +34,7 @@ const s = Astro.props.t.platform.sample;
   table { width: 100%; border-collapse: collapse; }
   th, td { text-align: left; padding: .9rem 1.5rem; border-bottom: 1px solid var(--te-border); font-weight: 400; }
   td:last-child, th:last-child { text-align: right; }
+  @media (max-width: 30rem) { th, td { padding: .75rem .7rem; hyphens: auto; } thead th { overflow-wrap: break-word; } }
   thead th { font-size: .75rem; color: var(--te-text-muted); }
   tbody th { font-weight: 500; }
   td { color: var(--te-text-muted); }
