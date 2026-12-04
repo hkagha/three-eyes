@@ -1,37 +1,187 @@
 ---
 import App from "../../../layouts/App.astro";
 import { db } from "../../../lib/env";
-import { listCandidates } from "../../../lib/repo/candidates";
-import { scopeOf } from "../../../lib/scope-from";
-import { fmtDate } from "../../../lib/job-form";
+import { scopeOf, str } from "../../../lib/scope-from";
+import { canManageJobs, seesAllJobs } from "../../../lib/scope";
+import { searchBank, parseBankQuery, PAGE_SIZE, SOURCES } from "../../../lib/repo/search";
+import * as bank from "../../../lib/repo/bank";
+import { listJobs } from "../../../lib/repo/jobs";
+import { getSettings } from "../../../lib/repo/settings";
+import { labels, fmtDate } from "../../../lib/job-form";
 const s = scopeOf(Astro.locals.session)!;
-const rows = await listCandidates(db(), s);
+const manage = canManageJobs(s);
+let flash = "";
+let flashErr = false;
+if (Astro.request.method === "POST") {
+  const f = await Astro.request.formData();
+  const intent = str(f.get("intent"));
+  const back = Astro.url.search;
+  const ids = f.getAll("c").map(String);
+  let r: { ok?: boolean; error?: string; added?: number; skipped?: number } = {};
+  if (intent === "save-search") r = await bank.saveSearch(db(), s, str(f.get("name")), str(f.get("query")));
+  else if (intent === "delete-search") r = await bank.deleteSavedSearch(db(), s, str(f.get("search")));
+  else if (!ids.length) r = { error: "Select candidates first." };
+  else if (intent === "add-to-job") r = await bank.addManyToJob(db(), s, str(f.get("job")), ids);
+  else if (intent === "tag") r = await bank.tagMany(db(), s, ids, str(f.get("tags")));
+  if (r.error) { flash = r.error; flashErr = true; }
+  else {
+    const msg = intent === "add-to-job" ? `${r.added} added to the job${r.skipped ? `, ${r.skipped} already on it` : ""}.` : intent === "tag" ? `Tagged ${ids.length} ${ids.length === 1 ? "candidate" : "candidates"}.` : intent === "save-search" ? "Search saved." : "Search deleted.";
+    const u = new URLSearchParams(back); u.set("done", msg);
+    return Astro.redirect(`/app/candidates/?${u}`, 303);
+  }
+}
+const params = new URLSearchParams(Astro.url.search);
+params.delete("done");
+const q = parseBankQuery(params);
+const [res, tags, jobs, saved, set] = await Promise.all([searchBank(db(), s, q), bank.companyTags(db(), s), listJobs(db(), s), bank.listSavedSearches(db(), s), getSettings(db(), s.companyId)]);
+flash ||= Astro.url.searchParams.get("done") ?? "";
+const filtered = [...params.keys()].some((k) => !["page", "sort"].includes(k) && params.get(k));
+const pages = Math.max(1, Math.ceil(res.total / PAGE_SIZE));
+const pageUrl = (p: number) => { const u = new URLSearchParams(params); u.set("page", String(p)); return `?${u}`; };
+const isBank = seesAllJobs(s) || (s.role === "recruiter" && set.recruiters_see_bank);
+const title = isBank ? "CV bank" : "Candidates";
+const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+const snip = (t: string) => esc(t.replace(/\s+/g, " ")).replace(/\[\[/g, "<mark>").replace(/\]\]/g, "</mark>");
+const stars = (n: number | null) => (n ? "★".repeat(n) + "☆".repeat(5 - n) : "");
+const stages = [...Object.entries(labels.stage)];
+const query = params.toString();
 ---
-<App title="Candidates" active="Candidates" crumbs={[["Candidates"]]}>
-  <div class="page-head"><div><h1>Candidates</h1><p>{rows.length} {rows.length === 1 ? "person" : "people"} across all jobs</p></div></div>
-  {rows.length === 0 ? (
-    <div class="empty"><b>No candidates yet</b><span>People who apply, or whom you add to a job, appear here.</span></div>
+<App title={title} active="Candidates" crumbs={[[title]]}>
+  <div class="page-head">
+    <div><h1>{title}</h1><p>{res.total} {res.total === 1 ? "person" : "people"}{filtered ? " match" : isBank ? " in your bank" : " on your jobs"}</p></div>
+    {manage && (set.intake_bulk || set.intake_bank) && <div class="page-head__end"><a class="btn btn--primary" href="/app/intake/new/?to=bank"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>Add CVs</a></div>}
+  </div>
+  {flash && <p class:list={["flash", { "flash--err": flashErr }]} role={flashErr ? "alert" : "status"}>{flash}</p>}
+
+  <form method="get" class="search" role="search">
+    <div class="search__bar">
+      <label class="sr" for="q">Search CVs</label>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6" /><path d="m20 20-4.5-4.5" /></svg>
+      <input id="q" name="q" type="search" value={q.q} placeholder='Search names, skills, employers and full CV text. Try "site manager" OR foreman -trainee' autocomplete="off" aria-describedby="q-help" />
+      <button class="btn btn--primary" type="submit">Search</button>
+    </div>
+    <p id="q-help" class="hint">All words must match and word starts count (<span class="mono">elect</span> finds electrician). Use quotes for a phrase, OR for either, and a minus sign to exclude.</p>
+    <details class="filters" open={filtered && !q.q ? true : undefined}>
+      <summary>Filters{filtered && <span class="tag tag--on">On</span>}</summary>
+      <div class="filters__grid">
+        <label class="fld"><span>Tag</span><select name="tag"><option value="">Any</option>{tags.map((t) => <option value={t.tag} selected={t.tag === q.tag}>{t.tag} ({t.n})</option>)}</select></label>
+        <label class="fld"><span>Location</span><input name="location" value={q.location} /></label>
+        <label class="fld"><span>Rating</span><select name="rating"><option value="">Any</option>{[5, 4, 3, 2, 1].map((n) => <option value={n} selected={q.minRating === n}>{n === 5 ? "5 stars" : `${n} stars or more`}</option>)}</select></label>
+        <label class="fld"><span>Job</span><select name="job"><option value="">Any</option>{jobs.map((j) => <option value={j.id} selected={j.id === q.jobId}>{j.title}</option>)}</select></label>
+        <label class="fld"><span>Stage</span><select name="stage"><option value="">Any</option><option value="none" selected={q.stage === "none"}>Not in any pipeline</option>{stages.map(([k, l]) => <option value={k} selected={k === q.stage}>{l}</option>)}</select></label>
+        <label class="fld"><span>Source</span><select name="source"><option value="">Any</option>{Object.entries(SOURCES).map(([k, l]) => <option value={k} selected={k === q.source}>{l}</option>)}</select></label>
+        <label class="fld"><span>Added from</span><input name="from" type="date" value={q.addedFrom} /></label>
+        <label class="fld"><span>Added to</span><input name="to" type="date" value={q.addedTo} /></label>
+        <label class="fld"><span>Sort by</span><select name="sort">
+          {[["", "Best match"], ["newest", "Newest"], ["activity", "Recent activity"], ["rating", "Rating"]].map(([k, l]) => <option value={k} selected={(q.sort ?? "") === k}>{l}</option>)}
+        </select></label>
+        <label class="check verified"><input type="checkbox" name="verified" value="1" checked={q.verified} /><span><b>Has verified lines</b></span></label>
+      </div>
+      <div class="filters__end"><button class="btn" type="submit">Apply</button>{filtered && <a class="btn btn--ghost" href="/app/candidates/">Clear all</a>}</div>
+    </details>
+  </form>
+
+  <div class="saved">
+    {saved.map((x) => (
+      <span class="saved__item"><a class:list={["tag", { "tag--on": x.query === query }]} href={`?${x.query}`}>{x.name}</a>
+        <form method="post"><input type="hidden" name="intent" value="delete-search" /><input type="hidden" name="search" value={x.id} /><button type="submit" aria-label={`Delete saved search ${x.name}`}>×</button></form></span>
+    ))}
+    {filtered && !saved.some((x) => x.query === query) && (
+      <details class="saveas"><summary class="btn btn--ghost">Save this search</summary>
+        <form method="post" class="saveas__f"><input type="hidden" name="intent" value="save-search" /><input type="hidden" name="query" value={query} />
+          <label class="sr" for="sname">Name</label><input id="sname" name="name" placeholder="Name, for example Foremen in Uppsala" required maxlength="80" /><button class="btn" type="submit">Save</button></form>
+      </details>
+    )}
+  </div>
+
+  {res.rows.length === 0 ? (
+    <div class="empty">{filtered ? <><b>No one matches</b><span>Try fewer words, or remove a filter.</span></> : <><b>No candidates yet</b><span>{manage ? "Add CVs in bulk, or add people to a job." : "Candidates on your jobs appear here."}</span></>}</div>
   ) : (
-    <table class="tbl paper">
-      <thead><tr><th scope="col">Name</th><th scope="col">Lines verified</th><th scope="col">Applications</th><th scope="col">Added</th></tr></thead>
-      <tbody>
-        {rows.map((r) => (
-          <tr>
-            <th scope="row"><a href={`/app/candidates/${r.id}/`}>{r.name}</a><span>{r.headline || r.email}</span></th>
-            <td>{r.lines_total ? `${r.lines_verified} of ${r.lines_total}` : "None yet"}</td>
-            <td>{r.app_count}</td>
-            <td>{fmtDate(r.created_at)}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <form method="post" id="bulk">
+      {manage && (
+        <div class="bulk" data-bulk>
+          <span data-selected>Select candidates to act on them</span>
+          <label class="sr" for="bjob">Job</label>
+          <select id="bjob" name="job"><option value="">Add to job…</option>{jobs.filter((j) => j.status !== "closed").map((j) => <option value={j.id}>{j.title}</option>)}</select>
+          <button class="btn" type="submit" name="intent" value="add-to-job">Add</button>
+          <label class="sr" for="btags">Tags</label>
+          <input id="btags" name="tags" placeholder="Tag…" />
+          <button class="btn" type="submit" name="intent" value="tag">Tag</button>
+        </div>
+      )}
+      <table class="tbl paper res">
+        <thead><tr>
+          {manage && <th scope="col" class="cb"><input type="checkbox" aria-label="Select all on this page" data-all /></th>}
+          <th scope="col">Name</th><th scope="col">Tags</th><th scope="col">Rating</th><th scope="col" class="num">Jobs</th><th scope="col">Verified</th><th scope="col">Last activity</th>
+        </tr></thead>
+        <tbody>
+          {res.rows.map((r) => (
+            <tr>
+              {manage && <td class="cb"><input type="checkbox" name="c" value={r.id} aria-label={`Select ${r.name}`} /></td>}
+              <th scope="row">
+                <a href={`/app/candidates/${r.id}/`}>{r.name}</a>
+                <span>{[r.headline, r.location].filter(Boolean).join(" · ") || r.email}</span>
+                {r.snippet && <small class="snip" set:html={snip(r.snippet)} />}
+              </th>
+              <td>{r.tags && <span class="tags">{r.tags.split(",").slice(0, 4).map((t) => <a class="tag" href={`?tag=${encodeURIComponent(t)}`}>{t}</a>)}</span>}</td>
+              <td><span class="stars" aria-label={r.rating ? `${r.rating} of 5` : "Not rated"}>{stars(r.rating)}</span></td>
+              <td class="num">{r.jobs}</td>
+              <td>{r.lines_verified > 0 ? <span class="tag tag--ok">{r.lines_verified} {r.lines_verified === 1 ? "line" : "lines"}</span> : <span class="muted">None</span>}</td>
+              <td>{fmtDate(r.last_activity_at ?? r.created_at)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </form>
+  )}
+  {pages > 1 && (
+    <nav class="pager" aria-label="Pages">
+      {q.page! > 1 && <a class="btn" href={pageUrl(q.page! - 1)}>Previous</a>}
+      <span>Page {q.page} of {pages}</span>
+      {q.page! < pages && <a class="btn" href={pageUrl(q.page! + 1)}>Next</a>}
+    </nav>
   )}
 </App>
+<script>
+  const all = document.querySelector<HTMLInputElement>("[data-all]");
+  const boxes = () => [...document.querySelectorAll<HTMLInputElement>("input[name=c]")];
+  const label = document.querySelector<HTMLElement>("[data-selected]");
+  const paint = () => { const n = boxes().filter((b) => b.checked).length; if (label) label.textContent = n ? `${n} selected` : "Select candidates to act on them"; document.querySelector("[data-bulk]")?.toggleAttribute("data-on", n > 0); };
+  all?.addEventListener("change", () => { boxes().forEach((b) => (b.checked = all.checked)); paint(); });
+  boxes().forEach((b) => b.addEventListener("change", paint));
+</script>
 <style>
-  .tbl { width: 100%; border-collapse: separate; border-spacing: 0; overflow: hidden; }
-  .tbl th, .tbl td { text-align: left; padding: 0.85rem 1rem; border-bottom: 1px solid var(--line); font-weight: 400; vertical-align: top; }
-  .tbl thead th { font-size: 0.75rem; color: var(--muted); padding-block: 0.6rem; background: var(--te-birch-50); }
-  .tbl tbody tr:last-child > * { border-bottom: 0; }
-  .tbl tbody th a { display: block; font-weight: 500; color: var(--ink); text-decoration: none; }
-  .tbl tbody th span { font-size: 0.8125rem; color: var(--muted); }
+  .search { display: grid; gap: 0.5rem; margin-bottom: 1rem; }
+  .search__bar { position: relative; display: flex; gap: 0.5rem; }
+  .search__bar svg { position: absolute; left: 0.75rem; top: 50%; translate: 0 -50%; width: 1.1rem; height: 1.1rem; fill: none; stroke: var(--muted); stroke-width: 1.5; }
+  .search__bar input { flex: 1; height: 2.75rem; padding: 0 0.75rem 0 2.4rem; border: 1px solid var(--te-stone-300); border-radius: 4px; background: var(--paper); font-size: 0.9375rem; }
+  .search__bar input:focus { outline: 2px solid var(--ink); outline-offset: 1px; }
+  .search__bar .btn { height: 2.75rem; }
+  .filters summary { display: inline-flex; gap: 0.4rem; align-items: center; font-size: 0.8125rem; color: var(--muted); cursor: pointer; padding: 0.25rem 0; }
+  .filters__grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.75rem; padding: 1rem; margin-top: 0.4rem; background: var(--paper); border: 1px solid var(--line); border-radius: 6px 6px 0 0; }
+  .filters__end { display: flex; gap: 0.5rem; padding: 0.6rem 1rem; background: var(--paper); border: 1px solid var(--line); border-top: 0; border-radius: 0 0 6px 6px; }
+  .verified { align-self: end; padding: 0.45rem 0.6rem; }
+  .saved { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; margin-bottom: 1rem; min-height: 0.5rem; }
+  .saved__item { display: inline-flex; align-items: center; }
+  .saved__item a { text-decoration: none; border-radius: 3px 0 0 3px; }
+  .saved__item button { height: 1.375rem; padding: 0 0.4rem; border: 0; background: var(--soft); color: var(--muted); border-radius: 0 3px 3px 0; cursor: pointer; }
+  .saved__item button:hover { color: var(--ink); }
+  .saveas summary { list-style: none; height: 1.75rem; font-size: 0.8125rem; }
+  .saveas summary::-webkit-details-marker { display: none; }
+  .saveas__f { display: flex; gap: 0.4rem; margin-top: 0.4rem; }
+  .saveas__f input { height: 2.125rem; padding: 0 0.6rem; border: 1px solid var(--te-stone-300); border-radius: 4px; min-width: 18rem; }
+  .bulk { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.6rem 0.75rem; margin-bottom: 0.5rem; border: 1px solid var(--line); border-radius: 6px; background: var(--te-birch-50); font-size: 0.8125rem; color: var(--muted); }
+  .bulk[data-on] { border-color: var(--ink); color: var(--ink); }
+  .bulk span { margin-right: auto; }
+  .bulk select, .bulk input { height: 2.125rem; padding: 0 0.5rem; border: 1px solid var(--te-stone-300); border-radius: 4px; background: var(--paper); }
+  .cb { width: 2.5rem; }
+  .cb input { accent-color: var(--ink); width: 1rem; height: 1rem; }
+  .snip { display: block; margin-top: 0.3rem; font-size: 0.75rem; color: var(--muted); max-width: 46rem; }
+  .snip :global(mark) { background: var(--te-ochre-50); color: var(--ink); padding: 0 0.1em; border-radius: 2px; }
+  .tags { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+  .tags a { text-decoration: none; }
+  .stars { color: var(--te-ochre-600); letter-spacing: 0.05em; font-size: 0.8125rem; }
+  .muted { color: var(--muted); }
+  .pager { display: flex; gap: 1rem; align-items: center; justify-content: center; margin-top: 1.25rem; color: var(--muted); font-size: 0.875rem; }
+  @media (max-width: 64rem) { .filters__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>

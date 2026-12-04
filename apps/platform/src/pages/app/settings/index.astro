@@ -1,0 +1,105 @@
+---
+import App from "../../../layouts/App.astro";
+import { db, appKey } from "../../../lib/env";
+import { scopeOf, str } from "../../../lib/scope-from";
+import { canManagePeople } from "../../../lib/scope";
+import { getSettings, saveSettings, aiConfig, RETENTION_CHOICES } from "../../../lib/repo/settings";
+import { upcomingDeletions } from "../../../lib/repo/retention";
+import { AI_PROVIDERS, readCvWithAi, SAMPLE_CV } from "../../../lib/ai";
+const s = scopeOf(Astro.locals.session)!;
+if (!canManagePeople(s)) return new Response("Not found", { status: 404 });
+let errors: Record<string, string> = {};
+let test: { ok: boolean; text: string } | null = null;
+if (Astro.request.method === "POST") {
+  const f = await Astro.request.formData();
+  if (str(f.get("intent")) === "test") {
+    const cfg = await aiConfig(db(), s.companyId, appKey());
+    if (!cfg) test = { ok: false, text: "Save a key and turn on AI reading first." };
+    else {
+      try {
+        const r = await readCvWithAi(cfg, SAMPLE_CV);
+        test = { ok: !!r.name, text: r.name ? `It works. ${AI_PROVIDERS[cfg.provider].label} read a sample CV and found ${r.name}, ${r.lines?.length ?? 0} lines.` : "The provider answered, but read nothing. Check the model name." };
+      } catch (e) {
+        test = { ok: false, text: `It didn't work: ${String((e as Error).message ?? e).slice(0, 240)}` };
+      }
+    }
+  } else {
+    const r = await saveSettings(db(), s, {
+      intake_bulk: f.get("intake_bulk") === "on", intake_bank: f.get("intake_bank") === "on", intake_email: f.get("intake_email") === "on",
+      retention_months: Number(f.get("retention_months")), ai_reading: f.get("ai_reading") === "on", ai_provider: str(f.get("ai_provider")),
+      ai_model: str(f.get("ai_model")), recruiters_see_bank: f.get("recruiters_see_bank") === "on", ai_key: str(f.get("ai_key")), remove_ai_key: f.get("remove_ai_key") === "on",
+    }, appKey());
+    if ("errors" in r) errors = r.errors!;
+    else return Astro.redirect("/app/settings/?saved=1", 303);
+  }
+}
+const v = await getSettings(db(), s.companyId);
+const soon = await upcomingDeletions(db(), s.companyId, 30);
+---
+<App title="Settings" active="Settings" crumbs={[["Settings"]]}>
+  <div class="page-head"><div><h1>Settings</h1><p>How CVs come in, how long they're kept, and how they're read.</p></div></div>
+  {Astro.url.searchParams.get("saved") && <p class="flash" role="status">Settings saved.</p>}
+  {Object.keys(errors).length > 0 && <p class="flash flash--err" role="alert">Some settings need another look.</p>}
+  {test && <p class:list={["flash", { "flash--err": !test.ok }]} role="status">{test.text}</p>}
+
+  <form method="post" class="set" novalidate>
+    <section class="block" aria-labelledby="ch-h">
+      <div class="block__intro"><h2 id="ch-h" class="h">Ways CVs come in</h2><p>Turn on the ones your team uses. Every CV is checked by a person before it becomes a candidate.</p></div>
+      <div class="block__body">
+        <label class="check"><input type="checkbox" name="intake_bulk" checked={v.intake_bulk} /><span><b>Bulk upload to a job</b><small>Drop in many CVs at once, from a job fair, an agency or an old folder. They join the job's pipeline.</small></span></label>
+        <label class="check"><input type="checkbox" name="intake_bank" checked={v.intake_bank} /><span><b>CV bank</b><small>Keep CVs that aren't tied to a job, searchable for later roles.</small></span></label>
+        <label class="check"><input type="checkbox" name="intake_email" checked={v.intake_email} /><span><b>Email address per job</b><small>Each job can get its own address, such as apply+k7m2q9xd@threeeyes.work. CVs sent there wait for review.</small></span></label>
+        <label class="check"><input type="checkbox" name="recruiters_see_bank" checked={v.recruiters_see_bank} /><span><b>Recruiters can search the whole CV bank</b><small>Off: recruiters only see candidates on their own jobs. Hiring managers never see the bank.</small></span></label>
+      </div>
+    </section>
+
+    <section class="block" aria-labelledby="rt-h">
+      <div class="block__intro"><h2 id="rt-h" class="h">How long CVs are kept</h2><p>Counted from the last time anyone worked on the candidate. People who are hired, or still in a pipeline, are kept.</p></div>
+      <div class="block__body">
+        <label class="fld narrow"><span>Delete candidates after</span>
+          <select name="retention_months">{RETENTION_CHOICES.map((m) => <option value={m} selected={m === v.retention_months}>{m} months</option>)}</select>
+          {errors.retention_months && <em class="err">{errors.retention_months}</em>}
+        </label>
+        <p class="hint">{soon === 0 ? "No candidates are due for deletion in the next 30 days." : `${soon} ${soon === 1 ? "candidate is" : "candidates are"} due for deletion in the next 30 days.`} The clean-up runs every night. Candidates are told this period in the privacy notice they get when their CV is added.</p>
+      </div>
+    </section>
+
+    <section class="block" aria-labelledby="ai-h">
+      <div class="block__intro"><h2 id="ai-h" class="h">Reading CVs with AI</h2><p>Without AI, the platform reads contact details and makes the whole CV searchable. With your own AI key it also reads the work history, line by line.</p></div>
+      <div class="block__body">
+        <label class="check"><input type="checkbox" name="ai_reading" checked={v.ai_reading} /><span><b>Use AI to read CVs</b><small>Only works once a key is saved below.</small></span></label>
+        <div class="row">
+          <label class="fld"><span>Provider</span>
+            <select name="ai_provider"><option value="">None</option>{Object.entries(AI_PROVIDERS).map(([k, p]) => <option value={k} selected={v.ai_provider === k}>{p.label}</option>)}</select>
+            {errors.ai_provider && <em class="err">{errors.ai_provider}</em>}
+          </label>
+          <label class="fld"><span>Model (optional)</span>
+            <input name="ai_model" value={v.ai_model} placeholder={v.ai_provider ? AI_PROVIDERS[v.ai_provider].defaultModel : "Provider's default"} autocomplete="off" spellcheck="false" />
+            {errors.ai_model && <em class="err">{errors.ai_model}</em>}
+          </label>
+        </div>
+        <label class="fld"><span>{v.has_ai_key ? "Replace the API key" : "API key"}</span>
+          <input name="ai_key" type="password" autocomplete="off" spellcheck="false" placeholder={v.has_ai_key ? "A key is saved. Paste a new one to replace it." : "Paste your company's key"} />
+          {errors.ai_key && <em class="err">{errors.ai_key}</em>}
+          <small>Stored encrypted and never shown again. CV text goes from our servers to the provider you choose, under your company's own agreement with them. Add the provider to your privacy notice and records of processing.</small>
+        </label>
+        {v.has_ai_key && <label class="check"><input type="checkbox" name="remove_ai_key" /><span><b>Remove the saved key</b><small>CVs will be read without AI.</small></span></label>}
+      </div>
+    </section>
+
+    <div class="actions">
+      <button class="btn btn--primary" type="submit">Save settings</button>
+      {v.has_ai_key && <button class="btn" type="submit" name="intent" value="test" formnovalidate>Test the AI key</button>}
+    </div>
+  </form>
+</App>
+<style>
+  .set { display: grid; gap: 0; max-width: 60rem; }
+  .block { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 2.5rem; padding: 1.75rem 0; border-top: 1px solid var(--line); }
+  .block__intro p { color: var(--muted); font-size: 0.875rem; }
+  .block__body { display: grid; gap: 0.6rem; align-content: start; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+  .narrow { max-width: 14rem; }
+  .actions { display: flex; gap: 0.5rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
+  @media (max-width: 52rem) { .block { grid-template-columns: 1fr; gap: 1rem; } .row { grid-template-columns: 1fr; } }
+</style>

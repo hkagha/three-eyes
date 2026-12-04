@@ -1,0 +1,44 @@
+---
+import App from "../../../layouts/App.astro";
+import { db } from "../../../lib/env";
+import { scopeOf } from "../../../lib/scope-from";
+import { canManageJobs } from "../../../lib/scope";
+import { pendingBatches } from "../../../lib/repo/intake";
+import { getSettings } from "../../../lib/repo/settings";
+import { fmtDate } from "../../../lib/job-form";
+const s = scopeOf(Astro.locals.session)!;
+if (!canManageJobs(s)) return new Response("Not found", { status: 404 });
+const [batches, set] = await Promise.all([pendingBatches(db(), s), getSettings(db(), s.companyId)]);
+const label = { bulk: "Bulk upload", bank: "CV bank upload", email: "Intake email" } as const;
+const saved = Astro.url.searchParams.get("saved");
+---
+<App title="Intake" active="Intake" crumbs={[["Intake"]]}>
+  <div class="page-head">
+    <div><h1>Intake</h1><p>CVs waiting for someone to check what was read.</p></div>
+    {(set.intake_bulk || set.intake_bank) && <div class="page-head__end"><a class="btn btn--primary" href="/app/intake/new/"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>Add CVs</a></div>}
+  </div>
+  {saved && <p class="flash" role="status">{saved}</p>}
+  {batches.length === 0 ? (
+    <div class="empty"><b>Nothing waiting</b><span>{set.intake_email ? "Uploaded CVs and CVs emailed to a job's address appear here for review." : "Uploaded CVs appear here for review."}</span></div>
+  ) : (
+    <table class="tbl paper">
+      <thead><tr><th scope="col">From</th><th scope="col">Going to</th><th scope="col" class="num">CVs</th><th scope="col">Arrived</th><th scope="col"><span class="sr">Action</span></th></tr></thead>
+      <tbody>
+        {batches.map((b) => (
+          <tr>
+            <th scope="row"><a href={`/app/intake/${b.batch_id}/`}>{label[b.channel]}</a>{b.unopened > 0 && <span>{b.unopened} new {b.unopened === 1 ? "email" : "emails"} to open</span>}</th>
+            <td>{b.job_title ?? "CV bank"}</td>
+            <td class="num">{b.n}</td>
+            <td>{fmtDate(b.last_at)}</td>
+            <td class="end"><a class="btn" href={`/app/intake/${b.batch_id}/`}>Review</a></td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )}
+  <p class="hint foot">CVs that nobody reviews are deleted after 30 days.</p>
+</App>
+<style>
+  .end { text-align: right; }
+  .foot { margin-top: 1rem; }
+</style>

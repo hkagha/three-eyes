@@ -1,0 +1,37 @@
+/**
+ * The platform's Worker. Astro serves every web request; this file adds the two handlers Astro
+ * doesn't have: email (CVs sent to apply+<code>@threeeyes.work) and the daily scheduled run
+ * (retention clean-up and the email outbox).
+ */
+import { handle } from "@astrojs/cloudflare/handler";
+import type { Db } from "./lib/db";
+import type { Files } from "./lib/files";
+import { receiveEmail } from "./lib/repo/intake";
+import { runRetention } from "./lib/repo/retention";
+import { brevoMailer, deliverOutbox } from "./lib/mail";
+
+interface WorkerEnv { DB: Db; FILES: Files; BREVO_API_KEY?: string; MAIL_FROM_EMAIL?: string; MAIL_FROM_NAME?: string }
+interface IncomingEmail {
+  from: string; to: string; headers: Headers; raw: ReadableStream; rawSize: number;
+  setReject(reason: string): void;
+}
+
+export default {
+  fetch: handle,
+
+  async email(message: IncomingEmail, env: WorkerEnv) {
+    if (message.rawSize > 15 * 1024 * 1024) return message.setReject("The message is too large. Send the CV as a PDF under 10 MB.");
+    const raw = new Uint8Array(await new Response(message.raw).arrayBuffer());
+    const r = await receiveEmail(env.DB, env.FILES, { to: message.to, from: message.from, subject: message.headers.get("subject") ?? "", raw });
+    if ("reject" in r) message.setReject(r.reject);
+  },
+
+  async scheduled(_controller: unknown, env: WorkerEnv) {
+    const result = await runRetention(env.DB, env.FILES);
+    console.log("retention", JSON.stringify(result));
+    if (env.BREVO_API_KEY) {
+      const mailer = brevoMailer(env.BREVO_API_KEY, { email: env.MAIL_FROM_EMAIL ?? "no-reply@threeeyes.work", name: env.MAIL_FROM_NAME ?? "Three Eyes" });
+      await deliverOutbox(env.DB, mailer, 50);
+    }
+  },
+};

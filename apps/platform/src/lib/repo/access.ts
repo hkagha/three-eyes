@@ -10,13 +10,19 @@ export function jobFilter(s: Scope, col = "j.id") {
     ? { sql: "", args: [] as unknown[] }
     : { sql: ` AND ${col} IN (SELECT jm.job_id FROM job_members jm WHERE jm.user_id = ? AND jm.company_id = ?)`, args: [s.userId, s.companyId] as unknown[] };
 }
+/**
+ * Recruiters also see the whole CV bank unless the company turned that off (headhunting
+ * works from the bank). Hiring managers only ever see candidates on their own jobs.
+ */
 export function candidateFilter(s: Scope, col = "c.id") {
-  return seesAllJobs(s)
-    ? { sql: "", args: [] as unknown[] }
-    : {
-        sql: ` AND ${col} IN (SELECT ax.candidate_id FROM applications ax JOIN job_members jm ON jm.job_id = ax.job_id WHERE jm.user_id = ? AND ax.company_id = ?)`,
-        args: [s.userId, s.companyId] as unknown[],
-      };
+  if (seesAllJobs(s)) return { sql: "", args: [] as unknown[] };
+  const ownJobs = `${col} IN (SELECT ax.candidate_id FROM applications ax JOIN job_members jm ON jm.job_id = ax.job_id WHERE jm.user_id = ? AND ax.company_id = ?)`;
+  if (s.role === "recruiter")
+    return {
+      sql: ` AND (${ownJobs} OR COALESCE((SELECT cs.recruiters_see_bank FROM company_settings cs WHERE cs.company_id = ?), 1) = 1)`,
+      args: [s.userId, s.companyId, s.companyId] as unknown[],
+    };
+  return { sql: ` AND ${ownJobs}`, args: [s.userId, s.companyId] as unknown[] };
 }
 export async function canAccessJob(db: Db, s: Scope, jobId: string) {
   const f = jobFilter(s, "j.id");

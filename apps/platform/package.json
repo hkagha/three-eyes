@@ -15,10 +15,13 @@
     "deploy:full": "astro build && wrangler d1 migrations apply DB --remote && wrangler deploy"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
     "@astrojs/cloudflare": "^14.4.10",
     "@three-eyes/design-system": "workspace:*",
     "astro": "^7.4.14",
-    "pdfjs-dist": "^6.5.438"
+    "pdfjs-dist": "^6.5.438",
+    "postal-mime": "^4.2.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@astrojs/check": "latest",

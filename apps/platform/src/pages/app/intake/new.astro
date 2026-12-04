@@ -1,0 +1,162 @@
+---
+import App from "../../../layouts/App.astro";
+import { db } from "../../../lib/env";
+import { scopeOf } from "../../../lib/scope-from";
+import { canManageJobs } from "../../../lib/scope";
+import { listJobs } from "../../../lib/repo/jobs";
+import { getSettings } from "../../../lib/repo/settings";
+import { newBatchId, MAX_BATCH } from "../../../lib/repo/intake";
+const s = scopeOf(Astro.locals.session)!;
+if (!canManageJobs(s)) return new Response("Not found", { status: 404 });
+const set = await getSettings(db(), s.companyId);
+const jobs = (await listJobs(db(), s)).filter((j) => j.status !== "closed");
+const want = Astro.url.searchParams.get("job") ?? "";
+const to = Astro.url.searchParams.get("to") === "bank" || !set.intake_bulk ? "bank" : "job";
+const batch = newBatchId();
+const off = !set.intake_bulk && !set.intake_bank;
+---
+<App title="Add CVs" active="Intake" crumbs={[["Intake", "/app/intake/"], ["Add CVs"]]}>
+  <div class="page-head"><div><h1>Add CVs</h1><p>Up to {MAX_BATCH} PDF or Word files at a time. You'll check what was read before anything is saved.</p></div></div>
+  {off ? (
+    <div class="empty"><b>Uploads are turned off</b><span>An admin can turn on bulk upload or the CV bank in Settings.</span></div>
+  ) : (
+    <div class="up" data-batch={batch}>
+      <fieldset class="dest">
+        <legend class="h">Where should they go?</legend>
+        {set.intake_bulk && (
+          <label class="check"><input type="radio" name="dest" value="job" checked={to === "job"} /><span><b>To a job</b><small>They join the job's pipeline as applied.</small>
+            <select name="job" aria-label="Job" data-job>
+              <option value="">Choose a job</option>
+              {jobs.map((j) => <option value={j.id} selected={j.id === want}>{j.title}</option>)}
+            </select></span></label>
+        )}
+        {set.intake_bank && (
+          <label class="check"><input type="radio" name="dest" value="bank" checked={to === "bank"} /><span><b>To the CV bank</b><small>Searchable for later roles. Not tied to a job.</small></span></label>
+        )}
+      </fieldset>
+
+      <label class="drop" data-drop>
+        <input type="file" multiple accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" data-files class="sr" />
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4" /></svg>
+        <b>Drop CVs here, or choose files</b>
+        <span>PDF or Word (.docx), up to 10 MB each. Files are read in your browser and stored in the EU.</span>
+      </label>
+      <p class="err" role="alert" data-msg></p>
+
+      <div class="prog" hidden data-prog>
+        <div class="prog__head"><b data-count></b><a class="btn btn--primary" href={`/app/intake/${batch}/`} data-review hidden>Review</a></div>
+        <div class="bar" aria-hidden="true"><i data-bar></i></div>
+        <ul role="list" class="files" data-list aria-live="polite"></ul>
+      </div>
+    </div>
+  )}
+</App>
+<script>
+  import { extractText } from "../../../scripts/extract";
+  const found = document.querySelector<HTMLElement>("[data-batch]");
+  if (found) {
+    const root: HTMLElement = found;
+    const batch = root.dataset.batch!;
+    const input = root.querySelector<HTMLInputElement>("[data-files]")!;
+    const drop = root.querySelector<HTMLElement>("[data-drop]")!;
+    const msg = root.querySelector<HTMLElement>("[data-msg]")!;
+    const prog = root.querySelector<HTMLElement>("[data-prog]")!;
+    const list = root.querySelector<HTMLElement>("[data-list]")!;
+    const count = root.querySelector<HTMLElement>("[data-count]")!;
+    const bar = root.querySelector<HTMLElement>("[data-bar]")!;
+    const review = root.querySelector<HTMLAnchorElement>("[data-review]")!;
+    const jobSel = root.querySelector<HTMLSelectElement>("[data-job]");
+    jobSel?.addEventListener("change", () => { const r = root.querySelector<HTMLInputElement>("input[value=job]"); if (r) r.checked = true; });
+    let total = 0, done = 0, ok = 0, running = false;
+    const queue: File[] = [];
+
+    const dest = () => {
+      const d = root.querySelector<HTMLInputElement>("input[name=dest]:checked")?.value;
+      if (d === "job") return jobSel?.value ? { channel: "bulk", job: jobSel.value } : null;
+      return d === "bank" ? { channel: "bank", job: "" } : null;
+    };
+    const paint = () => {
+      count.textContent = done < total ? `Reading ${done + 1} of ${total}` : `${ok} of ${total} read`;
+      bar.style.width = `${total ? (done / total) * 100 : 0}%`;
+      review.hidden = !(done === total && ok > 0);
+      review.textContent = `Review ${ok} ${ok === 1 ? "CV" : "CVs"}`;
+    };
+    async function one(file: File, li: HTMLElement, d: { channel: string; job: string }) {
+      const st = li.querySelector("span")!;
+      try {
+        st.textContent = "Reading";
+        const text = await extractText(file, file.name);
+        st.textContent = "Uploading";
+        const fd = new FormData();
+        fd.set("file", file); fd.set("text", text); fd.set("batch", batch); fd.set("channel", d.channel); fd.set("job", d.job);
+        const r = await fetch("/app/intake/upload/", { method: "POST", body: fd, headers: { accept: "application/json" } });
+        const j = await r.json().catch(() => ({ error: "Upload failed." }));
+        if (!r.ok || j.error) throw new Error(j.error ?? "Upload failed.");
+        ok++;
+        li.dataset.state = j.warning ? "warn" : "ok";
+        st.textContent = j.parsed?.name ? `${j.parsed.name}${j.parsed.email ? " · " + j.parsed.email : ""}` : "Read, details to fill in";
+      } catch (e) {
+        li.dataset.state = "error";
+        st.textContent = (e as Error).message;
+      } finally { done++; paint(); }
+    }
+    async function run() {
+      if (running) return;
+      running = true;
+      const d = dest()!;
+      const worker = async () => { for (let f = queue.shift(); f; f = queue.shift()) await one(f, list.querySelector(`[data-key="${CSS.escape(f.name + f.size)}"]`)!, d); };
+      await Promise.all([worker(), worker(), worker()]);
+      running = false;
+    }
+    function add(files: FileList | File[]) {
+      msg.textContent = "";
+      const d = dest();
+      if (!d) { msg.textContent = "Choose a job first, or send the CVs to the CV bank."; return; }
+      const picked = [...files].filter((f) => /\.(pdf|docx)$/i.test(f.name));
+      if (picked.length < [...files].length) msg.textContent = "Only PDF and Word (.docx) files are read. Other files were skipped.";
+      if (total + picked.length > 200) { msg.textContent = "Add up to 200 CVs at a time."; return; }
+      prog.hidden = false;
+      root.querySelectorAll<HTMLInputElement>("input[name=dest], [data-job]").forEach((x) => (x.disabled = true));
+      for (const f of picked) {
+        const li = document.createElement("li");
+        li.dataset.key = f.name + f.size;
+        li.innerHTML = "<b></b><span>Waiting</span>";
+        li.querySelector("b")!.textContent = f.name;
+        list.append(li);
+        queue.push(f);
+        total++;
+      }
+      paint();
+      run();
+    }
+    input.addEventListener("change", () => { if (input.files) add(input.files); input.value = ""; });
+    ["dragenter", "dragover"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.dataset.over = "1"; }));
+    ["dragleave", "drop"].forEach((t) => drop.addEventListener(t, () => delete drop.dataset.over));
+    drop.addEventListener("drop", (e) => { e.preventDefault(); if (e.dataTransfer?.files) add(e.dataTransfer.files); });
+  }
+</script>
+<style>
+  .up { display: grid; gap: 1.25rem; max-width: 48rem; }
+  .dest { border: 0; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+  .dest legend { margin-bottom: 0.6rem; }
+  .dest select { margin-top: 0.5rem; height: 2.125rem; padding: 0 0.5rem; border: 1px solid var(--te-stone-300); border-radius: 4px; background: var(--paper); width: 100%; }
+  .drop { display: grid; justify-items: center; gap: 0.35rem; padding: 2.5rem 1.5rem; border: 1px dashed var(--te-stone-400); border-radius: 6px; background: var(--paper); text-align: center; cursor: pointer; }
+  .drop:hover, .drop[data-over] { border-color: var(--ink); background: var(--te-birch-50); }
+  .drop:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .drop svg { width: 1.75rem; height: 1.75rem; fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .drop b { font-weight: 500; }
+  .drop span { color: var(--muted); font-size: 0.8125rem; }
+  .prog { display: grid; gap: 0.6rem; }
+  .prog__head { display: flex; justify-content: space-between; align-items: center; min-height: 2.125rem; }
+  .prog__head b { font-weight: 500; }
+  .bar { height: 3px; background: var(--line); border-radius: 2px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--ink); transition: width 0.2s; }
+  .files { list-style: none; padding: 0; border-top: 1px solid var(--line); max-height: 26rem; overflow: auto; }
+  .files :global(li) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; padding: 0.55rem 0; border-bottom: 1px solid var(--line); font-size: 0.8125rem; }
+  .files :global(li b) { font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .files :global(li span) { color: var(--muted); }
+  .files :global(li[data-state=ok] span) { color: var(--te-moss-700); }
+  .files :global(li[data-state=warn] span) { color: var(--te-ochre-600); }
+  .files :global(li[data-state=error] span) { color: var(--te-clay-600); }
+  @media (max-width: 40rem) { .dest { grid-template-columns: 1fr; } }
+</style>

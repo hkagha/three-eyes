@@ -7,6 +7,8 @@ import { scopeOf, str } from "../../../../lib/scope-from";
 import { canManageJobs, ROLE_LABEL } from "../../../../lib/scope";
 import { jobTeam, listMembers, addToJob, removeFromJob, inviteMember } from "../../../../lib/repo/people";
 import { labels, fmtDate, ago } from "../../../../lib/job-form";
+import { getSettings } from "../../../../lib/repo/settings";
+import { enableJobEmail, disableJobEmail, intakeAddress } from "../../../../lib/repo/intake";
 const s = scopeOf(Astro.locals.session)!;
 const id = Astro.params.id!;
 let job = await getJob(db(), s, id);
@@ -34,6 +36,11 @@ if (Astro.request.method === "POST" && manage) {
       if ("errors" in r) teamError = Object.values(r.errors!)[0];
       else return Astro.redirect(`/app/jobs/${id}/?invited=${encodeURIComponent(teamEmail)}${import.meta.env.DEV && "url" in r ? `&dev=${encodeURIComponent(r.url!)}` : ""}#team`, 303);
     }
+    if (action === "intake_on" || action === "intake_off") {
+      const r = action === "intake_on" ? await enableJobEmail(db(), s, id) : await disableJobEmail(db(), s, id);
+      if ("error" in r) flash = r.error!;
+      else return Astro.redirect(`/app/jobs/${id}/#intake`, 303);
+    }
     if (action === "add") {
       addValues = { name: str(f.get("name")), email: str(f.get("email")), headline: str(f.get("headline")) };
       const r = await addCandidateToJob(db(), s, id, addValues);
@@ -44,6 +51,8 @@ if (Astro.request.method === "POST" && manage) {
   job = (await getJob(db(), s, id))!;
 }
 const cards = await pipeline(db(), s, id);
+const set = await getSettings(db(), s.companyId);
+const intakeCode = (job as unknown as { intake_code: string | null }).intake_code;
 const team = await jobTeam(db(), s, id);
 const others = manage ? (await listMembers(db(), s)).filter((m) => !team.some((t) => t.id === m.id) && (m.role === "recruiter" || m.role === "hiring_manager")) : [];
 const invited = Astro.url.searchParams.get("invited");
@@ -106,6 +115,23 @@ const salary = job.salary_min || job.salary_max ? `${job.salary_currency ?? ""} 
       )}
     </div>
   </details>
+
+  {manage && (set.intake_bulk || set.intake_email || set.intake_bank) && (
+    <section class="intake" id="intake" aria-label="Getting CVs into this job">
+      {set.intake_bulk && <a class="btn" href={`/app/intake/new/?job=${id}`}><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4" /></svg>Upload CVs</a>}
+      <a class="btn" href={`/app/candidates/?q=${encodeURIComponent(job.title)}`}><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6" /><path d="m20 20-4.5-4.5" /></svg>Search the CV bank</a>
+      {set.intake_email && (intakeCode ? (
+        <form method="post" class="intake__mail">
+          <span class="intake__label">Applications by email</span>
+          <code data-addr>{intakeAddress(intakeCode)}</code>
+          <button class="btn btn--ghost" type="button" data-copy>Copy</button>
+          <button class="btn btn--ghost" name="_action" value="intake_off">Turn off</button>
+        </form>
+      ) : (
+        <form method="post" class="intake__mail"><button class="btn btn--ghost" name="_action" value="intake_on">Get an email address for this job</button></form>
+      ))}
+    </section>
+  )}
 
   {manage && (
     <details class="add" open={Object.keys(addErrors).length > 0}>
@@ -178,6 +204,12 @@ const salary = job.salary_min || job.salary_max ? `${job.salary_currency ?? ""} 
 </App>
 
 <script>
+  document.querySelector<HTMLButtonElement>("[data-copy]")?.addEventListener("click", async (e) => {
+    const b = e.currentTarget as HTMLButtonElement;
+    await navigator.clipboard.writeText(document.querySelector("[data-addr]")?.textContent ?? "");
+    b.textContent = "Copied";
+    setTimeout(() => (b.textContent = "Copy"), 1600);
+  });
   // Drag a card to another stage. The server is the source of truth; on failure the card returns.
   const board = document.querySelector<HTMLElement>("[data-board]");
   const dlg = document.querySelector<HTMLDialogElement>("[data-hire]")!;
@@ -257,6 +289,10 @@ const salary = job.salary_min || job.salary_max ? `${job.salary_currency ?? ""} 
   .team__f .f > span { font-size: 0.75rem; color: var(--muted); }
   .team__f .f select, .team__f .f input { min-width: 18rem; height: 2.125rem; padding: 0 0.6rem; border: 1px solid var(--te-stone-300); border-radius: 4px; background: var(--paper); }
   .team__f em { font-style: normal; color: var(--te-clay-600); font-size: 0.75rem; }
+  .intake { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-bottom: 1rem; }
+  .intake__mail { display: flex; align-items: center; gap: 0.4rem; margin-left: auto; }
+  .intake__label { font-size: 0.75rem; color: var(--muted); }
+  .intake__mail code { font-family: var(--te-font-mono); font-size: 0.8125rem; padding: 0.3rem 0.5rem; background: var(--paper); border: 1px solid var(--line); border-radius: 4px; user-select: all; }
   .page-head__end { align-items: center; }
   .page-head__end .st { margin-right: 0.5rem; }
   .add { margin-bottom: 1.25rem; }

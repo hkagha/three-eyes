@@ -3,6 +3,8 @@ import type { Files } from "../files";
 import { type Scope, ensure, canManageJobs } from "../scope";
 import { auditStmt } from "./audit";
 import { canAccessCandidate } from "./access";
+import { reindexStmts } from "./search";
+import { cleanText } from "../cv-parse";
 
 export const MAX_CV_BYTES = 10 * 1024 * 1024;
 const TYPES: Record<string, { label: string; magic: number[] }> = {
@@ -11,15 +13,15 @@ const TYPES: Record<string, { label: string; magic: number[] }> = {
 };
 export const CV_ACCEPT = ".pdf,.docx," + Object.keys(TYPES).join(",");
 
-export interface UploadInput { name: string; type: string; bytes: Uint8Array }
+export interface UploadInput { name: string; type: string; bytes: Uint8Array; /** Text the browser extracted, for search. */ text?: string }
 export interface CvDocument { id: string; filename: string; mime_type: string; size_bytes: number; created_at: string }
 
 /** Works out the real type from the file's first bytes. The browser's claimed type is not trusted. */
-function sniff(bytes: Uint8Array) {
+export function sniffCv(bytes: Uint8Array) {
   for (const [mime, t] of Object.entries(TYPES)) if (t.magic.every((b, i) => bytes[i] === b)) return mime;
   return null;
 }
-function safeName(name: string) {
+export function safeName(name: string) {
   const base = name.split(/[\\/]/).pop() ?? "cv";
   return base.replace(/[^\p{L}\p{N}._ -]/gu, "_").slice(0, 120) || "cv";
 }
@@ -28,7 +30,7 @@ export async function uploadCv(db: Db, files: Files, s: Scope, candidateId: stri
   ensure(canManageJobs(s));
   if (f.bytes.byteLength === 0) return { error: "Choose a file to upload." };
   if (f.bytes.byteLength > MAX_CV_BYTES) return { error: "The file is larger than 10 MB. Save it as a smaller PDF and try again." };
-  const mime = sniff(f.bytes);
+  const mime = sniffCv(f.bytes);
   if (!mime) return { error: "Upload the CV as a PDF or a Word (.docx) file." };
   if (!(await canAccessCandidate(db, s, candidateId))) return { error: "Candidate not found." };
   const id = newId("doc");
@@ -37,8 +39,10 @@ export async function uploadCv(db: Db, files: Files, s: Scope, candidateId: stri
   const t = now();
   try {
     await db.batch([
-      db.prepare("INSERT INTO cv_documents (id, company_id, candidate_id, storage_key, filename, mime_type, size_bytes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
-        .bind(id, s.companyId, candidateId, key, safeName(f.name), mime, f.bytes.byteLength, t),
+      db.prepare("INSERT INTO cv_documents (id, company_id, candidate_id, storage_key, filename, mime_type, size_bytes, text_content, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+        .bind(id, s.companyId, candidateId, key, safeName(f.name), mime, f.bytes.byteLength, cleanText(f.text ?? ""), t),
+      db.prepare("UPDATE candidates SET last_activity_at = ? WHERE id = ? AND company_id = ?").bind(t, candidateId, s.companyId),
+      ...reindexStmts(db, s.companyId, candidateId),
       auditStmt(db, { actor: s.userId, companyId: s.companyId, action: "cv_uploaded", entity: "candidate", entityId: candidateId, detail: { document: id } }),
     ]);
   } catch (e) {

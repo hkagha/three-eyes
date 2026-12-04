@@ -1,0 +1,156 @@
+---
+import App from "../../../../layouts/App.astro";
+import { db, files } from "../../../../lib/env";
+import { scopeOf, str } from "../../../../lib/scope-from";
+import { canManageJobs } from "../../../../lib/scope";
+import { getBatch, confirmBatch, type ConfirmEdit } from "../../../../lib/repo/intake";
+import { getJob } from "../../../../lib/repo/jobs";
+const s = scopeOf(Astro.locals.session)!;
+if (!canManageJobs(s)) return new Response("Not found", { status: 404 });
+const batchId = Astro.params.id!;
+let errors: Record<string, string> = {};
+let posted: FormData | null = null;
+if (Astro.request.method === "POST") {
+  posted = await Astro.request.formData();
+  const ids = posted.getAll("id").map(String);
+  const edits: ConfirmEdit[] = ids.map((id) => ({
+    id, include: posted!.get(`inc_${id}`) === "on", name: str(posted!.get(`name_${id}`)), email: str(posted!.get(`email_${id}`)),
+    phone: str(posted!.get(`phone_${id}`)), headline: str(posted!.get(`headline_${id}`)), location: str(posted!.get(`location_${id}`)),
+    tags: [str(posted!.get("tags_all")), str(posted!.get(`tags_${id}`))].filter(Boolean).join(","),
+  }));
+  const r = await confirmBatch(db(), s, batchId, edits, files(), Astro.locals.session!.companyName ?? "");
+  errors = r.errors;
+  if (!Object.keys(errors).length) {
+    const parts = [r.created && `${r.created} added`, r.updated && `${r.updated} updated`, r.discarded && `${r.discarded} discarded`].filter(Boolean).join(", ");
+    return Astro.redirect(`/app/intake/?saved=${encodeURIComponent(`Saved: ${parts || "nothing to save"}.`)}`, 303);
+  }
+}
+const all = await getBatch(db(), s, batchId);
+const items = all.filter((i) => i.status === "pending");
+const failed = all.filter((i) => i.status === "failed");
+const unopened = items.filter((i) => i.mime_type === "message/rfc822");
+const ready = items.filter((i) => i.mime_type !== "message/rfc822");
+const job = all[0]?.job_id ? await getJob(db(), s, all[0].job_id) : null;
+const dest = job ? job.title : "the CV bank";
+const val = (id: string, k: string, fallback: string) => (posted ? str(posted.get(`${k}_${id}`)) : fallback);
+const kb = (n: number) => `${Math.max(1, Math.round(n / 1024))} KB`;
+---
+<App title="Review CVs" active="Intake" crumbs={[["Intake", "/app/intake/"], ["Review"]]}>
+  <div class="page-head">
+    <div><h1>Review {ready.length} {ready.length === 1 ? "CV" : "CVs"}</h1><p>Going to {job ? <a href={`/app/jobs/${job.id}/`}>{dest}</a> : dest}. Correct anything that was read wrongly, then save.</p></div>
+  </div>
+  {Object.keys(errors).length > 0 && <p class="flash flash--err" role="alert">{Object.keys(errors).length} {Object.keys(errors).length === 1 ? "CV needs" : "CVs need"} another look. The others were saved.</p>}
+  {unopened.length > 0 && (
+    <p class="flash" role="status" data-unpack={JSON.stringify(unopened.map((i) => i.id))}>Opening {unopened.length} new {unopened.length === 1 ? "email" : "emails"} and reading the attached CVs…</p>
+  )}
+  {items.length === 0 && failed.length === 0 && <div class="empty"><b>Everything here has been reviewed</b><a class="btn" href="/app/intake/">Back to intake</a></div>}
+
+  {ready.length > 0 && (
+    <form method="post" novalidate class="rev">
+      <div class="bulkbar">
+        <label class="fld"><span>Tags for all of them</span><input name="tags_all" value={posted ? str(posted.get("tags_all")) : ""} placeholder="for example spring-fair-2027, site-management" /></label>
+        <p class="hint">Each person gets a short privacy notice by email when saved, saying where their CV came from and how long it's kept.</p>
+      </div>
+      <ol class="cards" role="list">
+        {ready.map((i) => (
+          <li class:list={["card", { "card--err": errors[i.id] }]}>
+            <input type="hidden" name="id" value={i.id} />
+            <div class="card__head">
+              <label class="inc"><input type="checkbox" name={`inc_${i.id}`} checked={posted ? posted.get(`inc_${i.id}`) === "on" : true} /><span>Save</span></label>
+              <span class="card__file">{i.filename} <small>{kb(i.size_bytes)}{i.channel === "email" && i.sender && ` · from ${i.sender}`}</small></span>
+              <span class="card__tags">
+                {i.parsed.readBy !== "patterns" ? <span class="tag tag--ok">Read with AI</span> : <span class="tag">Contact details read</span>}
+                {i.duplicate && <a class="tag tag--warn" href={`/app/candidates/${i.duplicate.id}/`} target="_blank" rel="noopener">Already in your bank: {i.duplicate.name}</a>}
+              </span>
+            </div>
+            {i.error && <p class="warn">{i.error}</p>}
+            {errors[i.id] && <p class="err" role="alert">{errors[i.id]}</p>}
+            <div class="grid">
+              <label class="fld"><span>Name</span><input name={`name_${i.id}`} value={val(i.id, "name", i.parsed.name)} required /></label>
+              <label class="fld"><span>Email</span><input name={`email_${i.id}`} type="email" value={val(i.id, "email", i.parsed.email)} required /></label>
+              <label class="fld"><span>Phone</span><input name={`phone_${i.id}`} value={val(i.id, "phone", i.parsed.phone)} /></label>
+              <label class="fld"><span>Headline</span><input name={`headline_${i.id}`} value={val(i.id, "headline", i.parsed.headline)} /></label>
+              <label class="fld"><span>Location</span><input name={`location_${i.id}`} value={val(i.id, "location", i.parsed.location)} /></label>
+              <label class="fld"><span>Tags</span><input name={`tags_${i.id}`} value={val(i.id, "tags", "")} /></label>
+            </div>
+            {i.parsed.lines.length > 0 && (
+              <details class="lines"><summary>{i.parsed.lines.length} CV lines read</summary>
+                <ul role="list">{i.parsed.lines.map((l) => <li><b>{l.title}</b><span>{[l.organisation, l.period].filter(Boolean).join(" · ")}</span></li>)}</ul>
+              </details>
+            )}
+            {i.duplicate && <p class="hint">Saving updates {i.duplicate.name}'s record and adds this CV as the newest version. Lines already checked are kept.</p>}
+          </li>
+        ))}
+      </ol>
+      <div class="savebar">
+        <button class="btn btn--primary" type="submit">Save checked CVs</button>
+        <span class="hint">Unchecked CVs are deleted.</span>
+      </div>
+    </form>
+  )}
+
+  {failed.length > 0 && (
+    <section class="failed" aria-labelledby="f-h">
+      <h2 id="f-h" class="h">Couldn't be read</h2>
+      <ul role="list">{failed.map((i) => <li><b>{i.filename}</b><span>{i.sender && `${i.sender} · `}{i.error}</span></li>)}</ul>
+      <p class="hint">Ask the sender for a PDF or Word file. These are removed after 30 days.</p>
+    </section>
+  )}
+</App>
+<script>
+  import PostalMime from "postal-mime";
+  import { extractText } from "../../../../scripts/extract";
+  const el = document.querySelector<HTMLElement>("[data-unpack]");
+  if (el) {
+    const ids: string[] = JSON.parse(el.dataset.unpack!);
+    (async () => {
+      for (const id of ids) {
+        const fd = new FormData();
+        try {
+          const raw = await (await fetch(`/app/intake/${id}/raw/`)).arrayBuffer();
+          const mail = await PostalMime.parse(raw);
+          fd.set("senderName", mail.from?.name ?? "");
+          const att = mail.attachments.find((a) => /\.(pdf|docx)$/i.test(a.filename ?? "") || a.mimeType === "application/pdf");
+          if (att) {
+            const file = new File([att.content as ArrayBuffer], att.filename || "cv.pdf");
+            fd.set("file", file);
+            fd.set("text", await extractText(file, file.name));
+          }
+        } catch (e) { console.warn(e); }
+        await fetch(`/app/intake/${id}/attach/`, { method: "POST", body: fd, headers: { accept: "application/json" } });
+      }
+      location.reload();
+    })();
+  }
+</script>
+<style>
+  .page-head p a { color: var(--ink); }
+  .rev { display: grid; gap: 1rem; }
+  .bulkbar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem; align-items: end; padding-bottom: 1rem; border-bottom: 1px solid var(--line); }
+  .cards { list-style: none; padding: 0; display: grid; gap: 0.75rem; }
+  .card { padding: 1rem 1.1rem; background: var(--paper); border: 1px solid var(--line); border-radius: 6px; display: grid; gap: 0.75rem; }
+  .card--err { border-color: var(--te-clay-600); }
+  .card:has(.inc input:not(:checked)) .grid, .card:has(.inc input:not(:checked)) .lines { opacity: 0.45; }
+  .card__head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
+  .inc { display: inline-flex; gap: 0.4rem; align-items: center; font-size: 0.8125rem; font-weight: 500; }
+  .inc input { accent-color: var(--ink); width: 1rem; height: 1rem; }
+  .card__file { font-size: 0.875rem; overflow-wrap: anywhere; }
+  .card__file small { color: var(--muted); font-size: 0.75rem; }
+  .card__tags { margin-left: auto; display: flex; gap: 0.35rem; flex-wrap: wrap; }
+  .card__tags a { text-decoration: none; }
+  .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem 0.75rem; }
+  .warn { font-size: 0.8125rem; color: var(--te-ochre-600); }
+  .lines summary { font-size: 0.8125rem; color: var(--muted); cursor: pointer; }
+  .lines ul { list-style: none; padding: 0; margin-top: 0.4rem; border-top: 1px solid var(--line); }
+  .lines li { display: grid; padding: 0.4rem 0; border-bottom: 1px solid var(--line); font-size: 0.8125rem; }
+  .lines b { font-weight: 500; }
+  .lines span { color: var(--muted); font-size: 0.75rem; }
+  .savebar { position: sticky; bottom: 0; display: flex; gap: 1rem; align-items: center; padding: 0.85rem 0; background: var(--bg, var(--te-birch-100)); border-top: 1px solid var(--line); }
+  .failed { margin-top: 2rem; }
+  .failed ul { list-style: none; padding: 0; border-top: 1px solid var(--ink); }
+  .failed li { display: grid; padding: 0.6rem 0; border-bottom: 1px solid var(--line); font-size: 0.875rem; }
+  .failed b { font-weight: 500; }
+  .failed span { color: var(--muted); font-size: 0.8125rem; }
+  @media (max-width: 56rem) { .grid { grid-template-columns: 1fr 1fr; } .bulkbar { grid-template-columns: 1fr; } }
+  @media (max-width: 36rem) { .grid { grid-template-columns: 1fr; } }
+</style>

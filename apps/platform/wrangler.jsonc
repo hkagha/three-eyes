@@ -2,7 +2,8 @@
   // Three Eyes hiring platform. Database and file storage are created with EU jurisdiction.
   "$schema": "../../node_modules/wrangler/config-schema.json",
   "name": "three-eyes-platform",
-  "main": "@astrojs/cloudflare/entrypoints/server",
+  // Astro handles web requests; src/worker.ts adds the email and scheduled handlers.
+  "main": "./src/worker.ts",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat"],
   "assets": { "directory": "./dist", "binding": "ASSETS" },
@@ -18,5 +19,7 @@
   "r2_buckets": [{ "binding": "FILES", "bucket_name": "three-eyes-files", "jurisdiction": "eu" }],
   // Sender for sign-in and notification email (Brevo). The API key is a secret: BREVO_API_KEY.
   "vars": { "MAIL_FROM_EMAIL": "no-reply@threeeyes.work", "MAIL_FROM_NAME": "Three Eyes" },
+  // Daily at 03:00 UTC: delete candidates past their company's retention period, send queued email.
+  "triggers": { "crons": ["0 3 * * *"] },
   "observability": { "enabled": true }
 }

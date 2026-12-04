@@ -2,6 +2,7 @@ import { type Db, type Stmt, newId, now } from "../db";
 import { type Scope, canManageJobs, ensure } from "../scope";
 import { auditStmt } from "./audit";
 import { jobFilter, candidateFilter, canAccessJob, canAccessCandidate } from "./access";
+import { reindexStmts } from "./search";
 
 export const STAGES = ["applied", "screening", "interview", "offer", "hired"] as const;
 export type Stage = (typeof STAGES)[number] | "rejected" | "withdrawn";
@@ -49,9 +50,11 @@ export async function addCandidateToJob(db: Db, s: Scope, jobId: string, c: Cand
   if (!cand) {
     cand = { id: newId("cnd") };
     stmts.push(
-      db.prepare("INSERT INTO candidates (id, company_id, name, email, phone, headline, location, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
-        .bind(cand.id, s.companyId, c.name.trim(), email, c.phone ?? null, c.headline?.trim() ?? "", c.location?.trim() ?? "", t),
+      db.prepare("INSERT INTO candidates (id, company_id, name, email, phone, headline, location, source, last_activity_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+        .bind(cand.id, s.companyId, c.name.trim(), email, c.phone ?? null, c.headline?.trim() ?? "", c.location?.trim() ?? "", source, t, t),
     );
+  } else {
+    stmts.push(db.prepare("UPDATE candidates SET last_activity_at = ? WHERE id = ? AND company_id = ?").bind(t, cand.id, s.companyId));
   }
   const dup = await db.prepare("SELECT id FROM applications WHERE job_id = ? AND candidate_id = ?").bind(jobId, cand.id).first();
   if (dup) return { errors: { email: "This candidate is already on this job." } };
@@ -59,6 +62,7 @@ export async function addCandidateToJob(db: Db, s: Scope, jobId: string, c: Cand
   stmts.push(
     db.prepare("INSERT INTO applications (id, company_id, job_id, candidate_id, stage, stage_changed_at, source, created_at) VALUES (?, ?, ?, ?, 'applied', ?, ?, ?)").bind(appId, s.companyId, jobId, cand.id, t, source, t),
     auditStmt(db, { actor: s.userId, companyId: s.companyId, action: "candidate_added", entity: "application", entityId: appId, detail: { jobId } }),
+    ...reindexStmts(db, s.companyId, cand.id),
   );
   await db.batch(stmts);
   return { id: appId, candidateId: cand.id };
@@ -77,6 +81,7 @@ export async function moveStage(db: Db, s: Scope, applicationId: string, stage: 
     .bind(stage, now(), stage === "hired" ? hiredStartDate : null, applicationId, s.companyId)
     .run();
   if (r.meta.changes !== 1) return { error: "Application not found." };
+  await db.prepare("UPDATE candidates SET last_activity_at = ? WHERE company_id = ? AND id = (SELECT candidate_id FROM applications WHERE id = ?)").bind(now(), s.companyId, applicationId).run();
   await auditStmt(db, { actor: s.userId, companyId: s.companyId, action: "stage_changed", entity: "application", entityId: applicationId, detail: { stage } }).run();
   return { ok: true };
 }
@@ -111,7 +116,7 @@ export async function addLines(db: Db, s: Scope, candidateId: string, lines: Lin
     lines.map((l) =>
       db.prepare("INSERT INTO cv_lines (id, company_id, candidate_id, kind, title, organisation, period, source_text, position, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
         .bind(newId("ln"), s.companyId, candidateId, l.kind, l.title, l.organisation ?? "", l.period ?? "", l.sourceText ?? "", p++, t),
-    ),
+    ).concat(reindexStmts(db, s.companyId, candidateId)),
   );
   return { ok: true };
 }
