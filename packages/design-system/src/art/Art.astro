@@ -20,7 +20,7 @@ const scene = SCENES[name](seed);
   initArt();
 </script>
 <style is:global>
-  .te-art { pointer-events: none; user-select: none; width: 100%; }
+  .te-art { pointer-events: none; user-select: none; width: 100%; contain: layout paint; }
   .te-art svg { display: block; width: 100%; height: auto; overflow: visible; }
   .te-art--hero { max-width: 34rem; margin-inline: auto; }
   .te-art--side { max-width: 22rem; }

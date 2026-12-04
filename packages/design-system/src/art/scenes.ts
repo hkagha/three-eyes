@@ -29,14 +29,14 @@ let uid = 0;
 /** Shared defs: a paper-grain wobble for ink and a bleeding edge for watercolour. */
 function defs(id: string) {
   return `<defs>
-  <filter id="${id}-ink" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="${(uid * 7) % 97}"/><feDisplacementMap in="SourceGraphic" scale="2.2"/></filter>
-  <filter id="${id}-wash" x="-15%" y="-15%" width="130%" height="130%"><feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="3" seed="${(uid * 13) % 89}" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="8" result="d"/><feGaussianBlur in="d" stdDeviation="0.8" result="b"/><feMorphology in="b" operator="erode" radius="1.6" result="e"/><feComposite in="b" in2="e" operator="out" result="edge"/><feMerge><feMergeNode in="b"/><feMergeNode in="edge"/></feMerge></filter>
+  
+  <filter id="${id}-wash" x="-15%" y="-15%" width="130%" height="130%"><feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="${(uid * 13) % 89}" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="8" result="d"/><feGaussianBlur in="d" stdDeviation="0.8" result="b"/><feMorphology in="b" operator="erode" radius="1.6" result="e"/><feComposite in="b" in2="e" operator="out" result="edge"/><feMerge><feMergeNode in="b"/><feMergeNode in="edge"/></feMerge></filter>
 </defs>`;
 }
 const ink = (d: string, color = C.ink, w = 1.15, extra = "") => `<path class="ink" pathLength="1" d="${d}" stroke="${color}" stroke-width="${w}" ${extra}/>`;
 const wash = (d: string, color: string, op = 0.55, extra = "") => `<path class="wash" d="${d}" fill="${color}" fill-opacity="${op}" ${extra}/>`;
 function frame(label: string, w: number, h: number, body: string, id: string) {
-  return { label, viewBox: `0 0 ${w} ${h}`, svg: `${defs(id)}<g class="art-ink" filter="url(#${id}-ink)" fill="none" stroke-linecap="round" stroke-linejoin="round">${body.replace(/__WASH__/g, `url(#${id}-wash)`)}</g>` };
+  return { label, viewBox: `0 0 ${w} ${h}`, svg: `${defs(id)}<g class="art-ink" fill="none" stroke-linecap="round" stroke-linejoin="round">${body.replace(/__WASH__/g, `url(#${id}-wash)`)}</g>` };
 }
 const layer = (depth: number, inner: string, extra = "") => `<g data-depth="${depth}" ${extra}>${inner}</g>`;
 

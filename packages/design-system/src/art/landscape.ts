@@ -64,8 +64,8 @@ function house(r: Rand, x: number, base: number, s: number, colour: string) {
 export function landscape(theme: LandTheme, seed = 1) {
   const r = rng(seed * 101 + theme.length), id = `te-land-${++n}`;
   const defs = `<defs>
-<filter id="${id}-w" x="-5%" y="-20%" width="110%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.012 0.03" numOctaves="3" seed="${seed}" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="14" result="d"/><feGaussianBlur in="d" stdDeviation="1.2" result="b"/><feMorphology in="b" operator="erode" radius="2" result="e"/><feComposite in="b" in2="e" operator="out" result="edge"/><feMerge><feMergeNode in="b"/><feMergeNode in="edge"/></feMerge></filter>
-<filter id="${id}-i"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="${seed + 3}"/><feDisplacementMap in="SourceGraphic" scale="2"/></filter>
+<filter id="${id}-w" x="-5%" y="-20%" width="110%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.012 0.03" numOctaves="2" seed="${seed}" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="14" result="d"/><feGaussianBlur in="d" stdDeviation="1.2" result="b"/><feMorphology in="b" operator="erode" radius="2" result="e"/><feComposite in="b" in2="e" operator="out" result="edge"/><feMerge><feMergeNode in="b"/><feMergeNode in="edge"/></feMerge></filter>
+
 </defs>`;
   const f = `${id}-w`;
   const L: string[] = [];
@@ -133,5 +133,5 @@ export function landscape(theme: LandTheme, seed = 1) {
     }
   }
   L.push(`<g data-depth="0.1" data-scroll="0.06">${fg}</g>`);
-  return { viewBox: `0 0 ${W} ${H}`, svg: `${defs}<g filter="url(#${id}-i)" stroke-linecap="round" stroke-linejoin="round">${L.join("")}</g>` };
+  return { viewBox: `0 0 ${W} ${H}`, svg: `${defs}<g stroke-linecap="round" stroke-linejoin="round">${L.join("")}</g>` };
 }

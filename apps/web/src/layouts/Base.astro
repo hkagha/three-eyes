@@ -86,4 +86,9 @@ const canonical = new URL(`/${isFallback ? "en" : lang}${path}`, site).href;
   main:focus {
     outline: none;
   }
+  /* Sections far down the page are laid out and painted only when they come near the screen. */
+  main > :global(section:nth-of-type(n + 3)) {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 720px;
+  }
 </style>

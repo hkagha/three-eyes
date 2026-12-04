@@ -16,7 +16,7 @@ const s = landscape(theme, seed);
   initArt();
 </script>
 <style is:global>
-  .te-land { position: relative; width: 100%; height: clamp(11rem, 6rem + 14vw, 20rem); overflow: hidden; pointer-events: none; }
+  .te-land { position: relative; width: 100%; height: clamp(11rem, 6rem + 14vw, 20rem); overflow: hidden; pointer-events: none; contain: layout paint; }
   .te-land--tall { height: clamp(14rem, 8rem + 18vw, 26rem); }
   .te-art.te-land svg { position: absolute; inset: 0; width: 100%; height: 100%; }
   .te-land.art--live .ink { transition-duration: 2.2s; }

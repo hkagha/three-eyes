@@ -16,7 +16,10 @@ interface Live {
   shuttle?: SVGGElement; p: number; track?: HTMLElement;
 }
 const lives: Live[] = [];
-let px = 0, py = 0, wind = 0, lastX = 0, raf = 0;
+let px = 0, py = 0, wind = 0, lastX = 0, raf = 0, lastInput = 0;
+// Drawings move while the reader scrolls or moves the pointer, and for a while after a drawing
+// appears; otherwise they rest, so the page does no work when nobody is doing anything.
+const REST_AFTER = 1800, INTRO = 4500;
 
 function progress(l: Live, t: number) {
   const vh = innerHeight;
@@ -72,9 +75,10 @@ function frame(t: number) {
       l.shuttle.style.transform = `translate(${(235 + Math.sin(s * 0.9) * 120).toFixed(1)}px, ${y.toFixed(1)}px)`;
     }
   }
-  if (any) raf = requestAnimationFrame(frame);
+  const intro = lives.some((l) => l.visible && t - l.start < INTRO);
+  if (any && !document.hidden && (intro || t - lastInput < REST_AFTER || Math.abs(wind) > 0.002)) raf = requestAnimationFrame(frame);
 }
-const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
+const kick = () => { lastInput = performance.now(); if (!raf) raf = requestAnimationFrame(frame); };
 
 function still(el: HTMLElement) {
   el.querySelectorAll("[data-at]").forEach((g) => g.classList.add("on"));
@@ -116,5 +120,6 @@ export function initArt(root: ParentNode = document) {
   });
   addEventListener("pointermove", (e) => { px = e.clientX; py = e.clientY; wind += Math.max(-1, Math.min(1, (e.clientX - lastX) / 60)) * 0.08; lastX = e.clientX; kick(); }, { passive: true });
   addEventListener("scroll", kick, { passive: true });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) kick(); });
   px = innerWidth / 2; py = innerHeight / 2;
 }
