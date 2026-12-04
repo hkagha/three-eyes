@@ -3,6 +3,7 @@ import { en, type Copy } from "./en";
 import { sv } from "./sv";
 import { fi } from "./fi";
 import { no } from "./no";
+import { da } from "./da";
 
 /**
  * Q37 revised (4 Dec 2026): every language is written now from the English and
@@ -10,7 +11,7 @@ import { no } from "./no";
  * A language without a file still renders the English copy, marked with
  * lang="en" and a visible notice.
  */
-const written: Partial<Record<LocaleCode, Copy>> = { en, sv, fi, no };
+const written: Partial<Record<LocaleCode, Copy>> = { en, sv, fi, no, da };
 
 export function getCopy(lang: LocaleCode): { t: Copy; contentLang: LocaleCode; isFallback: boolean } {
   const t = written[lang];
