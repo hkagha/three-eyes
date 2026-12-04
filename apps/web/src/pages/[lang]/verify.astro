@@ -16,7 +16,7 @@ import CodeForm from "../../components/CodeForm.astro";
 const c = t.verify;
 ---
 <Base lang={lang} path="/verify/" title={c.title}>
-  <PageHero lang={lang} label={c.label} heading={c.heading} lead={c.lead}>
+  <PageHero lang={lang} land="meadow" landSeed={3} label={c.label} heading={c.heading} lead={c.lead}>
     <div class="code-panel">
       <CodeForm lang={lang} t={t} />
     </div>

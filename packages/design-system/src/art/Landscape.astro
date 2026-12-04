@@ -1,0 +1,24 @@
+---
+/**
+ * A wide painted landscape across the page. Decorative: hidden from assistive technology and
+ * never catches clicks. Moves with scrolling and the pointer; still under reduced motion.
+ */
+import { landscape, type LandTheme } from "./landscape";
+interface Props { theme: LandTheme; seed?: number; class?: string; tall?: boolean; align?: "bottom" | "middle" }
+const { theme, seed = 1, class: cls, tall = false, align = "bottom" } = Astro.props;
+const s = landscape(theme, seed);
+---
+<div class:list={["te-art te-land", { "te-land--tall": tall }, cls]} data-art aria-hidden="true">
+  <svg viewBox={s.viewBox} preserveAspectRatio={align === "middle" ? "xMidYMid slice" : "xMidYMax slice"} xmlns="http://www.w3.org/2000/svg" focusable="false" set:html={s.svg} />
+</div>
+<script>
+  import { initArt } from "./motion";
+  initArt();
+</script>
+<style is:global>
+  .te-land { position: relative; width: 100%; height: clamp(11rem, 6rem + 14vw, 20rem); overflow: hidden; pointer-events: none; }
+  .te-land--tall { height: clamp(14rem, 8rem + 18vw, 26rem); }
+  .te-art.te-land svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .te-land.art--live .ink { transition-duration: 2.2s; }
+  .te-land.art--live .wash { transition-duration: 2.4s; transition-delay: 0.1s; }
+</style>

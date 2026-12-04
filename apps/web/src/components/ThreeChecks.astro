@@ -37,7 +37,7 @@ const { heading, intro, steps, quote, quoteSource, id = "checks" } = Astro.props
 </section>
 
 <style>
-  .checks { padding-block: var(--te-section); border-top: 1px solid var(--te-border); }
+  .checks { padding-block: var(--te-section); background-image: var(--te-pencil); background-repeat: no-repeat; background-position: top center; background-size: var(--te-pencil-size); }
   .checks__head { display: grid; gap: 1rem; max-width: 40rem; }
   .checks__title { font-size: clamp(1.75rem, 1.2rem + 1.8vw, 2.75rem); font-weight: 430; letter-spacing: -0.03em; line-height: 1.1; }
   .checks__intro { color: var(--te-text-muted); }

@@ -13,6 +13,6 @@ const { t } = getCopy(lang);
 const c = t.legal[doc];
 ---
 <Base lang={lang} path={`/legal/${doc}/`} title={`${c.title} · Three Eyes`}>
-  <PageHero lang={lang} heading={c.title} />
+  <PageHero lang={lang} land="lake" landSeed={9} heading={c.title} />
   <section class="te-section"><div class="te-page"><p class="te-measure te-lead"><Rich text={c.body} /></p></div></section>
 </Base>

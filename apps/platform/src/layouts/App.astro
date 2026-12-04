@@ -2,6 +2,7 @@
 import "@three-eyes/design-system/styles.css";
 import "@three-eyes/design-system/app.css";
 import Logo from "../components/Logo.astro";
+import Landscape from "@three-eyes/design-system/art/Landscape.astro";
 import { trialDaysLeft } from "../lib/repo/companies";
 import { db } from "../lib/env";
 import { listAreas } from "../lib/repo/workspaces";
@@ -76,6 +77,7 @@ const wsName = area === "staff" ? "Verification desk" : s.companyName;
         </ul>
       </nav>
       <div class="side__foot">
+        <Landscape theme={area === "staff" ? "lake" : "coast"} seed={7} class="side__land" />
         {area === "company" && days !== null && <p class="side__trial">Trial · {days} {days === 1 ? "day" : "days"} left</p>}
         {area === "company" && s.companyStatus === "expired" && <p class="side__trial">Trial ended · read-only</p>}
         <div class="side__user">
@@ -86,6 +88,7 @@ const wsName = area === "staff" ? "Verification desk" : s.companyName;
       </div>
     </aside>
     <div class="main">
+      <Landscape theme={area === "staff" ? "meadow" : "village"} seed={3} align="middle" class="main__sky" />
       <header class="top">
         <nav class="crumbs" aria-label="Breadcrumb">
           {crumbs.map(([label, href], i) => (
@@ -100,6 +103,11 @@ const wsName = area === "staff" ? "Verification desk" : s.companyName;
       <main id="main" class="content"><slot /></main>
     </div>
     <style is:global>
+      .main { position: relative; isolation: isolate; }
+      .main > .content { position: relative; z-index: 1; }
+      .te-art.main__sky { position: absolute; inset: 3.5rem 0 auto 0; height: 10rem; z-index: 0; opacity: 0.7; -webkit-mask-image: linear-gradient(to bottom, #000 30%, transparent); mask-image: linear-gradient(to bottom, #000 30%, transparent); }
+      .te-art.side__land { height: 8rem; margin-inline: -0.875rem; width: auto; flex: none; opacity: 0.9; -webkit-mask-image: linear-gradient(to bottom, transparent, #000 35%); mask-image: linear-gradient(to bottom, transparent, #000 35%); }
+      @media (max-height: 44rem) { .te-art.side__land { display: none; } }
       .crumbs a { color: var(--muted); text-decoration: none; }
       .crumbs a:hover { color: var(--ink); }
       .side__ws { cursor: default; }

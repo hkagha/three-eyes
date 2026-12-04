@@ -14,7 +14,7 @@ const { t } = getCopy(lang);
 const c = t.trust;
 ---
 <Base lang={lang} path="/trust/" title={c.title}>
-  <PageHero lang={lang} label={c.label} heading={c.heading} lead={c.lead} art="sunstone" />
+  <PageHero lang={lang} land="coast" landSeed={2} label={c.label} heading={c.heading} lead={c.lead} art="sunstone" />
   {c.sections.map((sec, i) => (
     <Split id={sec.id} label={sec.title} surface={i % 2 ? "sunken" : "default"} art={i === 1 ? "runestone" : i === 3 ? "fika" : undefined} artSeed={i + 12}>
       <div class="te-stack trust__body">{sec.body.map((p) => <p><Rich text={p} /></p>)}</div>

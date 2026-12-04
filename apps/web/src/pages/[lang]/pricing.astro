@@ -16,7 +16,7 @@ const c = t.pricing;
 const plans = [c.platform, c.seal];
 ---
 <Base lang={lang} path="/pricing/" title={c.title}>
-  <PageHero lang={lang} label={c.label} heading={c.heading} art="lake" artSeed={57} />
+  <PageHero lang={lang} land="forest" landSeed={6} label={c.label} heading={c.heading} art="lake" artSeed={57} />
   {plans.map((p, i) => (
     <Split label={p.label} heading={p.heading} art={i === 0 ? "loom" : "runestone"} artSeed={i + 40} surface={i ? "sunken" : "default"}>
       <p class="plan__price te-num">{p.price}</p>

@@ -6,6 +6,7 @@ import ThreeChecks from "../../components/ThreeChecks.astro";
 import CodeForm from "../../components/CodeForm.astro";
 import Split from "../../components/Split.astro";
 import Rows from "../../components/Rows.astro";
+import Landscape from "@three-eyes/design-system/art/Landscape.astro";
 import { localePaths, href, type LocaleCode } from "../../i18n/locales";
 import { getCopy } from "../../content/copy";
 
@@ -23,6 +24,9 @@ const code = h.routes[2];
         <h1 class="hero__title rise" style="--d:.08s">{h.hero.heading}</h1>
         <p class="hero__lead rise" style="--d:.16s">{h.hero.lead}</p>
       </div>
+    </div>
+    <Landscape theme="forest" seed={11} tall class="hero__land" />
+    <div class="te-page">
       <div class="svc rise" style="--d:.3s">
         <h2 class="svc__label">{h.hero.servicesLabel}</h2>
         <ul class="svc__list" role="list">
@@ -92,7 +96,7 @@ const code = h.routes[2];
     <a class="text-link" href={href(lang, "/trust/")}>{h.meaning.link}</a>
   </ThreeChecks>
 
-  <section class="facts">
+  <section class="facts te-painted">
     <div class="te-page facts__grid">
       {
         [
@@ -134,15 +138,17 @@ const code = h.routes[2];
   @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
   @media (prefers-reduced-motion: reduce) { .rise { animation: none; } }
 
-  .hero { min-height: calc(100svh - 5rem); display: flex; align-items: stretch; padding-block: clamp(2.5rem, 1.5rem + 3vw, 4.5rem) clamp(2.5rem, 2rem + 2vw, 4rem); }
-  .hero > .te-page { display: flex; flex-direction: column; gap: 2rem; }
+  .hero { position: relative; isolation: isolate; display: flex; flex-direction: column; padding-block: clamp(2.5rem, 1.5rem + 3vw, 4.5rem) clamp(2.5rem, 2rem + 2vw, 4rem);
+    background: radial-gradient(70rem 30rem at 80% 55%, rgba(233, 200, 138, 0.26), transparent 70%), radial-gradient(50rem 30rem at 5% 0%, rgba(239, 201, 189, 0.2), transparent 70%); }
+  .hero > .te-page { display: flex; flex-direction: column; gap: 2rem; width: 100%; position: relative; z-index: 1; }
+  .hero :global(.hero__land) { margin-top: clamp(-5rem, -1rem - 4vw, -1.5rem); -webkit-mask-image: linear-gradient(to bottom, #000 80%, transparent); mask-image: linear-gradient(to bottom, #000 80%, transparent); }
   .hero__label { font-size: 0.8125rem; color: var(--te-text-muted); }
   .hero__top { display: grid; gap: 1.75rem; }
   .hero__title { font-size: clamp(2.75rem, 1.4rem + 5vw, 6rem); font-weight: 420; line-height: 0.98; letter-spacing: -0.045em; max-width: 10ch; }
   .hero__lead { font-size: clamp(1.125rem, 1rem + 0.5vw, 1.4rem); line-height: 1.5; color: var(--te-navy-900); max-width: 34ch; letter-spacing: -0.01em; }
   @media (min-width: 64rem) { .hero__top { grid-template-columns: 7fr 5fr; gap: 4rem; align-items: end; } }
 
-  .svc { margin-top: auto; padding-top: 2rem; }
+  .svc { margin-top: -1rem; }
   .svc__label { font-size: 0.8125rem; font-weight: 400; color: var(--te-text-muted); margin-bottom: 1rem; }
   .svc__list { list-style: none; padding: 0; display: grid; border-top: 1px solid var(--te-navy-900); }
   .svc__list a { position: relative; display: grid; gap: 0.35rem; padding: 1.25rem 2.5rem 1.4rem 0; border-bottom: 1px solid var(--te-border); color: var(--te-navy-900); text-decoration: none; }
@@ -166,7 +172,7 @@ const code = h.routes[2];
   .pillars { list-style: none; padding: 0; display: grid; gap: 3rem; }
   @media (min-width: 56rem) { .pillars { grid-template-columns: repeat(3, 1fr); gap: 2rem; } }
   .pillar a { display: flex; flex-direction: column; gap: 0.5rem; height: 100%; color: var(--te-navy-900); text-decoration: none; }
-  .pillar__desk { background: var(--te-birch-100); border-radius: 6px; padding: 1.5rem; margin-bottom: 1rem; transition: background 0.4s; }
+  .pillar__desk { background-color: var(--te-birch-100); background-image: var(--te-grain); border-radius: 14px; padding: 1.5rem; margin-bottom: 1rem; transition: background 0.4s; }
   .pillar__paper { display: grid; background: #fff; box-shadow: 0 1px 2px rgb(27 42 65 / 0.06), 0 18px 36px -20px rgb(27 42 65 / 0.3); font-size: 0.75rem; transition: transform 0.5s var(--te-ease-reveal); }
   .pillar__doc-title { padding: 0.9rem 1rem 0.75rem; font-weight: 500; font-size: 0.8125rem; border-bottom: 1px solid var(--te-border); }
   .pillar__row { display: flex; justify-content: space-between; gap: 1rem; padding: 0.6rem 1rem; border-bottom: 1px solid var(--te-border); }
@@ -193,7 +199,7 @@ const code = h.routes[2];
   .text-link { display: inline-block; margin-top: 2rem; color: var(--te-text); font-weight: 500; text-decoration: underline; text-decoration-color: var(--te-border-strong); text-underline-offset: 0.3em; }
   .text-link:hover { text-decoration-color: currentColor; }
 
-  .facts { padding-block: var(--te-section); background: var(--te-birch-100); }
+  .facts { padding-block: var(--te-section); background-color: var(--te-birch-100); }
   .facts__grid { display: grid; gap: 4rem; }
   .fact { display: flex; flex-direction: column; }
   .fact__title { font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem); font-weight: 430; letter-spacing: -0.025em; }

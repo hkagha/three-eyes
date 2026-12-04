@@ -1,0 +1,15 @@
+---
+import Base from "../../../../layouts/Base.astro";
+import PageHero from "../../../../components/PageHero.astro";
+import DemoTour from "../../../../components/demo/DemoTour.astro";
+import { localePaths, type LocaleCode } from "../../../../i18n/locales";
+import { getCopy } from "../../../../content/copy";
+export const getStaticPaths = localePaths;
+const lang = Astro.params.lang as LocaleCode;
+const { t } = getCopy(lang);
+const c = t.platformDemo;
+---
+<Base lang={lang} path="/platform/demo/" title={c.title} description={c.description}>
+  <PageHero lang={lang} land="village" landSeed={6} label={c.label} heading={c.heading} lead={c.lead} />
+  <DemoTour lang={lang} t={t} />
+</Base>

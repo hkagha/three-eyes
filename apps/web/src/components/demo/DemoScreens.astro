@@ -1,0 +1,167 @@
+---
+/**
+ * The mock platform shown in the tour: a sample company's workspace, drawn with plain HTML so it
+ * stays sharp and light. Every name, number and address here is sample data. The screens are
+ * decorative for assistive technology: the narration beside them carries the content.
+ */
+const nav = ["Overview", "Jobs", "CV bank", "Intake", "Team", "Settings"];
+const files = ["anna_berg_cv.pdf", "CV-Mikael-Ek.docx", "johanna.lund.pdf", "Lars_Nyström_2026.pdf", "cv_eva_holm.docx", "Peter Sandberg CV.pdf", "maria-k-cv.pdf", "OSKAR_VIK.pdf", "cv (3).pdf", "Linnea_Ström.docx", "henrik_å_cv.pdf", "CV_Sofia_Dahl.pdf"];
+const people = [
+  ["Anna Berg", "anna.berg@example.com", "070-000 01 12", "ok"],
+  ["Mikael Ek", "mikael.ek@example.com", "070-000 02 48", "ok"],
+  ["Johanna Lund", "j.lund@example.com", "070-000 03 77", "ok"],
+  ["Lars Nyström", "lars.n@example.com", "070-000 04 31", "ok"],
+  ["Eva Holm", "eva.holm@example.com", "070-000 05 09", "ok"],
+  ["Peter Sandberg", "", "070-000 06 64", "warn"],
+] as const;
+const results = [
+  ["Johanna Lund", "Warehouse coordinator · Gothenburg", "…holds a <mark>forklift licence</mark> (A and B) … <mark>Swedish</mark> native, English fluent…", ["warehouse", "shift lead"], 4],
+  ["Lars Nyström", "Logistics planner · Borås", "…<mark>forklift licence</mark> since 2014 … <mark>Norwegian</mark> and <mark>Swedish</mark>…", ["planning"], 3],
+  ["Eva Holm", "Inventory analyst · Gothenburg", "…renewed <mark>forklift licence</mark> 2025 … <mark>Swedish</mark>, German basic…", ["warehouse"], 0],
+] as const;
+const lines = [
+  ["Logistics Analyst", "Example Logistics AB · 2021–2026", "Confirmed by the former employer's HR · 12 Oct"],
+  ["Warehouse Coordinator", "Fiktiv Lager AB · 2017–2021", "Confirmed by a former manager by phone · 13 Oct"],
+  ["BSc Supply Chain Management", "Example University · 2014–2017", "Confirmed with the university registrar · 12 Oct"],
+  ["Forklift licence A and B", "Certificate · 2014", "Certificate checked with the issuer · 14 Oct"],
+  ["Swedish, native · English, fluent", "Languages", ""],
+] as const;
+const cols = [
+  ["Applied", [["Mikael Ek", "1 of 6"], ["Anna Berg", "Not checked"], ["Sofia Dahl", "Not checked"]]],
+  ["Screening", [["Johanna Lund", "4 of 5", "mv"], ["Peter Sandberg", "Checking"]]],
+  ["Interview", [["Lars Nyström", "5 of 5"]]],
+  ["Offer", [["Eva Holm", "6 of 6", "hire"]]],
+  ["Hired", []],
+] as const;
+---
+<div class="dm" aria-hidden="true">
+  <aside class="dm-side">
+    <span class="dm-logo"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.6" /><path d="M5 12c2.2-3 4.5-4.5 7-4.5s4.8 1.5 7 4.5c-2.2 3-4.5 4.5-7 4.5S7.2 15 5 12z" fill="none" stroke="currentColor" stroke-width="1.4" /><circle cx="12" cy="12" r="2.2" fill="#3d7a57" /></svg>Three Eyes</span>
+    <span class="dm-ws"><i>F</i>Fiktiv Bygg AB</span>
+    <ul>{nav.map((n) => <li data-nav={n}>{n}</li>)}</ul>
+    <span class="dm-user"><i>IT</i><span><b>Ida Test</b><small>Admin</small></span></span>
+  </aside>
+  <div class="dm-main">
+    <div class="dm-top"><span data-crumb>Overview</span><span class="dm-sample">Sample data</span></div>
+    <div class="dm-body">
+
+      <!-- 1 Overview -->
+      <section class="dm-s" data-scene="0">
+        <h3>Good to see you, Ida</h3><p class="dm-sub">Fiktiv Bygg AB</p>
+        <div class="dm-stats">
+          <div><small>Published jobs</small><b>3</b></div><div><small>Active candidates</small><b>46</b></div><div><small>In interview</small><b>7</b></div><div><small>Hired this year</small><b>2</b></div>
+        </div>
+        <h4>Your jobs</h4>
+        <table class="dm-t">
+          <thead><tr><th>Job</th><th>Applied</th><th>Screening</th><th>Interview</th><th>Offer</th></tr></thead>
+          <tbody>
+            <tr data-t="job1"><td><b>Logistics Analyst</b><small>Gothenburg · published</small></td><td>18</td><td>6</td><td>3</td><td>1</td></tr>
+            <tr><td><b>Site Manager</b><small>Malmö · published</small></td><td>11</td><td>4</td><td>2</td><td>0</td></tr>
+            <tr><td><b>Warehouse Lead</b><small>Borås · published</small></td><td>9</td><td>3</td><td>2</td><td>0</td></tr>
+          </tbody>
+        </table>
+        <div class="dm-bars" data-t="bars"><span style="--w:52%">Applied</span><span style="--w:20%">Screening</span><span style="--w:12%">Interview</span><span style="--w:6%">Offer</span></div>
+      </section>
+
+      <!-- 2 New job -->
+      <section class="dm-s" data-scene="1">
+        <div class="dm-head"><div><h3 data-t="jobtitle-h">New job</h3><p class="dm-sub">Saved as a draft. You can publish it when it's ready.</p></div><span class="dm-st" data-t="jobstatus">Draft</span></div>
+        <div class="dm-form">
+          <label>Job title<span class="dm-in" data-t="title"></span></label>
+          <div class="dm-row2"><label>Location<span class="dm-in" data-t="loc"></span></label><label>Employment<span class="dm-in dm-in--sel">Permanent, full time</span></label></div>
+          <div class="dm-row2"><label>Salary from (SEK a month)<span class="dm-in" data-t="smin"></span></label><label>Salary to<span class="dm-in" data-t="smax"></span></label></div>
+          <label>The ad<span class="dm-in dm-in--area" data-t="ad"></span></label>
+          <div class="dm-btns"><span class="dm-btn" data-t="save">Save draft</span><span class="dm-btn dm-btn--p" data-t="publish">Publish</span></div>
+        </div>
+      </section>
+
+      <!-- 3 Channels -->
+      <section class="dm-s" data-scene="2">
+        <h3>Settings</h3><p class="dm-sub">How CVs come in, how long they're kept, and how they're read.</p>
+        <div class="dm-card">
+          <h4>Ways CVs come in</h4>
+          <div class="dm-tg dm-tg--on" data-t="ch1"><i></i><span><b>Applications</b><small>Candidates apply on the job's page.</small></span></div>
+          <div class="dm-tg" data-t="ch2"><i></i><span><b>Bulk upload</b><small>Your team uploads CVs in batches. Each batch waits for review.</small></span></div>
+          <div class="dm-tg" data-t="ch3"><i></i><span><b>Email address per job</b><small>Each job can get its own address. CVs sent there wait for review.</small></span></div>
+        </div>
+        <div class="dm-card dm-mail" data-t="mail"><small>Logistics Analyst · intake address</small><b>apply+k7m2q9xd@threeeyes.work</b><span class="dm-env" data-t="env">CV_Sofia_Dahl.pdf</span></div>
+      </section>
+
+      <!-- 4 Bulk upload -->
+      <section class="dm-s" data-scene="3">
+        <div class="dm-head"><div><h3>Upload CVs</h3><p class="dm-sub">Logistics Analyst · batch of 12</p></div></div>
+        <div class="dm-drop" data-t="drop"><span>Drop CVs here, or choose files</span><small>PDF or DOCX</small></div>
+        <ul class="dm-files" data-t="files">{files.map((f, i) => <li style={`--i:${i}`}><span>{f}</span><em>Read</em></li>)}</ul>
+        <table class="dm-t dm-review" data-t="review">
+          <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th></th></tr></thead>
+          <tbody>{people.map(([n, e, p, s]) => <tr class:list={{ warn: s === "warn" }} data-t={s === "warn" ? "fix" : undefined}><td>{n}</td><td>{e ? e : <span class="dm-miss" data-t="fixmail">No email found</span>}</td><td>{p}</td><td><span class:list={["dm-st", s === "ok" ? "dm-st--ok" : "dm-st--warn"]} data-t={s === "warn" ? "fixst" : undefined}>{s === "ok" ? "Ready" : "Check"}</span></td></tr>)}</tbody>
+        </table>
+        <div class="dm-btns dm-btns--end"><span class="dm-btn dm-btn--p" data-t="confirm">Confirm 12 candidates</span></div>
+        <p class="dm-toast" data-t="toast1">12 candidates added. Each one was sent a privacy notice.</p>
+      </section>
+
+      <!-- 5 CV bank -->
+      <section class="dm-s" data-scene="4">
+        <h3>CV bank</h3><p class="dm-sub">1,284 CVs</p>
+        <div class="dm-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6" fill="none" stroke="currentColor" stroke-width="1.6" /><path d="M16 16l4 4" stroke="currentColor" stroke-width="1.6" /></svg><span class="dm-in dm-in--q" data-t="q"></span></div>
+        <div class="dm-chips" data-t="chips"><span>Place: Gothenburg region</span><span>Source: any</span><span>Tag: warehouse</span></div>
+        <p class="dm-count" data-t="count">3 matches, best first</p>
+        <ul class="dm-res" data-t="res">{results.map(([n, h, snip, tags, stars], i) => <li style={`--i:${i}`} data-t={i === 0 ? "r1" : undefined}><div><b>{n}</b><small>{h}</small></div><p set:html={snip} /><div class="dm-tags">{tags.map((t) => <span>{t}</span>)}<span class="dm-stars">{[1, 2, 3, 4, 5].map((s) => <i class:list={{ on: s <= stars }} />)}</span></div></li>)}</ul>
+      </section>
+
+      <!-- 6 Candidate + 7 Verification -->
+      <section class="dm-s" data-scene="5">
+        <div class="dm-head"><div><h3>Johanna Lund</h3><p class="dm-sub">Warehouse coordinator · Gothenburg · j.lund@example.com</p></div><span class="dm-btn" data-t="addjob">Add to job</span></div>
+        <div class="dm-meta">
+          <div><small>Verification</small><b><span class="dm-meter" data-t="meter">{lines.map(() => <i />)}</span><span data-t="vcount">0 of 5 lines verified</span></b></div>
+          <div><small>Rating</small><span class="dm-stars dm-stars--big" data-t="stars">{[1, 2, 3, 4, 5].map((s) => <i data-star={s} />)}</span></div>
+          <div><small>Tags</small><span class="dm-tags" data-t="tags"><span>warehouse</span><span class="dm-tag-new" data-t="newtag"></span></span></div>
+        </div>
+        <h4>CV lines</h4>
+        <ul class="dm-lines">{lines.map(([a, b, note], i) => <li data-line={i}><div><b>{a}</b><small>{b}</small><em class="dm-note">{note}</em></div><span class="dm-st">Not checked yet</span></li>)}</ul>
+        <div class="dm-notes" data-t="notes"><h4>Notes</h4><p class="dm-in dm-in--area" data-t="note"></p></div>
+        <p class="dm-toast" data-t="toast2">Added to Logistics Analyst.</p>
+      </section>
+
+      <!-- 8 Pipeline -->
+      <section class="dm-s" data-scene="6">
+        <div class="dm-head"><div><h3>Logistics Analyst</h3><p class="dm-sub">Gothenburg · published · closes 30 Nov</p></div><span class="dm-st dm-st--ok">Published</span></div>
+        <div class="dm-board">{cols.map(([name, cards]) => <div class="dm-col" data-col={name}><h5>{name}<small>{cards.length}</small></h5>{cards.map((c) => <div class="dm-card2" data-t={c[2] ?? undefined}><b>{c[0]}</b><small>{c[1]}{c[1].includes("of") ? " verified" : ""}</small></div>)}</div>)}</div>
+        <div class="dm-dialog" data-t="hiredlg"><b>Mark Eva Holm as hired</b><label>Start date<span class="dm-in" data-t="start"></span></label><div class="dm-btns"><span class="dm-btn">Cancel</span><span class="dm-btn dm-btn--p" data-t="hireok">Mark as hired</span></div></div>
+      </section>
+
+      <!-- 9 Team -->
+      <section class="dm-s" data-scene="7">
+        <h3>Team</h3><p class="dm-sub">Who can see and change what</p>
+        <table class="dm-t">
+          <thead><tr><th>Name</th><th>Role</th><th>Can</th></tr></thead>
+          <tbody>
+            <tr><td><b>Ida Test</b></td><td>Admin</td><td>Everything, including settings and the team</td></tr>
+            <tr><td><b>Omar Said</b></td><td>HR</td><td>Jobs, candidates and the CV bank</td></tr>
+            <tr><td><b>Karin Ek</b></td><td>Recruiter</td><td>Candidates and the CV bank</td></tr>
+            <tr class="dm-new" data-t="newrow"><td><b>Jonas Lind</b></td><td>Hiring manager</td><td>Only the jobs they are on. Reads and comments</td></tr>
+          </tbody>
+        </table>
+        <div class="dm-card dm-invite"><h4>Invite a colleague</h4><div class="dm-row2"><label>Email<span class="dm-in" data-t="inv"></span></label><label>Role<span class="dm-in dm-in--sel" data-t="role">Recruiter</span></label></div><div class="dm-btns"><span class="dm-btn dm-btn--p" data-t="send">Send invitation</span></div></div>
+      </section>
+
+      <!-- 10 Rules -->
+      <section class="dm-s" data-scene="8">
+        <h3>Settings</h3><p class="dm-sub">How CVs come in, how long they're kept, and how they're read.</p>
+        <div class="dm-card">
+          <h4>How long CVs are kept</h4>
+          <div class="dm-seg" data-t="ret"><span>6 months</span><span class="on" data-t="r12">12 months</span><span data-t="r24">24 months</span></div>
+          <ul class="dm-due"><li><b>3 candidates</b> are due for deletion in the next 30 days</li></ul>
+        </div>
+        <div class="dm-card">
+          <h4>Reading CVs with AI</h4>
+          <div class="dm-seg" data-t="ai"><span class="on" data-t="ai0">Off</span><span data-t="ai1">Mistral</span><span>OpenAI</span><span>Anthropic</span></div>
+          <label class="dm-key">Your API key<span class="dm-in" data-t="key"></span></label>
+          <div class="dm-btns"><span class="dm-btn" data-t="test">Try it on a sample CV</span></div>
+          <ul class="dm-tested" data-t="tested"><li><b>Logistics Analyst</b><small>Example Logistics AB · 2021–2026</small></li><li><b>BSc Supply Chain Management</b><small>Example University · 2014–2017</small></li></ul>
+        </div>
+      </section>
+    </div>
+  </div>
+  <span class="dm-cursor" data-cursor><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6.2 1.6L10 19z" fill="#1b2a41" stroke="#f7f5f0" stroke-width="1.4" stroke-linejoin="round" /></svg></span>
+</div>

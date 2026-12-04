@@ -19,7 +19,7 @@ const hid = id ? `${id}-h` : undefined;
 ---
 <section
   id={id}
-  class:list={["te-section split", { "split--sunken": surface !== "default" }]}
+  class:list={["te-section split", { "split--sunken te-painted": surface !== "default" }]}
   aria-labelledby={heading || label ? hid ?? undefined : undefined}
 >
   <div class="te-page te-grid">
@@ -37,8 +37,8 @@ const hid = id ? `${id}-h` : undefined;
 </section>
 
 <style>
-  .split + .split:not(.split--sunken) { border-top: 1px solid var(--te-border); }
-  .split--sunken { background: var(--te-birch-100); }
+  .split + .split:not(.split--sunken) { background-image: var(--te-pencil); background-repeat: no-repeat; background-position: top center; background-size: var(--te-pencil-size); }
+  .split--sunken { background-color: var(--te-birch-100); }
   .split__head { display: flex; flex-direction: column; gap: 1rem; align-items: flex-start; margin-bottom: 2.5rem; }
   .split__head h2 { max-width: 16ch; }
   .split__art { display: none; width: 100%; max-width: 19rem; margin-top: 1.5rem; }

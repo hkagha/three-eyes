@@ -2,7 +2,9 @@
 import { href, type LocaleCode } from "../i18n/locales";
 import Rich from "./Rich.astro";
 import Art from "@three-eyes/design-system/art/Art.astro";
+import Landscape from "@three-eyes/design-system/art/Landscape.astro";
 import type { SceneName } from "@three-eyes/design-system/art/scenes";
+import type { LandTheme } from "@three-eyes/design-system/art/landscape";
 type Cta = { label: string; path: string };
 interface Props {
   lang: LocaleCode;
@@ -17,11 +19,14 @@ interface Props {
   artSeed?: number;
   /** Give the aside more room, for a document such as the sample report. */
   wideAside?: boolean;
+  /** The painted landscape along the bottom of the hero. */
+  land?: LandTheme | false;
+  landSeed?: number;
 }
-const { lang, label, heading, lead, cta, secondary, note, art, artSeed, wideAside = false } = Astro.props;
+const { lang, label, heading, lead, cta, secondary, note, art, artSeed, wideAside = false, land = "forest", landSeed = 1 } = Astro.props;
 const hasAside = Astro.slots.has("default") || !!art;
 ---
-<section class:list={["page-hero", { "page-hero--aside": hasAside, "page-hero--wide": wideAside }]}>
+<section class:list={["page-hero", { "page-hero--aside": hasAside, "page-hero--wide": wideAside, "page-hero--land": !!land }]}>
   <div class="te-page page-hero__grid">
     <div class="page-hero__text">
       {label && <p class="te-label rise">{label}</p>}
@@ -40,19 +45,23 @@ const hasAside = Astro.slots.has("default") || !!art;
     {Astro.slots.has("default") && <div class="page-hero__aside rise" style="--d:.2s"><slot /></div>}
     {!Astro.slots.has("default") && art && <div class="page-hero__art"><Art name={art} seed={artSeed} /></div>}
   </div>
+  {land && <Landscape theme={land} seed={landSeed} class="page-hero__land" />}
 </section>
 
 <style>
   .rise { animation: rise 1s var(--te-ease-reveal) both; animation-delay: var(--d, 0s); }
   @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
   @media (prefers-reduced-motion: reduce) { .rise { animation: none; } }
-  .page-hero { padding-block: clamp(3.5rem, 2rem + 5vw, 7.5rem) clamp(3.5rem, 2rem + 4vw, 6.5rem); }
+  .page-hero { position: relative; isolation: isolate; padding-block: clamp(3.5rem, 2rem + 5vw, 7.5rem) clamp(3.5rem, 2rem + 4vw, 6.5rem); }
+  .page-hero--land { padding-bottom: 0; background: radial-gradient(60rem 28rem at 85% 100%, rgba(233, 200, 138, 0.22), transparent 70%), radial-gradient(50rem 30rem at 10% 0%, rgba(239, 201, 189, 0.18), transparent 70%); }
+  .page-hero__grid { position: relative; z-index: 1; }
+  .page-hero :global(.page-hero__land) { margin-top: clamp(-4rem, -1rem - 3vw, -1.5rem); -webkit-mask-image: linear-gradient(to bottom, #000 82%, transparent); mask-image: linear-gradient(to bottom, #000 82%, transparent); }
   .page-hero__grid { display: grid; gap: 3.5rem; align-items: center; }
   .page-hero__text { display: grid; gap: 1.5rem; justify-items: start; }
   .page-hero h1 { max-width: 14ch; }
   .page-hero .te-lead { max-width: 40ch; }
   .page-hero__ctas { margin-top: 0.5rem; }
-  .page-hero__aside { background: var(--te-birch-100); border-radius: 6px; padding: clamp(1.5rem, 1rem + 2vw, 3rem); }
+  .page-hero__aside { background-color: var(--te-birch-100); background-image: var(--te-grain); box-shadow: 0 18px 40px -26px rgb(27 42 65 / 0.22); border-radius: 18px; padding: clamp(1.5rem, 1rem + 2vw, 3rem); }
   .page-hero__art { max-width: 20rem; justify-self: center; width: 100%; }
   @media (min-width: 48rem) { .page-hero__art { max-width: 28rem; } }
   @media (min-width: 70rem) {

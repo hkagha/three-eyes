@@ -12,7 +12,7 @@ interface Props {
 }
 const { lang, id, heading, text, button, secondary, inverse = true } = Astro.props;
 ---
-<section id={id} class:list={["te-section cta-band", { "cta-band--tint": inverse }]}>
+<section id={id} class:list={["te-section cta-band", { "cta-band--tint te-painted": inverse }]}>
   <div class="te-page cta-band__inner">
     <div class="te-stack">
       <h2 class="te-h2">{heading}</h2>
@@ -25,8 +25,8 @@ const { lang, id, heading, text, button, secondary, inverse = true } = Astro.pro
   </div>
 </section>
 <style>
-  .cta-band { border-top: 1px solid var(--te-border); }
-  .cta-band--tint { background: var(--te-birch-100); border-top: 0; }
+  .cta-band { background-image: var(--te-pencil); background-repeat: no-repeat; background-position: top center; background-size: var(--te-pencil-size); }
+  .cta-band--tint { background-color: var(--te-birch-100); }
   .cta-band__inner { display: grid; gap: 2rem; align-items: end; }
   .cta-band h2 { max-width: 18ch; }
   .cta-band__text { color: var(--te-text-muted); max-width: 44ch; }

@@ -3,6 +3,7 @@ import "@three-eyes/design-system/styles.css";
 import "@three-eyes/design-system/app.css";
 import Logo from "../components/Logo.astro";
 import Art from "@three-eyes/design-system/art/Art.astro";
+import Landscape from "@three-eyes/design-system/art/Landscape.astro";
 import type { SceneName } from "@three-eyes/design-system/art/scenes";
 interface Props { title: string; art?: SceneName | false; artSeed?: number }
 const { title, art = "lake", artSeed } = Astro.props;
@@ -19,6 +20,7 @@ const { title, art = "lake", artSeed } = Astro.props;
   <body class="app pub">
     <header class="pub__top"><a href="/"><Logo /></a></header>
     <main id="main" class:list={["pub__main", { "pub__main--art": art }]}><div class="pub__slot"><slot /></div>{art && <div class="pub__art"><Art name={art} seed={artSeed} /></div>}</main>
+    {art && <Landscape theme="lake" seed={artSeed ?? 4} class="pub__land" />}
     <footer class="pub__foot">Your data is stored in the EU.</footer>
     <style is:global>
       .pub { display: flex; flex-direction: column; min-height: 100vh; }
@@ -32,6 +34,8 @@ const { title, art = "lake", artSeed } = Astro.props;
         .pub__main--art .pub__slot { display: grid; justify-items: end; }
         .pub__art { display: block; width: 100%; max-width: 30rem; justify-self: start; }
       }
+      .pub { background: radial-gradient(60rem 30rem at 85% 100%, rgba(233, 200, 138, 0.2), transparent 70%), radial-gradient(50rem 30rem at 0% 0%, rgba(239, 201, 189, 0.16), transparent 70%), var(--te-birch-50); }
+      .te-art.pub__land { margin-top: -4rem; height: clamp(9rem, 5rem + 10vw, 16rem); -webkit-mask-image: linear-gradient(to bottom, transparent, #000 25%, #000 85%, transparent); mask-image: linear-gradient(to bottom, transparent, #000 25%, #000 85%, transparent); }
       .pub__foot { padding: 1.5rem 2rem; font-size: 0.75rem; color: var(--muted); }
       .form { width: min(26rem, 100%); display: grid; gap: 1.25rem; }
       .form h1 { font-size: 1.75rem; font-weight: 450; letter-spacing: -0.03em; line-height: 1.15; }

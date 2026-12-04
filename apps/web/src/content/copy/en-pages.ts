@@ -230,7 +230,7 @@ export const enPages = {
       heading: "Hire on facts you can check.",
       lead: "Jobs, career page, candidates, interviews and offers in one place, with verification built into each step. Free to use. You pay only when you hire.",
       cta: { label: "Start free", path: "/platform/#start" } as Cta,
-      secondary: { label: "Book a demo", path: "/platform/#demo" } as Cta,
+      secondary: { label: "See the demo", path: "/platform/demo/" } as Cta,
       note: "Three months free. No card needed.",
     },
     sample: {
@@ -309,10 +309,104 @@ export const enPages = {
       button: { label: "Create company account", path: "/login/?next=company-signup" } as Cta,
     },
     demo: {
-      heading: "See it with your own process",
-      text: "We'll show you the platform with your own hiring process in mind.",
-      button: { label: "Book a demo", path: "/about/#contact" } as Cta,
+      heading: "See it before you sign up",
+      text: "A guided tour of the platform with a sample company, from the first job to the hire. It plays on its own, or you can step through it.",
+      button: { label: "See the demo", path: "/platform/demo/" } as Cta,
     },
+  },
+
+  platformDemo: {
+    title: "Platform tour · Three Eyes",
+    description:
+      "A guided tour of the Three Eyes hiring platform with sample data: jobs, CV intake, the CV bank, candidate profiles, verification, the pipeline, team roles and settings.",
+    label: "Platform tour",
+    heading: "See the platform at work.",
+    lead: "Follow a sample company through its hiring, from the first job to the hire. The tour plays on its own, or you can step through it at your own pace. Every name and number in it is sample data.",
+    controls: { play: "Play", pause: "Pause", prev: "Back", next: "Next", restart: "Watch again", chapters: "Chapters", step: "Step", of: "of" },
+    sample: "Sample data",
+    chapters: [
+      {
+        title: "Your workspace",
+        lines: [
+          "This is the workspace of a sample company. The overview shows its open jobs and where the candidates stand.",
+          "Each job shows how many people are at each stage, so you can see where hiring has slowed down.",
+        ],
+      },
+      {
+        title: "Write a job",
+        lines: [
+          "A new job starts as a draft. Write the title, the place, the salary range and the ad itself.",
+          "Publish when the ad is ready. Applications then arrive on the job's page.",
+        ],
+      },
+      {
+        title: "CVs come in three ways",
+        lines: [
+          "Applications are one way in. Your team can also upload CVs in bulk, or forward them to an email address made for each job.",
+          "An admin turns each way on or off in Settings. Every CV waits for a person to check it before it becomes a candidate.",
+        ],
+      },
+      {
+        title: "Upload a pile of CVs",
+        lines: [
+          "Drop in a folder of CVs, as PDF or DOCX files. Your browser reads each file and finds the name, email address and phone number.",
+          "A person looks over the list and corrects what was read wrongly.",
+          "Confirming adds the candidates and sends each person a notice that their CV is held, as the GDPR requires.",
+        ],
+      },
+      {
+        title: "Search the CV bank",
+        lines: [
+          "Every CV your company holds can be searched by its full text, not only by its tags.",
+          "Combine words with AND, OR and NOT, put phrases in quotes, and narrow by place, source or tag.",
+          "Results are ranked by how well they match, with the matching words shown.",
+        ],
+      },
+      {
+        title: "Open a candidate",
+        lines: [
+          "A profile shows the CV read into separate lines: each job, degree, language and certificate.",
+          "Your team adds tags, a rating and notes, and adds the candidate to a job.",
+        ],
+      },
+      {
+        title: "Verification by people",
+        lines: [
+          "Each CV line carries its state. Three Eyes verifiers contact the employers, schools and issuers named in the CV.",
+          "When a source answers, the line shows the date and how it was confirmed.",
+          "A line is marked Verified only when a source has confirmed it. Software never marks a line Verified.",
+        ],
+      },
+      {
+        title: "Move through the pipeline",
+        lines: [
+          "Each job has a pipeline: applied, screening, interview, offer and hired.",
+          "Your team moves a candidate on when it has decided to. Nobody is moved or turned away automatically.",
+          "When someone accepts, mark the hire. That is when the fee applies.",
+        ],
+      },
+      {
+        title: "Your team",
+        lines: [
+          "Invite colleagues as admins, HR, recruiters or hiring managers.",
+          "Hiring managers see only the jobs they are on, and can read and comment without changing anything.",
+        ],
+      },
+      {
+        title: "Your rules",
+        lines: [
+          "Choose how long CVs are kept. The platform shows what is due for deletion and deletes it when the time is up.",
+          "Reading CVs with AI is optional. Connect your own key from Mistral, OpenAI or Anthropic, or leave AI off. AI reads the CV. People make the decisions.",
+        ],
+      },
+    ],
+    end: {
+      heading: "That was the platform.",
+      text: "Try it with your own jobs. The first three months are free, with no card needed, and after that you pay a fee only when you hire.",
+      primary: { label: "Start free", path: "/login/?next=company-signup" } as Cta,
+      secondary: { label: "Talk to us", path: "/about/#contact" } as Cta,
+    },
+    noscript: "The tour needs JavaScript to play. Each chapter is described in the list.",
   },
 
   agencies: {

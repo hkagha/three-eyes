@@ -25,7 +25,7 @@ const scene = SCENES[name](seed);
   .te-art--hero { max-width: 34rem; margin-inline: auto; }
   .te-art--side { max-width: 22rem; }
   .te-art--small { max-width: 11rem; margin-inline: auto; }
-  .te-art [data-depth], .te-art [data-sway], .te-art [data-rider], .te-art [data-shuttle] { will-change: transform; }
+  .te-art [data-depth], .te-art [data-sway], .te-art [data-rider], .te-art [data-shuttle], .te-art [data-rider-x] { will-change: transform; }
   .te-art [data-sway] { transform-box: view-box; }
   /* Live: strokes draw in, marks wait for their moment. Without JS everything is simply there. */
   .te-art.art--live .ink { stroke-dasharray: 1 1; stroke-dashoffset: 1; transition: stroke-dashoffset 1.4s cubic-bezier(.45,.05,.25,1) var(--d, 0ms); }

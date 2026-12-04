@@ -11,6 +11,7 @@ interface Props {
 const { lang, t } = Astro.props;
 const year = new Date().getFullYear();
 ---
+<div class="te-treeline" aria-hidden="true"></div>
 <footer class="site-footer" data-surface="inverse">
   <div class="te-page">
     <div class="site-footer__top">
@@ -46,7 +47,6 @@ const year = new Date().getFullYear();
   .site-footer {
     overflow: hidden;
     padding-block: var(--te-space-9) var(--te-space-6);
-    border-top: 1px solid rgb(247 245 240 / 0.08);
   }
   .site-footer__top {
     display: grid;
