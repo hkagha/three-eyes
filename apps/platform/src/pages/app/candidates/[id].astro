@@ -14,11 +14,14 @@ import AiPanels from "../../../components/AiPanels.astro";
 import * as aiWork from "../../../lib/repo/ai-work";
 import { aiConfig } from "../../../lib/repo/settings";
 import { appKey } from "../../../lib/env";
+import PulsPanel from "../../../components/PulsPanel.astro";
+import { handlePulsForm, pulsPanelData } from "../../../lib/pulsanalys-form";
 const s = scopeOf(Astro.locals.session)!;
 const id = Astro.params.id!;
 let lineError = "";
 let uploadError = "";
 let toolError = "";
+let paError = "";
 const f = Astro.request.method === "POST" ? await Astro.request.formData() : null;
 const intent = str(f?.get("intent") ?? null);
 // Hiring managers can write notes; everything else needs a role that works candidates.
@@ -39,7 +42,11 @@ if (f && (canManageJobs(s) || intent === "note" || intent === "note-delete")) {
       return (await aiWork.reviewFinding(db(), s, str(f.get("finding")), d)) ? { ok: true } : { error: "That finding is no longer there." };
     },
   };
-  if (tools[intent]) {
+  const pr = intent.startsWith("pa-") ? await handlePulsForm(f, s, { candidateId: id }).catch((e: Error) => ({ error: e.message || "Something went wrong." })) : null;
+  if (pr) {
+    if (pr.error) paError = pr.error;
+    else return Astro.redirect(`/app/candidates/${id}/#pa-h`, 303);
+  } else if (tools[intent]) {
     const r = await tools[intent]().catch((e: Error) => ({ error: e.message || "Something went wrong." }));
     if (r.error) toolError = r.error;
     else return Astro.redirect(`/app/candidates/${id}/${intent.startsWith("note") ? "#notes" : intent.startsWith("ai-") || intent === "finding" ? "#ai-h" : ""}`, 303);
@@ -62,6 +69,7 @@ if (f && (canManageJobs(s) || intent === "note" || intent === "note-delete")) {
 const d = await getCandidate(db(), s, id);
 if (!d) return new Response("Not found", { status: 404 });
 const [aiData, cfgA, cfgR] = await Promise.all([aiWork.candidateAi(db(), s, id), aiConfig(db(), s.companyId, appKey(), "analyse"), aiConfig(db(), s.companyId, appKey(), "research")]);
+const paData = await pulsPanelData(s, { candidateId: id });
 const lineFinding = new Map((aiData?.report?.findings ?? []).filter((x) => x.line_id).map((x) => [x.line_id!, x]));
 const VERD: Record<string, string> = { supported: "Supported online", partly: "Partly supported online", contradicted: "Contradicted online", not_found: "Nothing found online" };
 const [docs, tags, notes, rec, jobs] = await Promise.all([
@@ -122,6 +130,7 @@ const initials = c.name.split(/\s+/).slice(0, 2).map((x) => x[0]?.toUpperCase())
   {rec?.links && <p class="links">{rec.links.split("\n").filter(Boolean).map((l) => <a href={`https://${l.replace(/^https?:\/\//, "")}`} target="_blank" rel="noopener nofollow">{l}</a>)}</p>}
 
   {aiData && <AiPanels data={aiData} candidateId={id} manage={canManageJobs(s)} ready={{ analyse: !!cfgA, research: !!cfgR }} admin={s.role === "admin"} />}
+  <PulsPanel product="person" on={paData.on} offer={paData.offer} orders={paData.orders} manage={canManageJobs(s)} admin={s.role === "admin"} error={paError} />
 
   <div class="split">
     <section aria-labelledby="lines-h">

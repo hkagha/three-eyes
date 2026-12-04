@@ -40,6 +40,7 @@ const c = t.platform;
 
   <Split id="pulsanalys" label={c.pulsanalys.label} heading={c.pulsanalys.heading}>
     <p class="te-lead">{c.pulsanalys.text}</p>
+    <p class="pa-more"><a class="te-arrow-link" href={href(lang, c.pulsanalys.link.path)}><span>{c.pulsanalys.link.label}</span><Icon name="arrow-right" /></a></p>
   </Split>
 
   <Split id="compliance" label={c.compliance.label} heading={c.compliance.heading} art="book" artSeed={64}>

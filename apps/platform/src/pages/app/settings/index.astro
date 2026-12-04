@@ -5,6 +5,7 @@ import { scopeOf, str } from "../../../lib/scope-from";
 import { canManagePeople } from "../../../lib/scope";
 import { getSettings, saveSettings, aiConfig, needsAck, RETENTION_CHOICES } from "../../../lib/repo/settings";
 import { loggedReader, queueCounts } from "../../../lib/repo/ai-work";
+import * as pa from "../../../lib/repo/pulsanalys";
 import { upcomingDeletions } from "../../../lib/repo/retention";
 import { AI_PROVIDERS, SAMPLE_CV, regionOf, defaultRegion, type AiProvider } from "../../../lib/ai";
 const s = scopeOf(Astro.locals.session)!;
@@ -13,7 +14,10 @@ let errors: Record<string, string> = {};
 let test: { ok: boolean; text: string } | null = null;
 if (Astro.request.method === "POST") {
   const f = await Astro.request.formData();
-  if (str(f.get("intent")) === "test") {
+  if (str(f.get("intent")) === "pa-company") {
+    await pa.setCompanyOn(db(), s, f.get("pulsanalys") === "on");
+    return Astro.redirect("/app/settings/?saved=1#pa-h", 303);
+  } else if (str(f.get("intent")) === "test") {
     const cfg = await aiConfig(db(), s.companyId, appKey());
     if (!cfg) test = { ok: false, text: "Save a key and turn on AI reading first." };
     else {
@@ -44,6 +48,8 @@ const queue = await queueCounts(db(), s.companyId);
 const providers = Object.entries(AI_PROVIDERS) as [AiProvider, (typeof AI_PROVIDERS)[AiProvider]][];
 const curProvider = v.ai_provider;
 const curRegion = curProvider ? (regionOf(curProvider, v.ai_region) ? v.ai_region : defaultRegion(curProvider)) : "";
+const paOn = await pa.companyOn(db(), s.companyId);
+const paOffer = await pa.offer(db());
 const ackOk = !!curProvider && v.ai_region_ack === `${curProvider}:${curRegion}`;
 ---
 <App title="Settings" active="Settings" crumbs={[["Settings"]]}>
@@ -145,6 +151,21 @@ const ackOk = !!curProvider && v.ai_region_ack === `${curProvider}:${curRegion}`
       {v.has_ai_key && <button class="btn" type="submit" name="intent" value="test" formnovalidate>Test the AI key</button>}
     </div>
   </form>
+
+  <form method="post" class="set set--extra">
+    <input type="hidden" name="intent" value="pa-company" />
+    <section class="block" aria-labelledby="pa-h">
+      <div class="block__intro"><h2 id="pa-h" class="h">PulsAnalys profiles</h2><p>A paid option from PulsAnalys, a Stockholm company behind DISC-based behaviour profiles. PulsAnalys sets the prices. Each order is confirmed by the person placing it and invoiced to your company.</p></div>
+      <div class="block__body">
+        <label class="check"><input type="checkbox" name="pulsanalys" checked={paOn} /><span><b>Let the team order PulsAnalys profiles</b><small>A recruitment profile on a job: the people who will work with the new hire describe the role, and PulsAnalys turns it into one requirement profile. A person profile on a candidate, compared with that requirement profile. Results are kept as PDFs on the job or the candidate.</small></span></label>
+        <dl class="prices">
+          {(["recruitment", "person"] as const).map((k) => <div><dt>{pa.PRODUCTS[k].name}</dt><dd>{paOffer.open && paOffer.prices[k].amount_minor !== null ? `${pa.money(paOffer.prices[k].amount_minor, paOffer.prices[k].currency)} excl. VAT, per profile` : "Price not set by PulsAnalys yet"}</dd></div>)}
+        </dl>
+        <p class="hint">When a person profile is ordered, PulsAnalys receives the candidate's name and email address to send the questionnaire. Name PulsAnalys in your privacy notice and records of processing.</p>
+      </div>
+    </section>
+    <div class="actions"><button class="btn btn--primary" type="submit">Save PulsAnalys choice</button></div>
+  </form>
 </App>
 <script>
   // Show the regions, notes and the outside-EU acceptance that belong to the chosen provider.
@@ -178,5 +199,9 @@ const ackOk = !!curProvider && v.ai_region_ack === `${curProvider}:${curRegion}`
   .ack[hidden], .fld[hidden], small[hidden] { display: none; }
   .block__intro p + p { margin-top: 0.5rem; }
   .actions { display: flex; gap: 0.5rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
+  .set--extra { margin-top: 3rem; }
+  .prices { margin: 0; border-top: 1px solid var(--line); }
+  .prices > div { display: flex; justify-content: space-between; gap: 1rem; padding: 0.55rem 0; border-bottom: 1px solid var(--line); font-size: 0.875rem; }
+  .prices dd { margin: 0; color: var(--muted); text-align: right; }
   @media (max-width: 52rem) { .block { grid-template-columns: 1fr; gap: 1rem; } .row, .row3 { grid-template-columns: 1fr; } }
 </style>

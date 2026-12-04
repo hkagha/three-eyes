@@ -1,0 +1,36 @@
+---
+import Base from "../../layouts/Base.astro";
+import PageHero from "../../components/PageHero.astro";
+import Split from "../../components/Split.astro";
+import Rows from "../../components/Rows.astro";
+import CtaBand from "../../components/CtaBand.astro";
+import Icon from "../../components/Icon.astro";
+import { localePaths, type LocaleCode } from "../../i18n/locales";
+import { getCopy } from "../../content/copy";
+export const getStaticPaths = localePaths;
+const lang = Astro.params.lang as LocaleCode;
+const { t } = getCopy(lang);
+const c = t.pulsanalys;
+---
+<Base lang={lang} path="/pulsanalys/" title={c.title} description={c.description}>
+  <PageHero lang={lang} land="meadow" landSeed={4} label={c.label} heading={c.heading} lead={c.lead} art="birches" artSeed={21} />
+  <Split label={c.process.label} sticky art="basket">
+    <ol class="te-steps">
+      {c.process.steps.map((s) => <li><div class="te-stack" style="--te-stack-gap: var(--te-space-2)"><h3 class="te-h4">{s.title}</h3><p class="te-muted">{s.text}</p></div></li>)}
+    </ol>
+  </Split>
+  <Split label={c.where.label}>
+    <Rows rows={c.where.rows} />
+  </Split>
+  <Split label={c.use.label} surface="sunken">
+    <p class="te-lead">{c.use.text}</p>
+  </Split>
+  <Split label={c.about.label}>
+    <p class="te-lead">{c.about.text}</p>
+    <p class="more"><a class="te-arrow-link" href={c.about.link.path} rel="noopener"><span>{c.about.link.label}</span><Icon name="arrow-right" /></a></p>
+  </Split>
+  <CtaBand lang={lang} heading={c.contact.heading} text={c.contact.text} button={c.contact.button} secondary={c.contact.secondary} />
+</Base>
+<style>
+  .more { margin-top: 1.5rem; }
+</style>

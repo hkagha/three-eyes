@@ -18,7 +18,7 @@ export const en = {
   meta: {
     siteName: "Three Eyes",
     defaultDescription:
-      "Three Eyes verifies CVs, gives HR teams a hiring platform with verification built in, and recruits for companies. For employers and jobseekers in the Nordics, the Baltics and Poland.",
+      "Three Eyes verifies CVs, gives HR teams a hiring platform with verification built in, recruits for companies and offers PulsAnalys recruitment profiles. For employers and jobseekers in the Nordics, the Baltics and Poland.",
   },
 
   common: {
@@ -63,6 +63,7 @@ export const en = {
         links: [
           ["For agencies", "/platform/agencies/", "Verified shortlists and a client portal"],
           ["Recruitment and headhunting", "/recruitment/", "We find the people and check their CVs"],
+          ["PulsAnalys profiles", "/pulsanalys/", "What the role needs, and how a candidate works"],
           ["Pricing", "/pricing/", "Simple prices, shown in full"],
           ["Check a report code", "/verify/", "See a report a candidate shared with you"],
         ],
@@ -100,6 +101,7 @@ export const en = {
           ["Hiring platform", "/platform/"],
           ["For agencies", "/platform/agencies/"],
           ["Recruitment and headhunting", "/recruitment/"],
+          ["PulsAnalys profiles", "/pulsanalys/"],
           ["Pricing", "/pricing/"],
           ["Check a report code", "/verify/"],
         ],
@@ -132,7 +134,7 @@ export const en = {
     hero: {
       heading: "Hiring on verified facts.",
       label: "Three Eyes · Nordics, Baltics and Poland",
-      lead: "Three Eyes is an independent firm of people, working for employers and jobseekers. We verify CVs, provide hiring software to HR departments and recruit on behalf of companies. Software helps with the reading. People make every call.",
+      lead: "Three Eyes is an independent firm of people, working for employers and jobseekers. We verify CVs, provide hiring software to HR departments, recruit on behalf of companies and offer PulsAnalys recruitment profiles. Software helps with the reading. People make every call.",
       servicesLabel: "Our services",
       primary: "Verify my CV",
       secondary: "Hiring platform",
@@ -172,7 +174,7 @@ export const en = {
     },
     statement: {
       label: "What connects them",
-      text: "One standard behind all three. We check what a CV says with the people who can confirm it, and we keep the evidence.",
+      text: "One standard behind every service. We check what a CV says with the people who can confirm it, and we keep the evidence.",
       marks: ["standard", "evidence."],
     },
     pillars: {
@@ -207,7 +209,29 @@ export const en = {
           path: "/recruitment/",
           doc: { title: "Search · Head of Logistics", rows: [["Brief and profile", "Agreed", false], ["Search and interviews", "Done", false], ["Shortlist, CVs checked", "Sent", true]] },
         },
+        {
+          who: "For hiring teams",
+          name: "PulsAnalys profiles",
+          short: "Compare what the role needs with how a candidate works.",
+          text: "Recruitment profiles from our partner PulsAnalys, based on DISC. Your team describes the role, candidates answer a questionnaire, and the two are compared.",
+          link: "About PulsAnalys profiles",
+          path: "/pulsanalys/",
+          doc: { title: "Site manager · role profile", rows: [["Answers from the team", "6 of 6", true], ["Requirement profile", "Ready", true], ["Candidate A, person profile", "Compared", false]] },
+        },
       ] as { who: string; name: string; short: string; text: string; link: string; path: string; doc: { title: string; rows: [string, string, boolean][] } }[],
+    },
+    apart: {
+      label: "What sets us apart",
+      heading: "What the CV says, and how the person works.",
+      lead: "Most hiring compares CVs. We put two more things in front of the people who decide: every statement checked with its source, and a PulsAnalys profile that compares the candidate with what the team says the role needs.",
+      text: "PulsAnalys AB in Stockholm makes DISC-based profiles for people, teams and recruitment. Its recruitment profile is part of our own recruitment, and companies on our hiring platform can order it for any job.",
+      rows: [
+        ["What the CV says", "Checked with the source by a verifier"],
+        ["What the role needs", "A PulsAnalys recruitment profile, from the team's answers"],
+        ["How the candidate works", "A PulsAnalys person profile"],
+        ["Who decides", "Your hiring team, with all three in front of them"],
+      ],
+      link: "About PulsAnalys profiles",
     },
     sees: {
       heading: "The same report, wherever you meet the candidate",
@@ -228,6 +252,7 @@ export const en = {
       { who: "For jobseekers", name: "CV seal", text: "Have your CV checked once and share one report code with any employer.", path: "/cv-seal/" },
       { who: "For employers", name: "Hiring platform", text: "Post roles, review candidates and see which statements were confirmed. No fee until you hire.", path: "/platform/" },
       { who: "For hiring managers", name: "Recruitment", text: "We run the search with you, and every shortlisted CV arrives checked.", path: "/recruitment/" },
+      { who: "For hiring teams", name: "PulsAnalys profiles", text: "Compare what the role needs with how each candidate works, in our recruitment or on the platform.", path: "/pulsanalys/" },
     ],
     routes: [
       {
@@ -284,6 +309,16 @@ export const en = {
         ["Report languages", "Your CV's language and English"],
       ],
       link: "About the CV seal",
+    },
+    pulsFacts: {
+      heading: "PulsAnalys profiles",
+      text: "For hiring teams that want to compare the role with the candidate.",
+      rows: [
+        ["Based on", "DISC, by PulsAnalys AB, Stockholm"],
+        ["Ordered", "In our recruitment or on the platform"],
+        ["Price", "Set by PulsAnalys, shown before you order"],
+      ],
+      link: "About PulsAnalys profiles",
     },
     companies: {
       heading: "Hiring platform",

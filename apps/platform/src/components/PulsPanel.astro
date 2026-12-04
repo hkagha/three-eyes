@@ -1,0 +1,93 @@
+---
+/**
+ * PulsAnalys profiles for a candidate (person profile) or a job (recruitment profile).
+ * A paid option: PulsAnalys sets the price, the company confirms it, and the PDF result is kept here.
+ */
+import { PRODUCTS, money, type Product, type Order, type offer as offerFn } from "../lib/repo/pulsanalys";
+import { fmtDate } from "../lib/job-form";
+interface Props { product: Product; on: boolean; offer: Awaited<ReturnType<typeof offerFn>>; orders: Order[]; manage: boolean; admin: boolean; error?: string }
+const { product, on, offer, orders, manage, admin, error } = Astro.props;
+const info = PRODUCTS[product];
+const price = offer.prices[product];
+const canOrder = manage && on && offer.open && price?.amount_minor !== null && !orders.some((o) => o.status === "ordered");
+const STATUS: Record<Order["status"], [string, string]> = { ordered: ["Ordered", "st--wait"], delivered: ["Delivered", "st--ok"], cancelled: ["Cancelled", ""] };
+const kb = (n: number | null) => (n ? `${Math.max(1, Math.round(n / 1024))} KB` : "");
+const show = on || orders.length > 0;
+---
+{show && (
+<section class="pa" aria-labelledby="pa-h">
+  <div class="card">
+    <div class="card__head">
+      <h2 id="pa-h" class="h3">PulsAnalys {info.name.toLowerCase()}</h2>
+      <span class="muted small">Paid option · price set by PulsAnalys</span>
+    </div>
+    <p class="small">{info.text}</p>
+    {error && <p class="note note--err" role="alert">{error}</p>}
+    {orders.length > 0 && (
+      <ul class="orders" role="list">
+        {orders.map((o) => (
+          <li>
+            <div class="orders__top">
+              <span><b>{info.name}</b> · {money(o.amount_minor, o.currency)} · ordered {fmtDate(o.ordered_at)}{o.orderer && ` by ${o.orderer}`}</span>
+              <span class:list={["st", STATUS[o.status][1]]}>{STATUS[o.status][0]}</span>
+            </div>
+            {o.note && <p class="small muted">Note: {o.note}</p>}
+            {o.status === "delivered" && o.result_filename && (
+              <p class="small"><a href={`/app/pulsanalys/${o.id}`} target="_blank" rel="noopener">{o.result_filename}</a> · PDF, {kb(o.result_size)} · added {fmtDate(o.delivered_at!)}</p>
+            )}
+            {o.status === "ordered" && <p class="small muted">PulsAnalys has the order and will contact you to set it up. Add the PDF here when it arrives.</p>}
+            {manage && o.status !== "cancelled" && (
+              <div class="orders__act">
+                <form method="post" enctype="multipart/form-data" class="up">
+                  <input type="hidden" name="intent" value="pa-deliver" /><input type="hidden" name="order" value={o.id} />
+                  <label class="sr" for={`pdf-${o.id}`}>{o.status === "delivered" ? "Replace the PDF" : "PulsAnalys result (PDF)"}</label>
+                  <input id={`pdf-${o.id}`} type="file" name="pdf" accept=".pdf,application/pdf" required />
+                  <button class="btn btn--sm" type="submit">{o.status === "delivered" ? "Replace PDF" : "Add result"}</button>
+                </form>
+                {o.status === "ordered" && <form method="post"><input type="hidden" name="intent" value="pa-cancel" /><input type="hidden" name="order" value={o.id} /><button class="linkbtn" type="submit">Cancel order</button></form>}
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+    )}
+    {canOrder && (
+      <form method="post" class="order">
+        <input type="hidden" name="intent" value="pa-order" /><input type="hidden" name="product" value={product} />
+        <label for="pa-note" class="small">Note to PulsAnalys <span class="muted">(optional)</span></label>
+        <textarea id="pa-note" name="note" rows="2" maxlength="1000" placeholder={product === "recruitment" ? "Who will answer about the role, and when you need it" : "When you need it, and anything PulsAnalys should know"}></textarea>
+        <label class="confirm"><input type="checkbox" name="confirm" required /><span>Order for <strong>{money(price.amount_minor, price.currency)}</strong>, excl. VAT, invoiced to your company. {product === "person" ? "PulsAnalys receives the candidate's name and email address to send the questionnaire." : "PulsAnalys receives the job title and your note."}</span></label>
+        <button class="btn" type="submit">Order {info.name.toLowerCase()}</button>
+      </form>
+    )}
+    {manage && on && !offer.open && <p class="muted small">PulsAnalys has not set prices yet. Ordering opens when they have.</p>}
+    {!on && <p class="muted small">PulsAnalys profiles are off for your company. {admin ? <a href="/app/settings/#pa-h">Turn them on in Settings.</a> : "An admin can turn them on in Settings."}</p>}
+    <p class="meta">A profile describes behaviour and preferences. Use it to prepare questions and conversations, next to interviews and references, not as the sole reason to choose or turn down a candidate.</p>
+  </div>
+</section>
+)}
+<style>
+  .pa { margin: 0 0 2rem; }
+  .card { padding: 1rem 1.15rem; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); display: grid; gap: 0.7rem; }
+  .card__head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
+  .h3 { font-size: 0.9375rem; font-weight: 600; }
+  .small { font-size: 0.8125rem; }
+  .muted { color: var(--muted); }
+  .meta { font-size: 0.75rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 0.6rem; }
+  .note { font-size: 0.8125rem; padding: 0.5rem 0.7rem; border-radius: 6px; }
+  .note--err { background: var(--te-clay-50); color: var(--te-clay-600); }
+  .orders { list-style: none; padding: 0; margin: 0; display: grid; }
+  .orders li { padding: 0.7rem 0; border-top: 1px solid var(--line); display: grid; gap: 0.35rem; }
+  .orders__top { display: flex; justify-content: space-between; gap: 0.75rem; font-size: 0.8125rem; align-items: start; }
+  .orders__top b { font-weight: 500; }
+  .orders__act { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
+  .up { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; font-size: 0.8125rem; }
+  .order { display: grid; gap: 0.5rem; max-width: 40rem; }
+  .order textarea { width: 100%; font: inherit; font-size: 0.875rem; padding: 0.5rem 0.6rem; border: 1px solid var(--line-strong, var(--line)); border-radius: 6px; background: #fff; }
+  .confirm { display: grid; grid-template-columns: auto 1fr; gap: 0.5rem; font-size: 0.8125rem; align-items: start; }
+  .confirm input { margin-top: 0.2rem; }
+  .order .btn { justify-self: start; }
+  .btn--sm { height: 1.75rem; padding-inline: 0.65rem; font-size: 0.75rem; }
+  .linkbtn { background: none; border: 0; padding: 0; font: inherit; font-size: 0.8125rem; color: var(--muted); text-decoration: underline; cursor: pointer; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+</style>

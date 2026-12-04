@@ -3,6 +3,7 @@
  * they have an open application, or if they were hired. The clock runs from their last
  * activity (added, moved, noted, tagged, or a new CV). Runs once a day from the Worker's cron.
  */
+import { forgetCandidateStmts } from "./pulsanalys";
 import type { Db, Stmt } from "../db";
 import type { Files } from "../files";
 import { auditStmt } from "./audit";
@@ -29,10 +30,11 @@ export async function upcomingDeletions(db: Db, companyId: string, days = 30) {
 export async function deleteCandidate(db: Db, files: Files, companyId: string, candidateId: string, reason: string, actor: string | null = null) {
   const docs = await db.prepare("SELECT storage_key FROM cv_documents WHERE candidate_id = ? AND company_id = ?").bind(candidateId, companyId).all<{ storage_key: string }>();
   for (const d of docs.results) await files.delete(d.storage_key);
+  const pa = await forgetCandidateStmts(db, files, companyId, candidateId);
   const del = (table: string): Stmt => db.prepare(`DELETE FROM ${table} WHERE candidate_id = ? AND company_id = ?`).bind(candidateId, companyId);
   await db.batch([
     db.prepare("DELETE FROM candidate_search WHERE candidate_id = ?").bind(candidateId),
-    del("dd_findings"), del("dd_reports"), del("candidate_analysis"), del("ai_jobs"), del("candidate_consents"),
+    ...pa, del("dd_findings"), del("dd_reports"), del("candidate_analysis"), del("ai_jobs"), del("candidate_consents"),
     // The AI log keeps that an operation happened, not its content about the person.
     db.prepare("UPDATE ai_operations SET candidate_id = NULL, output = NULL WHERE candidate_id = ? AND company_id = ?").bind(candidateId, companyId),
     del("candidate_tags"), del("candidate_notes"), del("cv_lines"), del("cv_documents"), del("applications"),

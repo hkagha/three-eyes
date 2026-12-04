@@ -52,6 +52,15 @@ const code = h.routes[2];
     </div>
   </Split>
 
+  <Split id="apart" label={h.apart.label} heading={h.apart.heading} art="birches" artSeed={33} surface="sunken">
+    <div class="people">
+      <p class="te-lead">{h.apart.lead}</p>
+      <p class="people__p">{h.apart.text}</p>
+      <Rows rows={h.apart.rows} />
+      <a class="text-link" href={href(lang, "/pulsanalys/")}>{h.apart.link}</a>
+    </div>
+  </Split>
+
   <ScrollStatement label={h.statement.label} text={h.statement.text} marks={h.statement.marks} art="lake" />
 
   <section class="detail" aria-labelledby="detail-h">
@@ -103,6 +112,7 @@ const code = h.routes[2];
           { c: h.seal, path: "/cv-seal/" },
           { c: h.companies, path: "/platform/" },
           { c: h.recruitmentFacts, path: "/recruitment/" },
+          { c: h.pulsFacts, path: "/pulsanalys/" },
         ].map(({ c, path }) => (
           <div class="fact">
             <h2 class="fact__title">{c.heading}</h2>
@@ -158,19 +168,26 @@ const code = h.routes[2];
   .svc__list a:hover svg { transform: translateX(4px); }
   .svc__list a:focus-visible { outline: 2px solid var(--te-moss-600); outline-offset: 4px; }
   @media (min-width: 56rem) {
-    .svc__list { grid-template-columns: repeat(3, 1fr); }
-    .svc__list li + li a { padding-left: 2rem; border-left: 1px solid var(--te-border); }
-    .svc__list a { border-bottom: 0; padding-right: 3.5rem; }
+    .svc__list { grid-template-columns: repeat(2, 1fr); }
+    .svc__list li:nth-child(even) a { padding-left: 2rem; border-left: 1px solid var(--te-border); }
+    .svc__list a { padding-right: 3.5rem; }
     .svc__list svg { right: 1.5rem; }
+  }
+  @media (min-width: 80rem) {
+    .svc__list { grid-template-columns: repeat(4, 1fr); }
+    .svc__list li + li a { padding-left: 2rem; border-left: 1px solid var(--te-border); }
+    .svc__list a { border-bottom: 0; }
   }
 
   .people { display: grid; gap: 1.5rem; }
   .people__p { color: var(--te-text-muted); max-width: 46ch; font-size: 1.0625rem; line-height: 1.6; }
   .people :global(.te-rows) { margin-top: 1rem; }
+  .people .text-link { margin-top: 0.5rem; justify-self: start; }
   .detail { padding-block: var(--te-section); border-top: 1px solid var(--te-border); }
   .detail__title { margin-bottom: clamp(2.5rem, 2rem + 2vw, 4rem); }
   .pillars { list-style: none; padding: 0; display: grid; gap: 3rem; }
-  @media (min-width: 56rem) { .pillars { grid-template-columns: repeat(3, 1fr); gap: 2rem; } }
+  @media (min-width: 56rem) { .pillars { grid-template-columns: repeat(2, 1fr); gap: 3rem 2rem; } }
+  @media (min-width: 80rem) { .pillars { grid-template-columns: repeat(4, 1fr); gap: 2rem; } }
   .pillar a { display: flex; flex-direction: column; gap: 0.5rem; height: 100%; color: var(--te-navy-900); text-decoration: none; }
   .pillar__desk { background-color: var(--te-birch-100); background-image: var(--te-grain); border-radius: 14px; padding: 1.5rem; margin-bottom: 1rem; transition: background 0.4s; }
   .pillar__paper { display: grid; background: #fff; box-shadow: 0 1px 2px rgb(27 42 65 / 0.06), 0 18px 36px -20px rgb(27 42 65 / 0.3); font-size: 0.75rem; transition: transform 0.5s var(--te-ease-reveal); }
@@ -208,7 +225,7 @@ const code = h.routes[2];
   .fact__rows > div { display: flex; justify-content: space-between; gap: 1.25rem; padding-block: 0.8rem; border-bottom: 1px solid var(--te-border); font-size: 0.875rem; }
   .fact__rows dd { margin: 0; color: var(--te-text-muted); text-align: right; }
   .fact .text-link { margin-top: auto; padding-top: 1.5rem; align-self: flex-start; }
-  @media (min-width: 64rem) { .facts__grid { grid-template-columns: repeat(3, 1fr); column-gap: 4rem; } }
+  @media (min-width: 64rem) { .facts__grid { grid-template-columns: repeat(2, 1fr); column-gap: 5rem; } }
 
   .code { padding-block: clamp(3rem, 2rem + 3vw, 5rem); border-top: 1px solid var(--te-border); }
   .code__grid { display: grid; gap: 1.5rem; align-items: end; }

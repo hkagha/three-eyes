@@ -282,9 +282,10 @@ export const enPages = {
       ],
     },
     pulsanalys: {
-      label: "Team fit",
-      heading: "PulsAnalys profiles, in the candidate's file.",
-      text: "Order a PulsAnalys recruitment profile for a candidate and the result is added to their profile, where your team can read it next to the interview notes.",
+      label: "PulsAnalys profiles",
+      heading: "What the role needs, next to how a candidate works.",
+      text: "Order a PulsAnalys recruitment profile for a job, and person profiles for the candidates you shortlist. It's a paid option, priced by PulsAnalys and shown before you confirm. Results are kept as PDFs in the job and in the candidate's file, next to the interview notes.",
+      link: { label: "About PulsAnalys profiles", path: "/pulsanalys/" } as Cta,
     },
     compliance: {
       label: "Security and compliance",
@@ -468,6 +469,11 @@ export const enPages = {
       ],
       cta: { label: "Verify my CV", path: "/cv-seal/" } as Cta,
     },
+    pulsanalys: {
+      label: "PulsAnalys profiles",
+      text: "Priced per profile by PulsAnalys. You see the price before you order, in our recruitment or on the platform.",
+      link: { label: "About PulsAnalys profiles", path: "/pulsanalys/" } as Cta,
+    },
     recruitment: {
       label: "Recruitment and headhunting",
       text: "Retained, contingency or fixed fee, agreed per assignment.",
@@ -494,8 +500,9 @@ export const enPages = {
       label: "How we work",
       steps: [
         { title: "Brief", text: "We agree the role, the profile and the timeline with you." },
+        { title: "Role profile", text: "If you want one, your team describes the role in a PulsAnalys recruitment profile. It becomes the picture we search against." },
         { title: "Search", text: "We search our network, the Three Eyes talent pool and the market." },
-        { title: "Verified shortlist", text: "You get a shortlist where each candidate's CV has been checked." },
+        { title: "Verified shortlist", text: "You get a shortlist where each candidate's CV has been checked, with their PulsAnalys profile if you asked for one." },
         { title: "Interviews", text: "We run first interviews and set up the rest with you." },
         { title: "Hire", text: "We support the offer and stay in touch through the first months." },
       ],
@@ -516,6 +523,49 @@ export const enPages = {
       heading: "Tell us about the role",
       text: "Tell us the role, the location and when you need the person to start.",
       button: { label: "Contact us", path: "/about/#contact" } as Cta,
+    },
+  },
+
+  pulsanalys: {
+    title: "PulsAnalys recruitment profiles · Three Eyes",
+    description: "Three Eyes offers PulsAnalys recruitment profiles: your team describes the role, candidates answer a DISC-based questionnaire, and the two are compared. In our recruitment and on our hiring platform.",
+    label: "PulsAnalys profiles",
+    heading: "What the role needs, and how a candidate works.",
+    lead: "Three Eyes offers the recruitment profile from PulsAnalys, a Stockholm company behind DISC-based behaviour profiles. We use it in our own recruitment, and companies on our hiring platform can order it for any job.",
+    process: {
+      label: "How it works",
+      steps: [
+        { title: "The team describes the role", text: "Each person who will work with the new hire answers how they see the role." },
+        { title: "One requirement profile", text: "PulsAnalys combines the answers into one picture of the strengths and drives the role needs. The team checks it against its goals before the search starts." },
+        { title: "The candidate's person profile", text: "Shortlisted candidates answer a questionnaire. Their profile shows their strengths and how they tend to act and adapt at work." },
+        { title: "Compared side by side", text: "The requirement profile and each candidate's profile are compared, showing strengths and areas to develop. Your team uses it to prepare the interviews." },
+      ],
+    },
+    where: {
+      label: "Where you get it",
+      rows: [
+        ["In our recruitment", "Part of the assignment when you ask for it"],
+        ["On the hiring platform", "A paid option on any job or candidate"],
+        ["Price", "Set by PulsAnalys, shown before you order"],
+        ["Results", "A PDF in the job or the candidate's file"],
+        ["Questionnaire languages", "[REAL DATA NEEDED: languages from PulsAnalys]"],
+        ["Time for the candidate", "[REAL DATA NEEDED: from PulsAnalys]"],
+      ],
+    },
+    use: {
+      label: "How we use it",
+      text: "A profile describes behaviour and preferences. We use it to prepare better questions and conversations, next to interviews, references and the checked CV. It is never the only reason to choose or turn down a candidate.",
+    },
+    about: {
+      label: "About PulsAnalys",
+      text: "PulsAnalys AB is based in Stockholm. Besides the recruitment profile, it makes person, team and 360 profiles, and runs courses in working with DISC.",
+      link: { label: "pulsanalys.se", path: "https://pulsanalys.se/" } as Cta,
+    },
+    contact: {
+      heading: "Add a role profile to your next hire",
+      text: "Tell us the role and who will work with the new hire. We'll set up the profile with PulsAnalys.",
+      button: { label: "Contact us", path: "/about/#contact" } as Cta,
+      secondary: { label: "The hiring platform", path: "/platform/" } as Cta,
     },
   },
 
@@ -629,7 +679,7 @@ export const enPages = {
     },
     partners: {
       heading: "Partners",
-      text: "We work with PulsAnalys, whose recruitment profiles are part of the hiring platform. [REAL DATA NEEDED: approved partner description]",
+      text: "We work with PulsAnalys AB in Stockholm. Its recruitment profile is our fourth service, in our own recruitment and on the hiring platform. [REAL DATA NEEDED: partner description approved by PulsAnalys]",
     },
     values: {
       heading: "How we work",

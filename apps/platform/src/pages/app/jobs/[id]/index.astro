@@ -9,6 +9,8 @@ import { canManageJobs, ROLE_LABEL } from "../../../../lib/scope";
 import { jobTeam, listMembers, addToJob, removeFromJob, inviteMember } from "../../../../lib/repo/people";
 import { labels, fmtDate, ago } from "../../../../lib/job-form";
 import { getSettings } from "../../../../lib/repo/settings";
+import PulsPanel from "../../../../components/PulsPanel.astro";
+import { handlePulsForm, pulsPanelData } from "../../../../lib/pulsanalys-form";
 import { enableJobEmail, disableJobEmail, intakeAddress } from "../../../../lib/repo/intake";
 const s = scopeOf(Astro.locals.session)!;
 const id = Astro.params.id!;
@@ -20,10 +22,14 @@ let addValues = { name: "", email: "", headline: "" };
 let flash = Astro.url.searchParams.get("error") ?? "";
 let teamEmail = "";
 let teamError = "";
+let paError = "";
 if (Astro.request.method === "POST" && manage) {
   const f = await Astro.request.formData();
   const action = str(f.get("_action"));
   try {
+    const pr = await handlePulsForm(f, s, { jobId: id });
+    if (pr?.error) paError = pr.error;
+    else if (pr) return Astro.redirect(`/app/jobs/${id}/#pa-h`, 303);
     if (action === "publish" || action === "close" || action === "reopen") {
       await setJobStatus(db(), s, id, action === "close" ? "closed" : "published");
       return Astro.redirect(`/app/jobs/${id}/`, 303);
@@ -52,6 +58,7 @@ if (Astro.request.method === "POST" && manage) {
   job = (await getJob(db(), s, id))!;
 }
 const cards = await pipeline(db(), s, id);
+const paData = await pulsPanelData(s, { jobId: id });
 const set = await getSettings(db(), s.companyId);
 const intakeCode = (job as unknown as { intake_code: string | null }).intake_code;
 const team = await jobTeam(db(), s, id);
@@ -202,6 +209,7 @@ const salary = job.salary_min || job.salary_max ? `${job.salary_currency ?? ""} 
       <div class="dlg__act"><button class="btn btn--primary" value="ok">Confirm hire</button><button class="btn btn--ghost" value="cancel" formnovalidate>Cancel</button></div>
     </form>
   </dialog>
+  <div class="pa-wrap"><PulsPanel product="recruitment" on={paData.on} offer={paData.offer} orders={paData.orders} manage={manage} admin={s.role === "admin"} error={paError} /></div>
 </App>
 
 <script>
@@ -267,6 +275,7 @@ const salary = job.salary_min || job.salary_max ? `${job.salary_currency ?? ""} 
 </script>
 
 <style>
+  .pa-wrap { margin-top: 2rem; }
   .team { border-block: 1px solid var(--line); margin: 0 0 1.25rem; }
   .team > summary { display: flex; align-items: center; gap: 0.75rem; padding: 0.6rem 0; cursor: pointer; list-style: none; font-size: 0.8125rem; }
   .team > summary::-webkit-details-marker { display: none; }

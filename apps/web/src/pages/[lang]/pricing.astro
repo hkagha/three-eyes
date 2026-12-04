@@ -32,6 +32,10 @@ const plans = [c.platform, c.seal];
     <p class="te-lead">{c.recruitment.text}</p>
     <p class="more"><a class="te-arrow-link" href={href(lang, c.recruitment.link.path)}><span>{c.recruitment.link.label}</span><Icon name="arrow-right" /></a></p>
   </Split>
+  <Split label={c.pulsanalys.label}>
+    <p class="te-lead">{c.pulsanalys.text}</p>
+    <p class="more"><a class="te-arrow-link" href={href(lang, c.pulsanalys.link.path)}><span>{c.pulsanalys.link.label}</span><Icon name="arrow-right" /></a></p>
+  </Split>
   <Split heading={c.hireDefinition.heading}>
     <p class="te-lead">{c.hireDefinition.text}</p>
     <div class="more"><Faq items={c.faq} /></div>

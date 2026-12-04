@@ -1,0 +1,93 @@
+---
+import Art from "@three-eyes/design-system/art/Art.astro";
+import App from "../../layouts/App.astro";
+import { db, files } from "../../lib/env";
+import { staffOf, str } from "../../lib/scope-from";
+import { fmtDate } from "../../lib/job-form";
+import * as pa from "../../lib/repo/pulsanalys";
+const st = staffOf(Astro.locals.session)!;
+if (st.role !== "super_admin") return new Response("Not found", { status: 404 });
+let errors: Record<string, string> = {};
+let flash = "";
+if (Astro.request.method === "POST") {
+  const f = await Astro.request.formData();
+  const intent = str(f.get("intent"));
+  if (intent === "prices") {
+    const r = await pa.savePrices(db(), st, { contact: str(f.get("contact")), currency: str(f.get("currency")), person: str(f.get("person")), recruitment: str(f.get("recruitment")) });
+    if ("errors" in r) errors = r.errors!;
+    else return Astro.redirect("/staff/pulsanalys/?saved=1", 303);
+  } else if (intent === "billed") {
+    await pa.markBilled(db(), st, str(f.get("order")));
+    return Astro.redirect("/staff/pulsanalys/#orders", 303);
+  } else if (intent === "deliver") {
+    const file = f.get("pdf");
+    const r = file instanceof File ? await pa.deliver(db(), files(), { staff: st }, str(f.get("order")), { name: file.name, bytes: new Uint8Array(await file.arrayBuffer()) }) : { error: "Choose the PDF to add." };
+    if ("error" in r) flash = r.error!;
+    else return Astro.redirect("/staff/pulsanalys/#orders", 303);
+  }
+}
+const o = await pa.offer(db());
+const orders = await pa.allOrders(db(), st);
+const amt = (m: number | null) => (m === null ? "" : String(m / 100));
+const toBill = orders.filter((x) => x.status === "delivered" && !x.billed_at);
+const totals = toBill.reduce<Record<string, number>>((m, x) => ((m[x.currency] = (m[x.currency] ?? 0) + x.amount_minor), m), {});
+const STATUS: Record<string, [string, string]> = { ordered: ["Ordered", "st--wait"], delivered: ["Delivered", "st--ok"], cancelled: ["Cancelled", ""] };
+---
+<App title="PulsAnalys" active="PulsAnalys" area="staff" crumbs={[["PulsAnalys"]]}>
+  <div class="page-head"><div><h1>PulsAnalys</h1><p>Prices set by PulsAnalys, and every order placed through the platform, Three Eyes' own included.</p></div></div>
+  {Astro.url.searchParams.get("saved") && <p class="flash" role="status">Saved. Companies see the new prices on their next order.</p>}
+  {flash && <p class="flash flash--err" role="alert">{flash}</p>}
+
+  <form method="post" class="prices paper" novalidate>
+    <input type="hidden" name="intent" value="prices" />
+    <h2 class="h">Prices and order address</h2>
+    <p class="muted small">Enter the prices PulsAnalys has set, excluding VAT. Leave a price empty to stop offering that profile. Orders are emailed to the address below.</p>
+    <div class="grid">
+      <label class="fld"><span>Orders go to</span><input name="contact" type="email" value={o.contact} placeholder="The address PulsAnalys gives you" />{errors.contact && <em class="err">{errors.contact}</em>}</label>
+      <label class="fld"><span>Currency</span><input name="currency" value={o.prices.person?.currency ?? "SEK"} maxlength="3" />{errors.currency && <em class="err">{errors.currency}</em>}</label>
+      <label class="fld"><span>Recruitment profile, per job</span><input name="recruitment" inputmode="decimal" value={amt(o.prices.recruitment?.amount_minor ?? null)} placeholder="Not offered" />{errors.recruitment && <em class="err">{errors.recruitment}</em>}</label>
+      <label class="fld"><span>Person profile, per candidate</span><input name="person" inputmode="decimal" value={amt(o.prices.person?.amount_minor ?? null)} placeholder="Not offered" />{errors.person && <em class="err">{errors.person}</em>}</label>
+    </div>
+    <button class="btn btn--primary" type="submit">Save prices</button>
+  </form>
+
+  <h2 class="h" id="orders">Orders</h2>
+  {toBill.length > 0 && <p class="small">To invoice: {toBill.length} delivered, {Object.entries(totals).map(([c, m]) => pa.money(m, c)).join(" + ")} excl. VAT.</p>}
+  {orders.length === 0 ? <div class="empty"><Art name="basket" size="small" seed={79} /><b>No orders yet</b><span>Orders appear here when a company orders a profile.</span></div> : (
+    <table class="tbl paper">
+      <thead><tr><th scope="col">Order</th><th scope="col">Company</th><th scope="col">Status</th><th scope="col" class="num">Price</th><th scope="col">Result</th><th scope="col">Invoiced</th></tr></thead>
+      <tbody>
+        {orders.map((x) => (
+          <tr>
+            <th scope="row"><b>{pa.PRODUCTS[x.product].name}</b><span>{x.subject} · {fmtDate(x.ordered_at)}{x.orderer && ` · ${x.orderer}`}</span></th>
+            <td>{x.company}</td>
+            <td><span class:list={["st", STATUS[x.status][1]]}>{STATUS[x.status][0]}</span></td>
+            <td class="num">{pa.money(x.amount_minor, x.currency)}</td>
+            <td>
+              {x.result_filename ? <a href={`/app/pulsanalys/${x.id}`} target="_blank" rel="noopener">{x.result_filename}</a> : x.status === "ordered" ? (
+                <form method="post" enctype="multipart/form-data" class="up"><input type="hidden" name="intent" value="deliver" /><input type="hidden" name="order" value={x.id} />
+                  <label class="sr" for={`pdf-${x.id}`}>Result PDF</label><input id={`pdf-${x.id}`} type="file" name="pdf" accept=".pdf,application/pdf" required /><button class="btn btn--sm" type="submit">Add</button></form>
+              ) : "None"}
+            </td>
+            <td>{x.billed_at ? fmtDate(x.billed_at) : x.status === "delivered" ? <form method="post"><input type="hidden" name="intent" value="billed" /><input type="hidden" name="order" value={x.id} /><button class="btn btn--sm" type="submit">Mark invoiced</button></form> : ""}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )}
+</App>
+<style>
+  .prices { display: grid; gap: 1rem; padding: 1.25rem; margin-bottom: 2.5rem; max-width: 52rem; border: 1px solid var(--line); border-radius: 10px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  .fld { display: grid; gap: 0.3rem; font-size: 0.8125rem; }
+  .fld input { font: inherit; font-size: 0.875rem; padding: 0.5rem 0.6rem; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+  .err { color: var(--te-clay-600); font-style: normal; }
+  .small { font-size: 0.8125rem; margin-bottom: 1rem; }
+  .muted { color: var(--muted); }
+  .prices .btn { justify-self: start; }
+  .h { margin-bottom: 0.75rem; }
+  .up { display: flex; gap: 0.4rem; align-items: center; font-size: 0.75rem; }
+  .btn--sm { height: 1.75rem; padding-inline: 0.65rem; font-size: 0.75rem; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  @media (max-width: 52rem) { .grid { grid-template-columns: 1fr; } }
+</style>
