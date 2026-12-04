@@ -21,7 +21,7 @@ if (!dead && Astro.request.method === "POST" && s) {
 const where = inv?.staff_role ? "Three Eyes" : inv?.company_name ?? "";
 const as = inv?.staff_role ? (inv.staff_role === "super_admin" ? "super admin" : "CV checker on the verification desk") : inv?.role ? `${ROLE_LABEL[inv.role].toLowerCase()}${inv.job_title ? ` on the job “${inv.job_title}”` : ""}` : "";
 ---
-<Public title="Invitation">
+<Public art="birches" artSeed={8} title="Invitation">
   <div class="form">
     {dead ? (
       <>

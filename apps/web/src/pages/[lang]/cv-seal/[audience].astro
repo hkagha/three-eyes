@@ -17,7 +17,7 @@ const a = t.sealAudiences[audience];
 const s = t.sealAudiences.shared;
 ---
 <Base lang={lang} path={`/cv-seal/${audience}/`} title={a.title}>
-  <PageHero lang={lang} label={a.label} heading={a.heading} lead={a.lead} cta={s.cta} note={s.priceLine} />
+  <PageHero lang={lang} label={a.label} heading={a.heading} lead={a.lead} cta={s.cta} note={s.priceLine} art="runestone" artSeed={a.heading.length} />
   <Split>
     <Rows rows={a.points} stacked />
   </Split>

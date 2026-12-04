@@ -1,4 +1,5 @@
 ---
+import Art from "@three-eyes/design-system/art/Art.astro";
 import App from "../../../../layouts/App.astro";
 import { db } from "../../../../lib/env";
 import { getJob, setJobStatus } from "../../../../lib/repo/jobs";
@@ -148,7 +149,7 @@ const salary = job.salary_min || job.salary_max ? `${job.salary_currency ?? ""} 
   )}
 
   {cards.length === 0 ? (
-    <div class="empty">
+    <div class="empty"><Art name="basket" size="small" seed={73} />
       <b>No candidates yet</b>
       <span>{job.status === "draft" ? "Publish the job to start receiving applications, or add a candidate yourself." : "Applications appear here as they arrive."}</span>
     </div>

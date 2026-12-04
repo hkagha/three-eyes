@@ -1,4 +1,5 @@
 ---
+import Art from "@three-eyes/design-system/art/Art.astro";
 import App from "../../layouts/App.astro";
 import { db } from "../../lib/env";
 import { staffOf } from "../../lib/scope-from";
@@ -22,7 +23,7 @@ const status = (c: (typeof list)[number]) => c.kind === "internal" ? "Three Eyes
 ---
 <App title="Companies" active="Companies" area="staff" crumbs={[["Companies"]]}>
   <div class="page-head"><div><h1>Companies</h1><p>{list.filter((c) => c.kind === "customer").length} customer workspaces · {trials} on trial</p></div></div>
-  {list.length === 0 ? <div class="empty"><b>No companies yet</b><span>Companies appear here when they start a trial.</span></div> : (
+  {list.length === 0 ? <div class="empty"><Art name="basket" size="small" seed={78} /><b>No companies yet</b><span>Companies appear here when they start a trial.</span></div> : (
     <table class="tbl paper">
       <thead><tr><th scope="col">Company</th><th scope="col">Status</th><th scope="col" class="num">People</th><th scope="col" class="num">Live jobs</th><th scope="col" class="num">Applications</th><th scope="col">Last active</th></tr></thead>
       <tbody>

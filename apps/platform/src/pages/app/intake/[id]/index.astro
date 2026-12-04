@@ -1,4 +1,5 @@
 ---
+import Art from "@three-eyes/design-system/art/Art.astro";
 import App from "../../../../layouts/App.astro";
 import { db, files } from "../../../../lib/env";
 import { scopeOf, str } from "../../../../lib/scope-from";
@@ -43,7 +44,7 @@ const kb = (n: number) => `${Math.max(1, Math.round(n / 1024))} KB`;
   {unopened.length > 0 && (
     <p class="flash" role="status" data-unpack={JSON.stringify(unopened.map((i) => i.id))}>Opening {unopened.length} new {unopened.length === 1 ? "email" : "emails"} and reading the attached CVs…</p>
   )}
-  {items.length === 0 && failed.length === 0 && <div class="empty"><b>Everything here has been reviewed</b><a class="btn" href="/app/intake/">Back to intake</a></div>}
+  {items.length === 0 && failed.length === 0 && <div class="empty"><Art name="basket" size="small" seed={77} /><b>Everything here has been reviewed</b><a class="btn" href="/app/intake/">Back to intake</a></div>}
 
   {ready.length > 0 && (
     <form method="post" novalidate class="rev">

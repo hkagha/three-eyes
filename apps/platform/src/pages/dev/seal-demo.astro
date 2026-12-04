@@ -27,7 +27,7 @@ if (Astro.request.method === "POST") {
   return Astro.redirect(`/staff/cases/${id}/`, 303);
 }
 ---
-<Public title="Demo case">
+<Public art={false} title="Demo case">
   <form class="form" method="post" enctype="multipart/form-data">
     <h1>Open a demo CV seal case</h1>
     <label>Jobseeker name <input name="name" value="Elin Sandgren" /></label>

@@ -17,7 +17,7 @@ if (Astro.request.method === "POST") {
   errors = r.errors;
 }
 ---
-<Public title="Who is viewing">
+<Public art="runestone" artSeed={14} title="Who is viewing">
   <form class="form" method="post" novalidate>
     <h1>{existing ? "Check your details" : "Tell us who is viewing"}</h1>
     <p>The candidate sees which company opened their report and when. You're signed in as {s.email}.</p>

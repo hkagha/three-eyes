@@ -1,4 +1,5 @@
 ---
+import Art from "@three-eyes/design-system/art/Art.astro";
 import App from "../../layouts/App.astro";
 import { db } from "../../lib/env";
 import { listJobs } from "../../lib/repo/jobs";
@@ -26,7 +27,7 @@ const first = (sess.name ?? "").split(" ")[0];
   <section class="sec">
     <h2>Your jobs</h2>
     {jobs.length === 0 ? (
-      <div class="empty"><b>Start with your first job</b><span>Write the ad, publish it to your career page, and candidates arrive here with their CV lines ready to check.</span><a class="btn btn--primary" href="/app/jobs/new/">Create a job</a></div>
+      <div class="empty"><Art name="basket" size="small" seed={71} /><b>Start with your first job</b><span>Write the ad, publish it to your career page, and candidates arrive here with their CV lines ready to check.</span><a class="btn btn--primary" href="/app/jobs/new/">Create a job</a></div>
     ) : (
       <ul class="jl" role="list">
         {jobs.slice(0, 6).map((j) => <li><a href={`/app/jobs/${j.id}/`}><b>{j.title}</b><span>{j.active_count} active · {j.status}</span></a></li>)}

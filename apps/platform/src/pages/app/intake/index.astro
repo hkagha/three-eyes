@@ -1,4 +1,5 @@
 ---
+import Art from "@three-eyes/design-system/art/Art.astro";
 import App from "../../../layouts/App.astro";
 import { db } from "../../../lib/env";
 import { scopeOf } from "../../../lib/scope-from";
@@ -19,7 +20,7 @@ const saved = Astro.url.searchParams.get("saved");
   </div>
   {saved && <p class="flash" role="status">{saved}</p>}
   {batches.length === 0 ? (
-    <div class="empty"><b>Nothing waiting</b><span>{set.intake_email ? "Uploaded CVs and CVs emailed to a job's address appear here for review." : "Uploaded CVs appear here for review."}</span></div>
+    <div class="empty"><Art name="basket" size="small" seed={76} /><b>Nothing waiting</b><span>{set.intake_email ? "Uploaded CVs and CVs emailed to a job's address appear here for review." : "Uploaded CVs appear here for review."}</span></div>
   ) : (
     <table class="tbl paper">
       <thead><tr><th scope="col">From</th><th scope="col">Going to</th><th scope="col" class="num">CVs</th><th scope="col">Arrived</th><th scope="col"><span class="sr">Action</span></th></tr></thead>

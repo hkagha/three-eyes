@@ -4,12 +4,16 @@
  * through the viewport. Uses the variable weight axis. Static and fully dark under
  * reduced motion or without JavaScript.
  */
+import Art from "@three-eyes/design-system/art/Art.astro";
+import type { SceneName } from "@three-eyes/design-system/art/scenes";
 interface Props {
   label: string;
   text: string;
   marks?: string[];
+  /** An illustration that draws itself as the statement is read. */
+  art?: SceneName;
 }
-const { label, text, marks = [] } = Astro.props;
+const { label, text, marks = [], art } = Astro.props;
 const marked = new Set(marks);
 const words = text.split(" ");
 ---
@@ -20,6 +24,7 @@ const words = text.split(" ");
       <span class="te-visually-hidden">{text}</span>
       {words.map((w) => <><span class:list={["w", { "w--mark": marked.has(w) }]} aria-hidden="true">{w}</span>{" "}</>)}
     </p>
+    {art && <div class="stmt__art"><Art name={art} size="side" track="[data-stmt]" /></div>}
   </div>
 </section>
 
@@ -58,5 +63,8 @@ const words = text.split(" ");
   @media (min-width: 64rem) {
     .stmt__inner { grid-template-columns: 12rem 1fr; align-items: start; }
     .stmt__side { padding-top: 1.4rem; }
+    .stmt:has(.stmt__art) .stmt__inner { grid-template-columns: 12rem minmax(0, 1fr) minmax(14rem, 22rem); align-items: center; }
   }
+  .stmt__art { width: 100%; max-width: 18rem; justify-self: center; }
+  @media (max-width: 63.99rem) { .stmt__art { max-width: 14rem; justify-self: start; } }
 </style>

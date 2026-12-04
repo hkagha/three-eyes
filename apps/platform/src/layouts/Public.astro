@@ -2,8 +2,10 @@
 import "@three-eyes/design-system/styles.css";
 import "@three-eyes/design-system/app.css";
 import Logo from "../components/Logo.astro";
-interface Props { title: string }
-const { title } = Astro.props;
+import Art from "@three-eyes/design-system/art/Art.astro";
+import type { SceneName } from "@three-eyes/design-system/art/scenes";
+interface Props { title: string; art?: SceneName | false; artSeed?: number }
+const { title, art = "lake", artSeed } = Astro.props;
 ---
 <!doctype html>
 <html lang="en" data-theme="light">
@@ -16,13 +18,20 @@ const { title } = Astro.props;
   </head>
   <body class="app pub">
     <header class="pub__top"><a href="/"><Logo /></a></header>
-    <main id="main" class="pub__main"><slot /></main>
+    <main id="main" class:list={["pub__main", { "pub__main--art": art }]}><div class="pub__slot"><slot /></div>{art && <div class="pub__art"><Art name={art} seed={artSeed} /></div>}</main>
     <footer class="pub__foot">Your data is stored in the EU.</footer>
     <style is:global>
       .pub { display: flex; flex-direction: column; min-height: 100vh; }
       .pub__top { padding: 1.5rem 2rem; }
       .pub__top a { color: var(--ink); text-decoration: none; }
       .pub__main { flex: 1; display: grid; place-items: start center; padding: clamp(2rem, 1rem + 6vh, 6rem) 1.25rem 3rem; }
+      .pub__slot { display: contents; }
+      .pub__art { display: none; }
+      @media (min-width: 64rem) {
+        .pub__main--art { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4rem; place-items: center; max-width: 76rem; width: 100%; margin-inline: auto; }
+        .pub__main--art .pub__slot { display: grid; justify-items: end; }
+        .pub__art { display: block; width: 100%; max-width: 30rem; justify-self: start; }
+      }
       .pub__foot { padding: 1.5rem 2rem; font-size: 0.75rem; color: var(--muted); }
       .form { width: min(26rem, 100%); display: grid; gap: 1.25rem; }
       .form h1 { font-size: 1.75rem; font-weight: 450; letter-spacing: -0.03em; line-height: 1.15; }

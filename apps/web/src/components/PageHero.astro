@@ -1,6 +1,8 @@
 ---
 import { href, type LocaleCode } from "../i18n/locales";
 import Rich from "./Rich.astro";
+import Art from "@three-eyes/design-system/art/Art.astro";
+import type { SceneName } from "@three-eyes/design-system/art/scenes";
 type Cta = { label: string; path: string };
 interface Props {
   lang: LocaleCode;
@@ -10,9 +12,12 @@ interface Props {
   cta?: Cta;
   secondary?: Cta;
   note?: string;
+  /** A hand-drawn illustration for the empty side of the hero, when there is no other aside. */
+  art?: SceneName;
+  artSeed?: number;
 }
-const { lang, label, heading, lead, cta, secondary, note } = Astro.props;
-const hasAside = Astro.slots.has("default");
+const { lang, label, heading, lead, cta, secondary, note, art, artSeed } = Astro.props;
+const hasAside = Astro.slots.has("default") || !!art;
 ---
 <section class:list={["page-hero", { "page-hero--aside": hasAside }]}>
   <div class="te-page page-hero__grid">
@@ -30,7 +35,8 @@ const hasAside = Astro.slots.has("default");
       }
       {note && <p class="te-small te-muted rise" style="--d:.3s">{note}</p>}
     </div>
-    {hasAside && <div class="page-hero__aside rise" style="--d:.2s"><slot /></div>}
+    {Astro.slots.has("default") && <div class="page-hero__aside rise" style="--d:.2s"><slot /></div>}
+    {!Astro.slots.has("default") && art && <div class="page-hero__art"><Art name={art} seed={artSeed} /></div>}
   </div>
 </section>
 
@@ -45,7 +51,10 @@ const hasAside = Astro.slots.has("default");
   .page-hero .te-lead { max-width: 40ch; }
   .page-hero__ctas { margin-top: 0.5rem; }
   .page-hero__aside { background: var(--te-birch-100); border-radius: 6px; padding: clamp(1.5rem, 1rem + 2vw, 3rem); }
+  .page-hero__art { max-width: 20rem; justify-self: center; width: 100%; }
+  @media (min-width: 48rem) { .page-hero__art { max-width: 28rem; } }
   @media (min-width: 70rem) {
+    .page-hero__art { max-width: 34rem; margin-block: -2rem; }
     .page-hero--aside .page-hero__grid { grid-template-columns: 6fr 5fr; gap: 5rem; }
   }
 </style>

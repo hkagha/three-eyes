@@ -13,7 +13,7 @@ const { t } = getCopy(lang);
 const c = t.about;
 ---
 <Base lang={lang} path="/about/" title={c.title}>
-  <PageHero lang={lang} label={c.label} heading={c.heading} lead={c.lead} />
+  <PageHero lang={lang} label={c.label} heading={c.heading} lead={c.lead} art="birches" />
   <Split heading={c.story.heading}><p class="te-lead"><Rich text={c.story.text} /></p></Split>
   <Split heading={c.founders.heading} ><p class="te-lead"><Rich text={c.founders.text} /></p></Split>
   <Split heading={c.values.heading}><Rows rows={c.values.items} stacked /></Split>

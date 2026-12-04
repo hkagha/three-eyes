@@ -10,7 +10,8 @@
     "./styles.css": "./src/styles.css",
     "./app.css": "./src/app.css",
     "./icons": "./src/icons.js",
-    "./logo/*": "./src/logo/*"
+    "./logo/*": "./src/logo/*",
+    "./art/*": "./src/art/*"
   },
   "dependencies": {
     "@fontsource-variable/albert-sans": "^5.3.0"

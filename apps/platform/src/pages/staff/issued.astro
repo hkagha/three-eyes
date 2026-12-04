@@ -1,4 +1,5 @@
 ---
+import Art from "@three-eyes/design-system/art/Art.astro";
 import App from "../../layouts/App.astro";
 import { db } from "../../lib/env";
 import { staffOf } from "../../lib/scope-from";
@@ -11,7 +12,7 @@ const byId = new Map(reports.results.map((r) => [r.id, r]));
 ---
 <App title="Issued reports" active="Issued reports" area="staff" crumbs={[["Issued reports"]]}>
   <div class="page-head"><div><h1>Issued reports</h1><p>{rows.length} issued. Each is valid for 36 months from its issue date.</p></div></div>
-  {rows.length === 0 ? <div class="empty"><b>No reports issued yet</b><span>A case appears here once its report is issued.</span></div> : (
+  {rows.length === 0 ? <div class="empty"><Art name="basket" size="small" seed={79} /><b>No reports issued yet</b><span>A case appears here once its report is issued.</span></div> : (
     <table class="tbl paper">
       <thead><tr><th scope="col">Jobseeker</th><th scope="col">Report</th><th scope="col">Issued</th><th scope="col">Valid until</th><th scope="col">Status</th></tr></thead>
       <tbody>

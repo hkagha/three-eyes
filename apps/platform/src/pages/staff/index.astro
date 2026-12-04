@@ -1,4 +1,5 @@
 ---
+import Art from "@three-eyes/design-system/art/Art.astro";
 import App from "../../layouts/App.astro";
 import { db } from "../../lib/env";
 import { staffOf } from "../../lib/scope-from";
@@ -26,7 +27,7 @@ const overdue = all.filter((c) => (workingDaysLeft(c.due_on) ?? 1) < 0).length;
     {views.map(([k, label, f]) => <a href={`/staff/?view=${k}`} aria-current={k === current[0] ? "page" : undefined}>{label}<span class="num">{all.filter(f).length}</span></a>)}
   </nav>
   {rows.length === 0 ? (
-    <div class="empty"><b>Nothing here</b><span>{current[0] === "mine" ? "Take a case from All open to start." : "New cases appear when a jobseeker's payment comes through."}</span></div>
+    <div class="empty"><Art name="basket" size="small" seed={80} /><b>Nothing here</b><span>{current[0] === "mine" ? "Take a case from All open to start." : "New cases appear when a jobseeker's payment comes through."}</span></div>
   ) : (
     <table class="tbl paper">
       <thead><tr><th scope="col">Jobseeker</th><th scope="col">Stage</th><th scope="col">Lines decided</th><th scope="col">Verifier</th><th scope="col">Due</th></tr></thead>

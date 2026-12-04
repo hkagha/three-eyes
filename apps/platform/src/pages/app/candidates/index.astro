@@ -1,4 +1,5 @@
 ---
+import Art from "@three-eyes/design-system/art/Art.astro";
 import App from "../../../layouts/App.astro";
 import { db } from "../../../lib/env";
 import { scopeOf, str } from "../../../lib/scope-from";
@@ -95,7 +96,7 @@ const query = params.toString();
   </div>
 
   {res.rows.length === 0 ? (
-    <div class="empty">{filtered ? <><b>No one matches</b><span>Try fewer words, or remove a filter.</span></> : <><b>No candidates yet</b><span>{manage ? "Add CVs in bulk, or add people to a job." : "Candidates on your jobs appear here."}</span></>}</div>
+    <div class="empty"><Art name="basket" size="small" seed={74} />{filtered ? <><b>No one matches</b><span>Try fewer words, or remove a filter.</span></> : <><b>No candidates yet</b><span>{manage ? "Add CVs in bulk, or add people to a job." : "Candidates on your jobs appear here."}</span></>}</div>
   ) : (
     <form method="post" id="bulk">
       {manage && (

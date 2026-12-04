@@ -1,0 +1,40 @@
+---
+/**
+ * A hand-drawn illustration from the Three Eyes set. Decorative: hidden from assistive
+ * technology, never catches clicks, and fully drawn without JavaScript or with reduced motion.
+ */
+import { SCENES, type SceneName } from "./scenes";
+interface Props {
+  name: SceneName; seed?: number; class?: string; size?: "hero" | "side" | "small";
+  /** Take scroll progress from this ancestor (for drawings inside sticky sections). */
+  track?: string;
+}
+const { name, seed, class: cls, size = "hero", track } = Astro.props;
+const scene = SCENES[name](seed);
+---
+<div class:list={["te-art", `te-art--${size}`, cls]} data-art data-track={track} aria-hidden="true">
+  <svg viewBox={scene.viewBox} xmlns="http://www.w3.org/2000/svg" focusable="false" set:html={scene.svg} />
+</div>
+<script>
+  import { initArt } from "./motion";
+  initArt();
+</script>
+<style is:global>
+  .te-art { pointer-events: none; user-select: none; width: 100%; }
+  .te-art svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .te-art--hero { max-width: 34rem; margin-inline: auto; }
+  .te-art--side { max-width: 22rem; }
+  .te-art--small { max-width: 11rem; margin-inline: auto; }
+  .te-art [data-depth], .te-art [data-sway], .te-art [data-rider], .te-art [data-shuttle] { will-change: transform; }
+  .te-art [data-sway] { transform-box: view-box; }
+  /* Live: strokes draw in, marks wait for their moment. Without JS everything is simply there. */
+  .te-art.art--live .ink { stroke-dasharray: 1 1; stroke-dashoffset: 1; transition: stroke-dashoffset 1.4s cubic-bezier(.45,.05,.25,1) var(--d, 0ms); }
+  .te-art.art--live.is-on .ink { stroke-dashoffset: 0; }
+  .te-art.art--live .wash { opacity: 0; transition: opacity 1.6s ease 0.5s; }
+  .te-art.art--live.is-on .wash { opacity: 1; }
+  .te-art.art--live [data-at] { opacity: 0; transition: opacity 0.9s ease; }
+  .te-art.art--live [data-at] .ink { stroke-dashoffset: 1; transition-delay: 0ms; transition-duration: 0.9s; }
+  .te-art.art--live [data-at].on { opacity: 1; }
+  .te-art.art--live [data-at].on .ink { stroke-dashoffset: 0; }
+  [data-theme="dark"] .te-art { filter: invert(0.88) hue-rotate(180deg) saturate(0.7); }
+</style>
