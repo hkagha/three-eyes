@@ -237,6 +237,9 @@
     line-height: 1.02;
     letter-spacing: -0.04em;
     font-weight: 440;
+    /* Long single words (Norwegian, Finnish, Latvian) break instead of pushing past a phone screen. */
+    overflow-wrap: break-word;
+    hyphens: auto;
   }
   .te-h2 {
     font-size: clamp(1.75rem, 1.2rem + 1.8vw, 2.75rem);

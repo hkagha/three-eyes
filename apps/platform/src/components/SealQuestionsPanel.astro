@@ -64,8 +64,8 @@ const kb = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024)
   {open && (
     <form method="post" class="add">
       <input type="hidden" name="intent" value="sq-add" />
-      <label class="field"><span>New question</span><input name="question" maxlength="600" required placeholder="For example: Could you send your diploma, or the name of someone at the school who can confirm it?" /></label>
-      <label class="field"><span>About</span><select name="line"><option value="">The whole CV</option>{lines.map((l) => <option value={l.id}>{l.title}</option>)}</select></label>
+      <label class="fld"><span>New question</span><input name="question" maxlength="600" required placeholder="For example: Could you send your diploma, or the name of someone at the school who can confirm it?" /></label>
+      <label class="fld"><span>About</span><select name="line"><option value="">The whole CV</option>{lines.map((l) => <option value={l.id}>{l.title}</option>)}</select></label>
       <label class="sq__doc"><input type="checkbox" name="doc" value="1" /> Ask for a document</label>
       <button class="btn" type="submit">Add question</button>
     </form>

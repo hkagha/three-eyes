@@ -1,5 +1,5 @@
 ---
-import { href, type LocaleCode } from "../i18n/locales";
+import { href, isPaused, type LocaleCode } from "../i18n/locales";
 type Cta = { label: string; path: string };
 interface Props {
   lang: LocaleCode;
@@ -19,8 +19,8 @@ const { lang, id, heading, text, button, secondary, inverse = true } = Astro.pro
       {text && <p class="cta-band__text">{text}</p>}
     </div>
     <div class="te-cluster">
-      <a class="te-button" href={href(lang, button.path)}>{button.label}</a>
-      {secondary && <a class="te-button te-button--secondary" href={href(lang, secondary.path)}>{secondary.label}</a>}
+      {!isPaused(button.path) && <a class="te-button" href={href(lang, button.path)}>{button.label}</a>}
+      {secondary && !isPaused(secondary.path) && <a class="te-button te-button--secondary" href={href(lang, secondary.path)}>{secondary.label}</a>}
     </div>
   </div>
 </section>

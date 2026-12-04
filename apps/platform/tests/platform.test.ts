@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { testDb } from "./d1-shim";
-import { requestLoginLink, verifyLoginLink, readSession, endSession } from "../src/lib/repo/auth";
+import { requestLoginLink, verifyLoginLink, readSession, endSession, safeNextPath } from "../src/lib/repo/auth";
 import { createCompany, trialDaysLeft } from "../src/lib/repo/companies";
 import { createJob, listJobs, getJob, setJobStatus, updateJob } from "../src/lib/repo/jobs";
 import { addCandidateToJob, pipeline, moveStage, getCandidate, addLines } from "../src/lib/repo/candidates";
@@ -49,6 +49,17 @@ describe("sign-in links", () => {
   });
   it("rejects malformed emails", async () => {
     await expect(requestLoginLink(db, "not-an-email", BASE)).rejects.toThrow();
+  });
+  it("sends at most five links to one address in fifteen minutes", async () => {
+    for (let i = 0; i < 5; i++) expect((await requestLoginLink(db, "flood@example.se", BASE)).limited).toBe(false);
+    const sixth = await requestLoginLink(db, "flood@example.se", BASE);
+    expect(sixth.limited).toBe(true);
+    expect((db.raw.prepare("SELECT COUNT(*) AS n FROM email_outbox WHERE to_address = 'flood@example.se'").get() as { n: number }).n).toBe(5);
+    expect((await requestLoginLink(db, "other@example.se", BASE)).limited).toBe(false);
+  });
+  it("only sends people on to paths on this site after sign-in", () => {
+    expect(safeNextPath("/app/jobs/")).toBe("/app/jobs/");
+    for (const bad of ["//evil.example", "/\\evil.example", "https://evil.example", "/\tevil", "app/"]) expect(safeNextPath(bad)).toBe("");
   });
 });
 

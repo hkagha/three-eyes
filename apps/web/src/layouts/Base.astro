@@ -12,8 +12,10 @@ interface Props {
   title?: string;
   description?: string;
   headerTheme?: "light" | "dark";
+  /** Pages such as the 404 page that search engines should not list. */
+  noindex?: boolean;
 }
-const { lang, path, title, description, headerTheme = "light" } = Astro.props;
+const { lang, path, title, description, headerTheme = "light", noindex = false } = Astro.props;
 const { t, contentLang, isFallback } = getCopy(lang);
 const htmlLang = getLocale(contentLang).htmlLang;
 const site = Astro.site!;
@@ -29,9 +31,9 @@ const canonical = new URL(`/${isFallback ? "en" : lang}${path}`, site).href;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{pageTitle}</title>
     <meta name="description" content={desc} />
-    <link rel="canonical" href={canonical} />
-    {isFallback && <meta name="robots" content="noindex, follow" />}
-    {!isFallback && locales.map((l) => <link rel="alternate" hreflang={l.htmlLang} href={new URL(`/${l.code}${path}`, site).href} />)}
+    {!noindex && <link rel="canonical" href={canonical} />}
+    {(isFallback || noindex) && <meta name="robots" content="noindex, follow" />}
+    {!isFallback && !noindex && locales.map((l) => <link rel="alternate" hreflang={l.htmlLang} href={new URL(`/${l.code}${path}`, site).href} />)}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <script is:inline>document.documentElement.classList.add("te-js");</script>
     <meta name="theme-color" content="#F7F5F0" />

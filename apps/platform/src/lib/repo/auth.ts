@@ -5,6 +5,10 @@ import { auditStmt } from "./audit";
 export const LINK_MINUTES = 15;
 export const SESSION_DAYS = 30;
 export const normaliseEmail = (e: string) => e.trim().toLowerCase();
+/** A path on this site to go to after sign-in. Rejects "//host" and "/\\host", which browsers treat as another site. */
+export const safeNextPath = (next: string) => (/^\/(?![\/\\])/.test(next) && !/[\\\s]/.test(next) ? next : "");
+/** At most this many sign-in emails to one address in LINK_MINUTES, so the form can't be used to flood an inbox. */
+export const LINKS_PER_WINDOW = 5;
 export const isEmail = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && e.length <= 254;
 
 /** Creates a single-use sign-in link token and queues the email. Returns the raw token. */
@@ -14,7 +18,11 @@ export async function requestLoginLink(db: Db, emailRaw: string, baseUrl: string
   const token = randomToken();
   const t = now();
   const expires = new Date(Date.now() + LINK_MINUTES * 60_000).toISOString();
-  const safeNext = next.startsWith("/") && !next.startsWith("//") ? next : "";
+  const safeNext = safeNextPath(next);
+  const since = new Date(Date.now() - LINK_MINUTES * 60_000).toISOString();
+  const recent = await db.prepare("SELECT COUNT(*) AS n FROM login_tokens WHERE email = ? AND created_at > ?").bind(email, since).first<{ n: number }>();
+  // Over the limit: say nothing different on screen (so the form doesn't reveal anything), just don't send.
+  if ((recent?.n ?? 0) >= LINKS_PER_WINDOW) return { token: "", url: "", limited: true as const };
   const url = `${baseUrl}/login/verify/?token=${encodeURIComponent(token)}${safeNext ? `&next=${encodeURIComponent(safeNext)}` : ""}`;
   await db.batch([
     db.prepare("INSERT INTO login_tokens (token_hash, email, expires_at, created_at) VALUES (?, ?, ?, ?)").bind(await sha256(token), email, expires, t),
@@ -26,7 +34,7 @@ export async function requestLoginLink(db: Db, emailRaw: string, baseUrl: string
       t,
     ),
   ]);
-  return { token, url };
+  return { token, url, limited: false as const };
 }
 
 /** Consumes a token. Creates the user on first sign-in. Returns a raw session id. */
@@ -67,7 +75,7 @@ export interface SessionInfo {
   companyStatus: string | null;
   companyKind: "customer" | "internal" | null;
   trialEndsAt: string | null;
-  role: "admin" | "hr" | "hiring_manager" | null;
+  role: "admin" | "hr" | "recruiter" | "hiring_manager" | null;
   staffRole: "verifier" | "super_admin" | null;
 }
 

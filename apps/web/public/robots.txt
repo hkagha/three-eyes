@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /concepts/
+Disallow: /preview/
+
+Sitemap: https://threeeyes.work/sitemap.xml

@@ -115,5 +115,5 @@ const watermark = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
   .rep__foot { font-size: 0.75rem; color: var(--muted); }
   .noprint { display: none; }
   @media print { .rep, .bar { display: none !important; } .noprint { display: block; } }
-  @media (max-width: 36rem) { .sum { grid-template-columns: 1fr; } .sum > div + div { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); } .contacts li { grid-template-columns: 1fr; gap: 0; } .bar { flex-direction: column; align-items: start; } }
+  @media (max-width: 36rem) { .sum { grid-template-columns: minmax(0, 1fr); } .sum > div + div { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); } .contacts li { grid-template-columns: minmax(0, 1fr); gap: 0; } .bar { flex-direction: column; align-items: start; } }
 </style>

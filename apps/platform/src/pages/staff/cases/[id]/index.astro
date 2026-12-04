@@ -372,6 +372,6 @@ const staffList = limited ? [] : (await db().prepare("SELECT u.id, COALESCE(u.na
   .orig__head .h { margin: 0; }
   .orig__head a { font-size: 0.8125rem; color: var(--muted); }
   .orig__note { padding: 1.25rem; border: 1px dashed var(--te-stone-300); border-radius: 6px; color: var(--muted); font-size: 0.875rem; }
-  @media (max-width: 70rem) { .work { grid-template-columns: 1fr; } .orig { position: static; order: -1; } }
-  @media (max-width: 40rem) { .facts, .issued dl { grid-template-columns: 1fr 1fr; } .grid, .decide, .named { grid-template-columns: 1fr; } }
+  @media (max-width: 70rem) { .work { grid-template-columns: minmax(0, 1fr); } .orig { position: static; order: -1; } }
+  @media (max-width: 40rem) { .facts, .issued dl { grid-template-columns: 1fr 1fr; } .grid, .decide, .named { grid-template-columns: minmax(0, 1fr); } }
 </style>

@@ -7,7 +7,7 @@ import Faq from "../../components/Faq.astro";
 import CtaBand from "../../components/CtaBand.astro";
 import Rich from "../../components/Rich.astro";
 import Icon from "../../components/Icon.astro";
-import { localePaths, href, type LocaleCode } from "../../i18n/locales";
+import { localePaths, href, isPaused, type LocaleCode } from "../../i18n/locales";
 import { getCopy } from "../../content/copy";
 export const getStaticPaths = localePaths;
 const lang = Astro.params.lang as LocaleCode;
@@ -23,7 +23,7 @@ const plans = [c.platform, c.seal];
       <p class="te-muted plan__sub">{p.sub}</p>
       <Rows rows={p.rows} />
       <div class="te-cluster plan__ctas">
-        <a class="te-button" href={href(lang, p.cta.path)}>{p.cta.label}</a>
+        {!isPaused(p.cta.path) && <a class="te-button" href={href(lang, p.cta.path)}>{p.cta.label}</a>}
         {"secondary" in p && p.secondary && <a class="te-button te-button--secondary" href={href(lang, p.secondary.path)}>{p.secondary.label}</a>}
       </div>
     </Split>
