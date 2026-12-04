@@ -1,12 +1,14 @@
 import type { LocaleCode } from "../../i18n/locales";
 import { en, type Copy } from "./en";
+import { sv } from "./sv";
 
 /**
- * Each language is written from scratch by a native copywriter (decision Q37).
- * Until a language file exists, pages render the English copy, marked with
- * lang="en" and a visible notice, so nothing is machine translated.
+ * Q37 revised (4 Dec 2026): every language is written now from the English and
+ * goes live straight away; a native copywriter reviews each one before launch.
+ * A language without a file still renders the English copy, marked with
+ * lang="en" and a visible notice.
  */
-const written: Partial<Record<LocaleCode, Copy>> = { en };
+const written: Partial<Record<LocaleCode, Copy>> = { en, sv };
 
 export function getCopy(lang: LocaleCode): { t: Copy; contentLang: LocaleCode; isFallback: boolean } {
   const t = written[lang];
