@@ -33,3 +33,15 @@ export function dueText(due: string | null) {
   if (n === 0) return "Due today";
   return `${n} working ${n === 1 ? "day" : "days"} left`;
 }
+
+/** Where an order stands, in the jobseeker's words. */
+export function jobseekerStatus(o: { status: OrderStatus; open_questions?: number; draft_accepted_at?: string | null; expires_at?: string | null }) {
+  switch (o.status) {
+    case "awaiting_payment": return "Waiting for payment";
+    case "ai_check": case "human_checks": return "We're checking your CV";
+    case "waiting_jobseeker": return o.open_questions ? "We have questions for you" : "We're checking your CV";
+    case "draft_review": return o.draft_accepted_at ? "Draft accepted, report on its way" : "Your draft is ready to review";
+    case "issued": return o.expires_at && o.expires_at < new Date().toISOString() ? "Expired" : "Report issued";
+    case "revoked": return "Report revoked";
+  }
+}

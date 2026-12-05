@@ -3,7 +3,7 @@
    This stops email security scanners from using up the link. */
 import Public from "../../layouts/Public.astro";
 import { db } from "../../lib/env";
-import { verifyLoginLink, SESSION_DAYS } from "../../lib/repo/auth";
+import { verifyLoginLink, safeNextPath, SESSION_DAYS } from "../../lib/repo/auth";
 import { SESSION_COOKIE } from "../../middleware";
 const token = Astro.url.searchParams.get("token") ?? "";
 const next = Astro.url.searchParams.get("next") ?? "";
@@ -13,7 +13,7 @@ if (Astro.request.method === "POST") {
   const r = await verifyLoginLink(db(), String(f.get("token") ?? ""));
   if (r) {
     Astro.cookies.set(SESSION_COOKIE, r.sessionId, { httpOnly: true, secure: !import.meta.env.DEV, sameSite: "lax", path: "/", maxAge: SESSION_DAYS * 86400 });
-    const safeNext = next.startsWith("/") && !next.startsWith("//") ? next : "/";
+    const safeNext = safeNextPath(next) || "/";
     return Astro.redirect(safeNext, 303);
   }
   failed = true;

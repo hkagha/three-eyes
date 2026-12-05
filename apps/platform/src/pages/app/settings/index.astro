@@ -250,5 +250,5 @@ const ackOk = !!curProvider && v.ai_region_ack === `${curProvider}:${curRegion}`
   .prices { margin: 0; border-top: 1px solid var(--line); }
   .prices > div { display: flex; justify-content: space-between; gap: 1rem; padding: 0.55rem 0; border-bottom: 1px solid var(--line); font-size: 0.875rem; }
   .prices dd { margin: 0; color: var(--muted); text-align: right; }
-  @media (max-width: 52rem) { .block { grid-template-columns: 1fr; gap: 1rem; } .row, .row3 { grid-template-columns: 1fr; } }
+  @media (max-width: 52rem) { .block { grid-template-columns: minmax(0, 1fr); gap: 1rem; } .row, .row3 { grid-template-columns: minmax(0, 1fr); } }
 </style>

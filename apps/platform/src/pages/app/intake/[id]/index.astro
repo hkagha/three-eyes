@@ -152,6 +152,6 @@ const kb = (n: number) => `${Math.max(1, Math.round(n / 1024))} KB`;
   .failed li { display: grid; padding: 0.6rem 0; border-bottom: 1px solid var(--line); font-size: 0.875rem; }
   .failed b { font-weight: 500; }
   .failed span { color: var(--muted); font-size: 0.8125rem; }
-  @media (max-width: 56rem) { .grid { grid-template-columns: 1fr 1fr; } .bulkbar { grid-template-columns: 1fr; } }
-  @media (max-width: 36rem) { .grid { grid-template-columns: 1fr; } }
+  @media (max-width: 56rem) { .grid { grid-template-columns: 1fr 1fr; } .bulkbar { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 36rem) { .grid { grid-template-columns: minmax(0, 1fr); } }
 </style>

@@ -1,0 +1,37 @@
+---
+/* Shared look for the jobseeker's CV seal pages (order, my seal, draft and report). */
+---
+<style is:global>
+  .me { width: min(44rem, 100%); display: grid; gap: 1.5rem; }
+  .me header { display: grid; gap: 0.5rem; }
+  .me h1 { font-size: 2rem; font-weight: 450; letter-spacing: -0.03em; line-height: 1.15; }
+  .me .box { display: grid; gap: 0.9rem; padding: 1.25rem 1.4rem; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; }
+  .me .box--ask { border-color: var(--te-ochre-600); background: var(--te-ochre-50); }
+  .me .box h2 { font-size: 1.0625rem; font-weight: 600; }
+  .me .small { font-size: 0.8125rem; } .me .muted { color: var(--muted); }
+  .me .flash { padding: 0.7rem 0.9rem; border-radius: 8px; background: var(--te-moss-50, #eef3ec); }
+  .me .flash--err { background: var(--te-clay-50); color: var(--te-clay-600); }
+  .me .row { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
+  .me .linkbtn { background: none; border: 0; padding: 0; font: inherit; font-size: 0.8125rem; color: var(--muted); text-decoration: underline; cursor: pointer; }
+  .me .check { display: grid; grid-template-columns: auto 1fr; gap: 0.6rem; align-items: start; font-size: 0.875rem; }
+  .me .check input { margin-top: 0.2rem; width: 1rem; height: 1rem; }
+  .me .st { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.8125rem; font-weight: 500; white-space: nowrap; }
+  .me .st::before { content: ""; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: currentColor; }
+  .me .st--ok { color: var(--te-moss-600); } .me .st--no { color: var(--te-stone-500, #6b6b6b); }
+  .me .mono { font-family: var(--te-font-mono); letter-spacing: 0.04em; }
+  .me .steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; counter-reset: s; }
+  .me .steps li { display: grid; grid-template-columns: 1.6rem 1fr; gap: 0.5rem; align-items: start; font-size: 0.875rem; color: var(--muted); counter-increment: s; }
+  .me .steps li::before { content: counter(s); display: grid; place-items: center; width: 1.4rem; height: 1.4rem; border-radius: 50%; border: 1px solid var(--line); font-size: 0.75rem; }
+  .me .steps li[data-state="done"]::before { content: "✓"; background: var(--te-moss-600); border-color: var(--te-moss-600); color: #fff; }
+  .me .steps li[data-state="now"] { color: var(--ink); font-weight: 500; }
+  .me .steps li[data-state="now"]::before { border-color: var(--ink); background: var(--ink); color: #fff; }
+  .me dl.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0.75rem 1.5rem; margin: 0; }
+  .me dl.facts dt { font-size: 0.75rem; color: var(--muted); } .me dl.facts dd { margin: 0.15rem 0 0; font-weight: 500; }
+  .me .lines { list-style: none; padding: 0; margin: 0; display: grid; }
+  .me .lines > li { display: grid; gap: 0.4rem; padding: 0.8rem 0; border-top: 1px solid var(--line); }
+  .me .lines .ln { display: flex; justify-content: space-between; gap: 1rem; align-items: start; }
+  .me .lines .ln > div { display: grid; } .me .lines b { font-weight: 500; }
+  .me .lines details summary { cursor: pointer; font-size: 0.8125rem; color: var(--muted); }
+  .me .lines form { display: grid; gap: 0.6rem; margin-top: 0.6rem; }
+  .me .lines form .btn { justify-self: start; }
+</style>

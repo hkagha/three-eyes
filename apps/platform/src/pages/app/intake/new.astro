@@ -159,5 +159,5 @@ const off = !set.intake_bulk && !set.intake_bank;
   .files :global(li[data-state=ok] span) { color: var(--te-moss-700); }
   .files :global(li[data-state=warn] span) { color: var(--te-ochre-600); }
   .files :global(li[data-state=error] span) { color: var(--te-clay-600); }
-  @media (max-width: 40rem) { .dest { grid-template-columns: 1fr; } }
+  @media (max-width: 40rem) { .dest { grid-template-columns: minmax(0, 1fr); } }
 </style>

@@ -1,0 +1,71 @@
+---
+/* The jobseeker's own copy of the report, laid out to print or save as PDF. Evidence stays in
+   the employer view; this shows each line and its result, as the PDF report will. */
+import Public from "../../../../layouts/Public.astro";
+import { db } from "../../../../lib/env";
+import { myReport } from "../../../../lib/repo/seal-orders";
+import { kindLabel, KINDS } from "../../../../lib/seal-labels";
+import { fmtDate } from "../../../../lib/job-form";
+const s = Astro.locals.session!;
+const r = await myReport(db(), s.userId, Astro.params.id!);
+if (!r || r.status !== "issued") return new Response("Not found", { status: 404 });
+const verified = r.lines.filter((l) => l.status === "verified").length;
+const checkUrl = `https://app.threeeyes.work/report/?code=${encodeURIComponent(r.code ?? "")}`;
+---
+<Public title={`CV report ${r.report_number}`} art={false}>
+  <article class="prep">
+    <div class="prep__bar noprint"><a href={`/seal/my/${r.id}/`}>Back</a><button class="btn btn--primary" type="button" onclick="window.print()">Print or save as PDF</button></div>
+    <header>
+      <p class="lbl">Three Eyes CV seal report</p>
+      <h1>{r.name}</h1>
+      <dl>
+        <div><dt>Report number</dt><dd class="mono">{r.report_number}</dd></div>
+        <div><dt>Issued</dt><dd>{fmtDate(r.issued_at)}</dd></div>
+        <div><dt>Valid until</dt><dd>{fmtDate(r.expires_at)}</dd></div>
+        <div><dt>Code</dt><dd class="mono">{r.code}</dd></div>
+      </dl>
+      <p class="prep-link">Employers check this report, with the evidence behind each line, at <b>{checkUrl}</b></p>
+    </header>
+    <section class="prep-sum"><div><b>{r.lines.length}</b> lines checked</div><div><b>{verified}</b> Verified</div><div><b>{r.lines.length - verified}</b> Not verified</div></section>
+    {KINDS.map((k) => {
+      const g = r.lines.filter((l) => l.kind === k);
+      return g.length > 0 && (
+        <section class="grp"><h2>{kindLabel[k]}</h2>
+          <table><tbody>{g.map((l) => (
+            <tr><td><b>{l.title}</b>{(l.organisation || l.period) && <span>{[l.organisation, l.period].filter(Boolean).join(" · ")}</span>}</td>
+              <td class:list={["res", l.status === "verified" ? "res--ok" : "res--no"]}>{l.status === "verified" ? "✓ Verified" : "Not verified"}</td></tr>
+          ))}</tbody></table>
+        </section>
+      );
+    })}
+    <aside class="explain">
+      <p><b>What “Verified” means.</b> Three Eyes checked this information, carried out due diligence according to its published evidence standard, and presents its findings and evidence in the employer view. It is not a guarantee, and Three Eyes accepts no financial liability for decisions based on the report. [LAWYER: confirm wording and link to the evidence standard]</p>
+      <p><b>What “Not verified” means.</b> Three Eyes could not confirm the line from an independent source. It does not mean the line is false.</p>
+    </aside>
+  </article>
+</Public>
+<style>
+  .prep { width: min(48rem, 100%); display: grid; gap: 1.5rem; background: var(--paper); padding: clamp(1.25rem, 4vw, 2.5rem); border: 1px solid var(--line); border-radius: 8px; }
+  .prep__bar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+  .lbl { font-size: 0.8125rem; color: var(--muted); }
+  h1 { font-size: 2rem; font-weight: 450; letter-spacing: -0.03em; }
+  header { display: grid; gap: 0.75rem; }
+  dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.6rem 1.5rem; margin: 0; }
+  dt { font-size: 0.75rem; color: var(--muted); } dd { margin: 0.1rem 0 0; font-weight: 500; }
+  .mono { font-family: var(--te-font-mono); letter-spacing: 0.04em; }
+  .prep-link { font-size: 0.8125rem; overflow-wrap: anywhere; }
+  .prep-sum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-block: 1px solid var(--line); padding-block: 0.8rem; font-size: 0.875rem; }
+  .prep-sum b { font-size: 1.5rem; font-weight: 500; display: block; }
+  .grp h2 { font-size: 1rem; font-weight: 600; margin-bottom: 0.4rem; }
+  table { width: 100%; border-collapse: collapse; }
+  td { padding: 0.55rem 0; border-bottom: 1px solid var(--line); vertical-align: top; font-size: 0.875rem; }
+  td span { display: block; color: var(--muted); font-size: 0.8125rem; }
+  td.res { text-align: right; white-space: nowrap; padding-left: 1rem; font-weight: 500; }
+  td.res--ok { color: var(--te-moss-600); } td.res--no { color: var(--muted); }
+  .explain { display: grid; gap: 0.5rem; font-size: 0.8125rem; padding: 1rem; background: var(--te-birch-50); border-radius: 6px; }
+  @media print {
+    :global(.pub__top), :global(.pub__foot), .noprint { display: none !important; }
+    :global(.pub__main) { padding: 0; }
+    .prep { border: 0; padding: 0; }
+  }
+</style>

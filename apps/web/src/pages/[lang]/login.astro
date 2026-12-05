@@ -5,7 +5,7 @@ import Split from "../../components/Split.astro";
 import Rows from "../../components/Rows.astro";
 import Rich from "../../components/Rich.astro";
 import Icon from "../../components/Icon.astro";
-import { localePaths, href, type LocaleCode } from "../../i18n/locales";
+import { localePaths, APP_URL, type LocaleCode } from "../../i18n/locales";
 import { getCopy } from "../../content/copy";
 export const getStaticPaths = localePaths;
 const lang = Astro.params.lang as LocaleCode;
@@ -18,19 +18,14 @@ const c = t.login;
       <div class="login">
         <h1 class="te-h2">{c.heading}</h1>
         <p class="te-muted">{c.lead}</p>
-        <form class="te-stack" onsubmit="return false">
+        {/* Sign-in happens on the platform: this form hands the email over and the platform sends the link. */}
+        <form class="te-stack" action={`${APP_URL}/login/`} method="get">
           <div class="te-field">
             <label class="te-field__label" for="email">{c.email}</label>
-            <input class="te-input" id="email" type="email" autocomplete="email webauthn" required />
+            <input class="te-input" id="email" name="email" type="email" autocomplete="email" required />
           </div>
           <button class="te-button" type="submit">{c.button}</button>
         </form>
-        <p class="login__or te-small te-muted"><span>{c.or}</span></p>
-        <div class="te-stack" style="--te-stack-gap: var(--te-space-2)">
-          <button class="te-button te-button--secondary" type="button">{c.passkey}</button>
-          <button class="te-button te-button--secondary" type="button">{c.eid}</button>
-        </div>
-        <div class="te-notice"><Icon name="info" /><p class="te-small">{c.note}</p></div>
       </div>
       <div class="login__roles">
         <Rows rows={c.roles} stacked />

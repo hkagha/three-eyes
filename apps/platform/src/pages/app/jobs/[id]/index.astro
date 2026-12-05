@@ -328,7 +328,7 @@ const salary = job.salary_min || job.salary_max ? `${job.salary_currency ?? ""} 
   .qadd { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto auto; gap: 0.75rem; align-items: end; }
   .qadd__opts { grid-column: 1 / -1; }
   .qadd .err { grid-column: 1 / -1; color: var(--te-clay-600); font-size: 0.8125rem; font-style: normal; }
-  @media (max-width: 52rem) { .qadd { grid-template-columns: 1fr; } }
+  @media (max-width: 52rem) { .qadd { grid-template-columns: minmax(0, 1fr); } }
   .small { font-size: 0.8125rem; } .muted { color: var(--muted); }
   .btn--sm { height: 1.75rem; padding-inline: 0.65rem; font-size: 0.75rem; }
   .linkbtn { background: none; border: 0; padding: 0; font: inherit; font-size: 0.8125rem; color: var(--muted); text-decoration: underline; cursor: pointer; }
@@ -351,7 +351,7 @@ const salary = job.salary_min || job.salary_max ? `${job.salary_currency ?? ""} 
   .team__list b { font-weight: 500; font-size: 0.875rem; }
   .team__list small, .team__note { font-size: 0.75rem; color: var(--muted); }
   .team__acts { display: flex; flex-wrap: wrap; gap: 1.5rem; }
-  .team__f { display: flex; gap: 0.5rem; align-items: end; }
+  .team__f { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: end; }
   .team__f .f { display: grid; gap: 0.3rem; }
   .team__f .f > span { font-size: 0.75rem; color: var(--muted); }
   .team__f .f select, .team__f .f input { min-width: 18rem; height: 2.125rem; padding: 0 0.6rem; border: 1px solid var(--te-stone-300); border-radius: 4px; background: var(--paper); }
@@ -370,7 +370,7 @@ const salary = job.salary_min || job.salary_max ? `${job.salary_currency ?? ""} 
   .f span { font-size: 0.75rem; color: var(--muted); }
   .f input { height: 2.125rem; padding: 0 0.6rem; border: 1px solid var(--te-stone-300); border-radius: 4px; background: var(--paper); min-width: 13rem; }
   em { font-style: normal; color: var(--te-clay-600); font-size: 0.75rem; }
-  .board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(13.5rem, 1fr); gap: 0.75rem; overflow-x: auto; padding-bottom: 0.5rem; }
+  .board { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(13.5rem, 1fr); gap: 0.75rem; overflow-x: auto; padding-bottom: 0.5rem; }
   .col { background: var(--soft); border-radius: 6px; padding: 0.5rem; min-height: 22rem; transition: box-shadow 0.2s; }
   .col.is-over { box-shadow: inset 0 0 0 1.5px var(--te-navy-900); }
   .col__head { display: flex; justify-content: space-between; padding: 0.4rem 0.5rem 0.7rem; font-weight: 500; }

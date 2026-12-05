@@ -33,5 +33,6 @@ if (Astro.request.method === "POST") {
     <label class="field"><span>Your name</span><input name="adminName" value={v.adminName} required autocomplete="name" />{errors.adminName && <span class="err">{errors.adminName}</span>}</label>
     <button class="btn btn--primary btn--wide" type="submit">Start the free trial</button>
     <p class="label">By starting the trial you accept the terms of service. [LAWYER: link to platform terms and data processing agreement]</p>
+    <p class="label">Here to have your own CV checked? <a href="/seal/order/">Order a CV seal</a> instead.</p>
   </form>
 </Public>

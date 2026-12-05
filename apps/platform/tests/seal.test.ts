@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { testDb } from "./d1-shim";
 import { requestLoginLink, verifyLoginLink } from "../src/lib/repo/auth";
 import * as seal from "../src/lib/repo/seal";
+import { acceptDraft } from "../src/lib/repo/seal-orders";
 
 type T = ReturnType<typeof testDb>;
 let db: T;
@@ -65,6 +66,8 @@ describe("CV seal cases", () => {
     expect(await seal.approveLine(db, v2, a)).toEqual({ ok: true });
     expect(await seal.issueReport(db, v1, id)).toEqual({ error: expect.any(String) });
     expect(await seal.moveCase(db, v1, id, "draft_review")).toEqual({ ok: true });
+    expect(await seal.issueReport(db, v1, id)).toEqual({ error: expect.stringContaining("accepted the draft") });
+    expect(await acceptDraft(db, js, id, "https://app.example")).toEqual({ ok: true });
     const r = await seal.issueReport(db, v1, id) as { number: string; code: string };
     expect(r.code).toMatch(/^[0-9A-Z]{4}-[0-9A-Z]{4}-[0-9A-Z]{4}$/);
     const o = db.raw.prepare("SELECT issued_at, expires_at FROM seal_orders").get() as { issued_at: string; expires_at: string };
@@ -96,11 +99,12 @@ describe("CV seal cases", () => {
     const v1 = await staff("v1@threeeyes.example", "Vera Lund");
     const v2 = await staff("v2@threeeyes.example", "Jonas Ek");
     const sa = await staff("sa@threeeyes.example", "Admin", "super_admin");
-    const { id } = await paidCase();
+    const { js, id } = await paidCase();
     await seal.addSealLines(db, v1, id, [{ kind: "education", title: "MSc Civil Engineering" }]);
     await seal.moveCase(db, v1, id, "human_checks");
     await seal.decideLine(db, v2, lineIds(id)[0], { status: "verified", method: "registry", finding: "Degree found in the national degree register." });
     await seal.moveCase(db, v1, id, "draft_review");
+    await acceptDraft(db, js, id, "https://app.example");
     const { code } = (await seal.issueReport(db, v1, id)) as { code: string };
     await expect(seal.revokeReport(db, v1, id, "Forged diploma found later.")).rejects.toThrow();
     expect(await seal.revokeReport(db, sa, id, "Forged diploma found later.")).toEqual({ ok: true });

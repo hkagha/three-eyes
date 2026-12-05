@@ -1,5 +1,5 @@
 ---
-import { href, type LocaleCode } from "../i18n/locales";
+import { APP_URL, type LocaleCode } from "../i18n/locales";
 import type { Copy } from "../content/copy/en";
 interface Props {
   lang: LocaleCode;
@@ -10,7 +10,7 @@ const { lang, t } = Astro.props;
 const c = t.common.codeForm;
 const id = "code-" + Math.random().toString(36).slice(2, 7);
 ---
-<form class="code-form" action={href(lang, "/verify/")} method="get">
+<form class="code-form" action={`${APP_URL}/report/`} method="get">
   <label class="code-form__label" for={id}>{c.label}</label>
   <div class="code-form__row">
     <input class="code-form__input" id={id} name="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder={c.placeholder} required />

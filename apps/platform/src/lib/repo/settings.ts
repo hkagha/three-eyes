@@ -106,6 +106,8 @@ export async function saveSettings(db: Db, s: Scope, input: SettingsInput, appKe
   const current0 = await read(db, s.companyId);
   const ackHeld = !!p && current0?.ai_region_ack === ackKey(p, region);
   if (p && needsAck(p, region) && !ackHeld && !input.ai_region_ack) errors.ai_region_ack = "Confirm that you accept CV data being processed outside the EU/EEA, or choose an EU region.";
+  // Keys are stored encrypted with the platform's own key. Without it set up, say so instead of failing.
+  if (key && !appKey) errors.ai_key = "Saving AI keys isn't switched on yet on this platform. Contact Three Eyes.";
   if (Object.keys(errors).length) return { errors };
 
   const current = current0;

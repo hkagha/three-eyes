@@ -23,8 +23,14 @@ export function localePaths() {
   return locales.map((l) => ({ params: { lang: l.code } }));
 }
 
+/** The hiring platform, where sign-in, company sign-up and report checks live. */
+export const APP_URL = "https://app.threeeyes.work";
+
 /** Build a path inside a locale: href("sv", "/cv-seal/") -> "/sv/cv-seal/" */
 export function href(lang: LocaleCode, path = "/") {
+  if (path.startsWith("/login/?next=company-signup")) return `${APP_URL}/signup/`;
+  // "Verify my CV": the order page signs the jobseeker in first if needed.
+  if (path.startsWith("/login/?next=seal")) return `${APP_URL}/seal/order/`;
   const clean = path.startsWith("/") ? path : `/${path}`;
   return `/${lang}${clean}`;
 }

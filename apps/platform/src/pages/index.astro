@@ -1,9 +1,11 @@
 ---
 import { db } from "../lib/env";
 import { listAreas } from "../lib/repo/workspaces";
+import { hasOrders } from "../lib/repo/seal-orders";
 const s = Astro.locals.session;
 if (!s) return Astro.redirect("/login/");
 const areas = await listAreas(db(), s.userId);
 if (areas.length > 1 || (s.staffRole === "super_admin" && !areas.some((a) => a.kind === "internal"))) return Astro.redirect("/choose/");
-return Astro.redirect(s.companyId ? "/app/" : s.staffRole ? "/staff/" : "/signup/");
+// Jobseekers with a CV seal go to it; anyone else without a workspace sets one up.
+return Astro.redirect(s.companyId ? "/app/" : s.staffRole ? "/staff/" : (await hasOrders(db(), s.userId)) ? "/seal/my/" : "/signup/");
 ---

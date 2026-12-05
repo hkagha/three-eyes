@@ -134,5 +134,5 @@ const help: Record<Role, string> = {
   .role b { font-weight: 500; font-size: 0.875rem; }
   .role small { font-size: 0.75rem; color: var(--muted); }
   em { font-style: normal; color: var(--te-clay-600); font-size: 0.75rem; }
-  @media (max-width: 64rem) { .cols { grid-template-columns: 1fr; } .invite { position: static; } }
+  @media (max-width: 64rem) { .cols { grid-template-columns: minmax(0, 1fr); } .invite { position: static; } }
 </style>

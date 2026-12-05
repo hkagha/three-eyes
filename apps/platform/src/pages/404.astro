@@ -1,0 +1,14 @@
+---
+/* Shown for any address that doesn't exist, and for anything a person isn't allowed to see
+   (we answer "not found" rather than "forbidden", so nothing reveals that it exists). */
+import Public from "../layouts/Public.astro";
+Astro.response.status = 404;
+const signedIn = !!Astro.locals.session;
+---
+<Public art="archipelago" artSeed={7} title="Page not found">
+  <div class="form">
+    <h1>We couldn't find that page</h1>
+    <p>The link may be mistyped, the page may have been removed, or it belongs to a workspace you're not part of.</p>
+    <a class="btn btn--primary btn--wide" href={signedIn ? "/" : "/login/"}>{signedIn ? "Go to your start page" : "Sign in"}</a>
+  </div>
+</Public>

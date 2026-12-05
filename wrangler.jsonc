@@ -7,5 +7,9 @@
   "assets": {
     "directory": "./apps/web/dist",
     "not_found_handling": "404-page"
-  }
+  },
+  // Cloudflare builds a Preview for every branch and pull request with `wrangler preview`, which
+  // needs this block. It stays empty on purpose: Previews get no bindings, so they never touch
+  // production data.
+  "previews": {}
 }

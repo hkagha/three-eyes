@@ -1,0 +1,162 @@
+---
+/* One CV seal for its owner: progress (B7), the draft to review (B8) and the issued report (B9). */
+import Public from "../../../../layouts/Public.astro";
+import SealMeStyles from "../../../../components/SealMeStyles.astro";
+import { db } from "../../../../lib/env";
+import { str } from "../../../../lib/scope-from";
+import * as O from "../../../../lib/repo/seal-orders";
+import { replaceCode, reportViews, addMonths } from "../../../../lib/repo/seal";
+import { jobseekerStatus, kindLabel, workingDaysLeft } from "../../../../lib/seal-labels";
+import { fmtDate } from "../../../../lib/job-form";
+const s = Astro.locals.session!;
+const id = Astro.params.id!;
+let error = "";
+let errorLine = "";
+if (Astro.request.method === "POST") {
+  const f = await Astro.request.formData();
+  const intent = str(f.get("intent"));
+  const line = str(f.get("line"));
+  const back = (done: string, anchor = "") => Astro.redirect(`/seal/my/${id}/?done=${done}${anchor ? `#${anchor}` : ""}`, 303);
+  if (intent === "questions") {
+    const link = await O.questionsLink(db(), s.userId, id);
+    if (link) return Astro.redirect(link, 303);
+    error = "Your case is finished, so there is nothing more to add.";
+  } else {
+    const r = intent === "accept" ? await O.acceptDraft(db(), s.userId, id, Astro.url.origin)
+      : intent === "correct" ? await O.correctLine(db(), s.userId, id, line, str(f.get("message")), Astro.url.origin)
+      : intent === "remove" ? await O.removeLine(db(), s.userId, id, line)
+      : intent === "code" ? await replaceCode(db(), s.userId, id).then((x) => ("code" in x ? { ok: true as const } : { error: x.nextAllowed ? `${x.error} Next possible on ${fmtDate(x.nextAllowed)}.` : x.error }))
+      : { error: "Something went wrong. Try again." };
+    if ("ok" in r) return back(intent, intent === "code" ? "rep-h" : "draft-h");
+    error = r.error; errorLine = line;
+  }
+}
+const order = (await O.myOrders(db(), s.userId)).find((o) => o.id === id);
+if (!order) return new Response("Not found", { status: 404 });
+const lines = order.status === "draft_review" ? (await O.draftLines(db(), s.userId, id)) ?? [] : [];
+const report = order.status === "issued" || order.status === "revoked" ? await O.myReport(db(), s.userId, id) : null;
+const views = report ? await reportViews(db(), s.userId, id) : [];
+const nextCode = report?.code_created_at ? addMonths(report.code_created_at, 1) : null;
+const canReplace = !nextCode || nextCode <= new Date().toISOString();
+const DONE: Record<string, string> = {
+  accept: "Thank you. We'll issue your report and email you the code.",
+  correct: "Thank you. We'll check the line again and send you a new draft.",
+  remove: "The line was removed from your CV. It won't be on the report.",
+  code: "Your new code is below. The old code no longer works.",
+};
+const done = Astro.url.searchParams.get("done") ?? "";
+const steps = [
+  ["Order received", true],
+  ["We check your CV", ["waiting_jobseeker", "human_checks", "draft_review", "issued", "revoked"].includes(order.status)],
+  ["You review the draft", ["issued", "revoked"].includes(order.status) || !!order.draft_accepted_at],
+  ["Report issued", ["issued", "revoked"].includes(order.status)],
+] as const;
+const nowIdx = steps.findIndex(([, d]) => !d);
+const days = workingDaysLeft(order.due_on);
+const closed = order.status === "issued" || order.status === "revoked";
+const verified = report?.lines.filter((l) => l.status === "verified").length ?? 0;
+---
+<Public title="Your CV seal" art={false}>
+  <SealMeStyles />
+  <div class="me">
+    <header>
+      <p class="small muted"><a href="/seal/my/">Your CV seal</a></p>
+      <h1>{jobseekerStatus(order)}</h1>
+      <p class="muted">Ordered {fmtDate(order.created_at)} · {order.cv_filename}{order.payment === "pilot_free" ? " · Free during the pilot" : ""}</p>
+    </header>
+    {Astro.url.searchParams.has("ordered") && <p class="flash" role="status">Thank you. We've received your CV and started checking it. We've emailed you a confirmation.</p>}
+    {done && DONE[done] && <p class="flash" role="status">{DONE[done]}</p>}
+    {error && !errorLine && <p class="flash flash--err" role="alert">{error}</p>}
+
+    {!closed && (
+      <section class="box" aria-labelledby="p-h">
+        <h2 id="p-h">Progress</h2>
+        <ol class="steps">{steps.map(([label, d], i) => <li data-state={d ? "done" : i === nowIdx ? "now" : "next"}>{label}</li>)}</ol>
+        <dl class="facts">
+          <div><dt>Report expected by</dt><dd>{order.due_on ? `${fmtDate(order.due_on)}${days !== null && days >= 0 ? ` (${days} working ${days === 1 ? "day" : "days"})` : ""}` : "Paused until you answer our questions"}</dd></div>
+          <div><dt>Questions waiting for you</dt><dd>{order.open_questions || "None"}</dd></div>
+        </dl>
+      </section>
+    )}
+
+    {!closed && (
+      <section class:list={["box", { "box--ask": order.open_questions > 0 }]} aria-labelledby="q-h">
+        <h2 id="q-h">{order.open_questions > 0 ? `We have ${order.open_questions === 1 ? "a question" : `${order.open_questions} questions`} for you` : "Questions, documents and references"}</h2>
+        <p class="small">{order.open_questions > 0 ? "Answer in writing, add documents, or name someone who can confirm a line. The time to your report starts again when you've answered everything." : "When we need something from you, we email you and it shows here. You can also add references who can confirm parts of your CV."}</p>
+        <form method="post"><input type="hidden" name="intent" value="questions" /><button class:list={["btn", { "btn--primary": order.open_questions > 0 }]} type="submit">{order.open_questions > 0 ? "Answer the questions" : "Open your answers and references"}</button></form>
+      </section>
+    )}
+
+    {order.status === "draft_review" && (
+      <section class="box" aria-labelledby="draft-h">
+        <h2 id="draft-h">Your draft report</h2>
+        {order.draft_accepted_at ? (
+          <p>You accepted the draft on {fmtDate(order.draft_accepted_at)}. We'll issue the report and email you the code.</p>
+        ) : (
+          <p class="small">Each line of your CV is marked Verified or Not verified. If a line is Not verified, you can tell us what to check again, or remove it from your CV. When you're happy, accept the draft and we'll issue the report.</p>
+        )}
+        <ul class="lines" role="list">
+          {lines.map((l) => (
+            <li id={l.id}>
+              <div class="ln">
+                <div><b>{l.title}</b><span class="small muted">{[kindLabel[l.kind], l.organisation, l.period].filter(Boolean).join(" · ")}</span></div>
+                <span class:list={["st", l.status === "verified" ? "st--ok" : "st--no"]}>{l.status === "verified" ? "Verified" : "Not verified"}</span>
+              </div>
+              {l.status !== "verified" && l.finding && <p class="small">Why: {l.finding}</p>}
+              {errorLine === l.id && <p class="err" role="alert">{error}</p>}
+              {l.status !== "verified" && !order.draft_accepted_at && (
+                <details open={errorLine === l.id}>
+                  <summary>Ask us to check again, or remove the line</summary>
+                  <form method="post"><input type="hidden" name="intent" value="correct" /><input type="hidden" name="line" value={l.id} />
+                    <label class="field"><span>What should we know or check?</span><textarea name="message" maxlength="2000" rows="3"></textarea><small>For example who can confirm it, or that a document is now on your answers page.</small></label>
+                    <button class="btn" type="submit">Check this line again</button>
+                  </form>
+                  <form method="post"><input type="hidden" name="intent" value="remove" /><input type="hidden" name="line" value={l.id} />
+                    <button class="linkbtn" type="submit">Remove this line from my CV</button>
+                  </form>
+                </details>
+              )}
+            </li>
+          ))}
+        </ul>
+        {!order.draft_accepted_at && (
+          <form method="post"><input type="hidden" name="intent" value="accept" /><button class="btn btn--primary btn--wide" type="submit">Accept the draft</button></form>
+        )}
+      </section>
+    )}
+
+    {report && (
+      <section class="box" aria-labelledby="rep-h">
+        <h2 id="rep-h">{report.status === "revoked" ? "Your report was revoked" : "Your report"}</h2>
+        {report.status === "revoked" ? (
+          <p>Three Eyes withdrew this report on {fmtDate(report.revoked_at!)}. Employers who enter the code see that it's revoked. Contact the verification team if you have questions.</p>
+        ) : (
+          <>
+            <dl class="facts">
+              <div><dt>Code for employers</dt><dd class="mono">{report.code}</dd></div>
+              <div><dt>Report number</dt><dd class="mono">{report.report_number}</dd></div>
+              <div><dt>Valid until</dt><dd>{fmtDate(report.expires_at)}</dd></div>
+              <div><dt>Result</dt><dd>{verified} of {report.lines.length} lines verified</dd></div>
+            </dl>
+            <p class="small muted">Give the code to employers. They enter it at app.threeeyes.work/report/ and see each line with how it was checked. You can see who opened it below.</p>
+            <div class="row">
+              <a class="btn btn--primary" href={`/seal/my/${id}/report/`}>See and print your report</a>
+              {canReplace && <form method="post"><input type="hidden" name="intent" value="code" /><button class="btn" type="submit">Get a new code</button></form>}
+            </div>
+            <p class="small muted">You can get a new code once a month, for example if you don't want an employer to see the report again. The old code stops working at once.{!canReplace && nextCode && ` Next possible on ${fmtDate(nextCode)}.`}</p>
+          </>
+        )}
+      </section>
+    )}
+
+    {report && (
+      <section class="box" aria-labelledby="v-h">
+        <h2 id="v-h">Who opened your report</h2>
+        {views.length === 0 ? <p class="small muted">Nobody yet.</p> : (
+          <ul class="lines" role="list">{views.map((w) => <li><div class="ln"><div><b>{w.company_name}</b><span class="small muted">Hiring for {w.hiring_for}</span></div><span class="small">{fmtDate(w.viewed_at)}</span></div></li>)}</ul>
+        )}
+      </section>
+    )}
+    <form method="post" action="/logout/"><button class="linkbtn" type="submit">Sign out</button></form>
+  </div>
+</Public>

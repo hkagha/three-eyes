@@ -58,7 +58,9 @@ export async function inviteMember(db: Db, s: Scope, i: InviteInput, baseUrl: st
   const id = newId("inv");
   const t = now();
   const url = `${baseUrl}/invite/?token=${encodeURIComponent(token)}`;
-  const what = JOB_SCOPED.includes(role) ? `${ROLE_LABEL[role].toLowerCase()} on one job` : ROLE_LABEL[role].toLowerCase();
+  // "HR" stays in capitals; the other roles read as ordinary words ("as hiring manager on one job").
+  const label = role === "hr" ? ROLE_LABEL[role] : ROLE_LABEL[role].toLowerCase();
+  const what = JOB_SCOPED.includes(role) ? `${label} on one job` : label;
   await db.batch([
     db.prepare("INSERT INTO invitations (id, token_hash, email, company_id, role, job_id, invited_by, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
       .bind(id, await sha256(token), email, s.companyId, role, JOB_SCOPED.includes(role) ? i.jobId : null, s.userId, t, new Date(Date.now() + INVITE_DAYS * 86_400_000).toISOString()),
