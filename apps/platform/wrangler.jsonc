@@ -21,5 +21,9 @@
   "vars": { "MAIL_FROM_EMAIL": "no-reply@threeeyes.work", "MAIL_FROM_NAME": "Three Eyes" },
   // Daily at 03:00 UTC: delete candidates past their company's retention period, send queued email.
   "triggers": { "crons": ["0 3 * * *", "*/10 * * * *"] },
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // Cloudflare builds a Preview for every branch and pull request with `wrangler preview`, which
+  // needs this block. It stays empty on purpose: Previews get no bindings, so they never touch
+  // production data.
+  "previews": {}
 }
